@@ -1,0 +1,85 @@
+{
+  "video_metadata": {
+    "title_options": [
+      "React vs Vue: Which One Should You Learn?",
+      "React vs Vue in 2024: The Ultimate Guide",
+      "React vs Vue: Breaking Down The Real Winner"
+    ],
+    "seo_description": "Confused between React vs Vue? In this comprehensive breakdown, we analyze React vs Vue 2022 and vue vs react 2023 breakout trends, compare their learning curves, ecosystem, and job market demand so you can pick the right frontend technology for your career.",
+    "tags": [
+      "React vs Vue",
+      "vue vs react 2023",
+      "react vs vue 2022",
+      "frontend development",
+      "learn react",
+      "learn vue",
+      "javascript framework"
+    ],
+    "thumbnail_text": "React vs Vue?"
+  },
+  "scenes": [
+    {
+      "scene_id": 1,
+      "scene_type": "hook",
+      "layout_type": "title_card",
+      "narration_text": "React choose karein ya Vue? Confused ho? Chaliye 5 minute mein clear karte hain!",
+      "on_screen_text": "REACT VS VUE BATTLE",
+      "visual_action": "Canvas background splits diagonally with deep navy #0F172A on the left and dark emerald #064E3B on the right. Two glowing neon vector badges draw simultaneously: a cyan React atom (#61DAFB) rotating 360 degrees and a vibrant green Vue 'V' shape (#42B883) scaling up from 0 to 1 with spring easing.",
+      "duration_seconds": 5
+    },
+    {
+      "scene_id": 2,
+      "scene_type": "intro",
+      "layout_type": "split_screen",
+      "narration_text": "Frontend development seekhte waqt sabse bada dilemma hota hai React vs Vue. 2022 aur 2023 ke breakout trends ke baad, aaj ke modern ecosystem mein dono ka scene totally change ho chuka hai. Let us break it down.",
+      "on_screen_text": "WHICH FRAMEWORK WINS?",
+      "visual_action": "Canvas splits vertically at center screen. Left side fills with dark slate #1E293B displaying an animated cyan vertical bar graph rising from 0 to 80% height. Right side fills with pine green #065F46 displaying an emerald vertical bar graph rising from 0 to 65% height, both accompanied by subtle glowing particle emitters drawn along the dividing center line.",
+      "duration_seconds": 15
+    },
+    {
+      "scene_id": 3,
+      "scene_type": "body",
+      "layout_type": "title_card",
+      "narration_text": "Visual style change: React ek flexible UI library hai jise Meta maintain karta hai, jabki Vue ek complete progressive framework hai jise Evan You ne create kiya tha.",
+      "on_screen_text": "LIBRARY VS FRAMEWORK",
+      "visual_action": "Pattern interrupt visual transition: Canvas instantly shifts to a black terminal screen #000000 with a lime green #22C55E animated matrix grid. Two wireframe rectangular terminal cards drop from top to center with blinking green command-line cursor animations and monospace stroke text borders.",
+      "duration_seconds": 10
+    },
+    {
+      "scene_id": 4,
+      "scene_type": "body",
+      "layout_type": "bullet_points",
+      "narration_text": "React mein aapko routing aur state management choose karne ki total freedom milti hai. Vue mein built-in solutions jaise Vue Router aur Pinia standard aate hain, jisse configuration hassle zero ho jata hai.",
+      "on_screen_text": "ECOSYSTEM AND TOOLING",
+      "visual_action": "Background returns to clean slate charcoal #18181B. Three horizontal rounded rectangles slide into view sequentially from screen right with 150ms delays. Left card displays a modular cyan jigsaw puzzle vector (#38BDF8), while right card renders a compact green all-in-one toolbox icon (#34D399) drawn via 2D canvas bezier curves.",
+      "duration_seconds": 12
+    },
+    {
+      "scene_id": 5,
+      "scene_type": "body",
+      "layout_type": "split_screen",
+      "narration_text": "Job market ki baat karein toh React leads massively worldwide with over 60% market share [VERIFY] in frontend postings. Lekin Vue European aur Asian startups mein kaafi popular aur lightweight choice maana jata hai.",
+      "on_screen_text": "GLOBAL JOB DEMAND",
+      "visual_action": "Split canvas layout on dark blue #0F172A. Left side renders a large 2D canvas pie chart drawing an animated stroke arc to 60% in bright cyan (#00D8FF). Right side draws an emerald green (#10B981) curved speedometer gauge needle accelerating from 0 to 40 degrees with floating numeric stat counters.",
+      "duration_seconds": 12
+    },
+    {
+      "scene_id": 6,
+      "scene_type": "body",
+      "layout_type": "bullet_points",
+      "narration_text": "Style switch: Learning curve perspective se dekhein toh agar aap JavaScript master karna chahte hain toh React perfect hai, lekin quick clean templates ke liye Vue wins easily.",
+      "on_screen_text": "LEARNING CURVE WINNER",
+      "visual_action": "Pattern interrupt visual transition: Canvas switches to an architectural blueprint aesthetic in deep royal blue #1E40AF with crisp white technical grid overlays. Two side-by-side blueprint boxes sketch out syntax structures using animated white stroke lines simulating technical drafting pen paths.",
+      "duration_seconds": 10
+    },
+    {
+      "scene_id": 7,
+      "scene_type": "outro",
+      "layout_type": "title_card",
+      "narration_text": "Final verdict: High job opportunities ke liye React seekho, fast prototyping ke liye Vue! Video pasand aayi toh like aur subscribe zaroor karein!",
+      "on_screen_text": "SUBSCRIBE FOR MORE",
+      "visual_action": "Background transitions to a dark gradient from #0F172A to #1E293B. Center renders two glowing pulsing concentric circular rings in cyan and emerald. A bright red rounded rectangular YouTube button (#EF4444) bounces in with scale animation, accompanied by a white canvas-drawn cursor clicking the button with expanding ripple waves.",
+      "duration_seconds": 10
+    }
+  ]
+}

@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Video Scene</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+      }
+
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background: radial-gradient(circle at 50% 20%, #202b52, #0b1020 70%);
+        color: #fff;
+        font-family: Outfit, Inter, Arial, sans-serif;
+        text-align: center;
+      }
+
+      main {
+        display: flex;
+        width: min(88vw, 1500px);
+        height: 82vh;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 48px;
+      }
+
+      .layout {
+        display: none;
+        width: 100%;
+      }
+
+      #scene[data-layout='title_card'] #title-card,
+      #scene[data-layout='split_screen'] #split-screen,
+      #scene[data-layout='bullet_points'] #bullet-layout {
+        display: flex;
+      }
+
+      #title-card {
+        min-height: 48vh;
+        align-items: center;
+        justify-content: center;
+        padding: 72px;
+        border: 1px solid rgb(255 255 255 / 24%);
+        border-radius: 40px;
+        background: linear-gradient(135deg, #7c3aed 0%, #2563eb 52%, #06b6d4 100%);
+        box-shadow: 0 32px 100px rgb(37 99 235 / 30%);
+      }
+
+      #on-screen-text {
+        margin: 0;
+        font-size: clamp(64px, 10vw, 144px);
+        font-weight: 800;
+        line-height: 0.98;
+        letter-spacing: -0.055em;
+        overflow-wrap: anywhere;
+        text-shadow: 0 10px 40px rgb(0 0 0 / 24%);
+      }
+
+      #split-screen {
+        min-height: 48vh;
+        align-items: stretch;
+        gap: 24px;
+      }
+
+      .split-panel {
+        display: flex;
+        min-width: 0;
+        flex: 1;
+        align-items: center;
+        justify-content: center;
+        padding: 56px;
+        border: 1px solid rgb(255 255 255 / 15%);
+        border-radius: 32px;
+        font-size: clamp(48px, 7vw, 96px);
+        font-weight: 700;
+        line-height: 1.05;
+        overflow-wrap: anywhere;
+      }
+
+      #split-left {
+        background: linear-gradient(145deg, #312e81, #7c3aed);
+      }
+
+      #split-right {
+        background: linear-gradient(145deg, #0e7490, #0891b2);
+      }
+
+      #bullet-layout {
+        min-height: 48vh;
+        align-items: center;
+        justify-content: center;
+        padding: 56px 80px;
+        border: 1px solid rgb(255 255 255 / 14%);
+        border-radius: 32px;
+        background: linear-gradient(135deg, rgb(30 41 59 / 96%), rgb(15 23 42 / 96%));
+        box-shadow: 0 32px 100px rgb(0 0 0 / 28%);
+      }
+
+      #bullet-list {
+        display: flex;
+        width: 100%;
+        flex-direction: column;
+        gap: 24px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        text-align: left;
+      }
+
+      .bullet-point {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        font-size: clamp(36px, 5vw, 68px);
+        font-weight: 600;
+        line-height: 1.15;
+      }
+
+      .bullet-point::before {
+        width: 18px;
+        height: 18px;
+        flex: 0 0 18px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #a78bfa, #22d3ee);
+        box-shadow: 0 0 28px rgb(34 211 238 / 65%);
+        content: '';
+      }
+
+      #narration-text {
+        max-width: 1100px;
+        margin: 0;
+        color: #cbd5e1;
+        font-size: clamp(24px, 3vw, 40px);
+        font-weight: 400;
+        line-height: 1.35;
+        text-wrap: balance;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="scene" data-layout="title_card">
+      <section id="title-card" class="layout">
+        <h1 id="on-screen-text"></h1>
+      </section>
+      <section id="split-screen" class="layout">
+        <div id="split-left" class="split-panel"></div>
+        <div id="split-right" class="split-panel"></div>
+      </section>
+      <section id="bullet-layout" class="layout">
+        <ul id="bullet-list"></ul>
+      </section>
+      <p id="narration-text"></p>
+    </main>
+    <script src="../../../node_modules/gsap/dist/gsap.min.js"></script>
+    <script>
+      let activeTimeline;
+
+      window.renderScene = (data) => {
+        const scene = document.getElementById('scene');
+        const layoutType = ['title_card', 'split_screen', 'bullet_points'].includes(
+          data.layout_type,
+        )
+          ? data.layout_type
+          : 'title_card';
+        const titleText = document.getElementById('on-screen-text');
+        const narrationText = document.getElementById('narration-text');
+        const splitLeft = document.getElementById('split-left');
+        const splitRight = document.getElementById('split-right');
+        const bulletList = document.getElementById('bullet-list');
+
+        scene.dataset.layout = layoutType;
+        titleText.textContent = data.on_screen_text ?? '';
+        narrationText.textContent = data.narration_text ?? '';
+        const words = (data.on_screen_text ?? '').trim().split(/\s+/).filter(Boolean);
+        const middle = Math.ceil(words.length / 2);
+        splitLeft.textContent = words.slice(0, middle).join(' ');
+        splitRight.textContent = words.slice(middle).join(' ');
+
+        const delimitedPoints = (data.on_screen_text ?? '')
+          .split(/[\n|;]+/)
+          .map((point) => point.trim())
+          .filter(Boolean);
+        const narrationPoints = (data.narration_text ?? '')
+          .split(/[.!?।]+/)
+          .map((point) => point.trim())
+          .filter(Boolean);
+        const points =
+          delimitedPoints.length > 1
+            ? delimitedPoints
+            : narrationPoints.length > 1
+              ? narrationPoints
+              : [data.on_screen_text ?? ''];
+        bulletList.replaceChildren(
+          ...points.map((point) => {
+            const item = document.createElement('li');
+            item.className = 'bullet-point';
+            item.textContent = point;
+            return item;
+          }),
+        );
+
+        activeTimeline?.kill();
+
+        const animatedElements =
+          layoutType === 'title_card'
+            ? [titleText]
+            : layoutType === 'split_screen'
+              ? [splitLeft, splitRight]
+              : Array.from(bulletList.children);
+        gsap.set(animatedElements, { y: 36, autoAlpha: 0, scale: 0.97 });
+        gsap.set(narrationText, { y: 12, autoAlpha: 0 });
+        activeTimeline = gsap.timeline({ paused: true });
+        if (layoutType === 'split_screen') {
+          activeTimeline
+            .fromTo(
+              splitLeft,
+              { x: -90, autoAlpha: 0, scale: 0.96 },
+              { x: 0, autoAlpha: 1, scale: 1, duration: 0.75, ease: 'power3.out' },
+              0,
+            )
+            .fromTo(
+              splitRight,
+              { x: 90, autoAlpha: 0, scale: 0.96 },
+              { x: 0, autoAlpha: 1, scale: 1, duration: 0.75, ease: 'power3.out' },
+              0.12,
+            );
+        } else {
+          activeTimeline.to(
+            animatedElements,
+            {
+              y: 0,
+              autoAlpha: 1,
+              scale: 1,
+              duration: 0.75,
+              stagger: layoutType === 'bullet_points' ? 0.28 : 0,
+              ease: 'back.out(1.4)',
+            },
+            0,
+          );
+        }
+        activeTimeline.to(
+          narrationText,
+          { y: 0, autoAlpha: 1, duration: 0.6, ease: 'power2.out' },
+          0.5,
+        );
+
+        window.seekScene(0);
+      };
+
+      window.seekScene = (timeSeconds) => {
+        activeTimeline?.seek(timeSeconds, false);
+      };
+    </script>
+  </body>
+</html>
