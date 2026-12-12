@@ -1,0 +1,29 @@
+{
+  "name": "Veriova",
+  "spoken_name": "Veh-ree-OH-vah",
+  "language": "en",
+  "audience_region": "US",
+  "promise": "Strange history, real mysteries, and mind-bending facts — investigated through real records.",
+  "sub_niches": [
+    "unsolved and solved mysteries",
+    "forgotten and bizarre history",
+    "weird science and anomalies",
+    "declassified files and secrets",
+    "survival and disaster breakdowns"
+  ],
+  "long_form": { "min_minutes": 10, "max_minutes": 14, "strange_scene_by_seconds": 15, "max_background_seconds": 45 },
+  "shorts": { "min_seconds": 20, "max_seconds": 30, "hook_by_seconds": 2 },
+  "publish_slot": { "timezone": "America/New_York", "long_form_local_time": "18:00", "shorts_local_time": "12:00" },
+  "category_id": "27",
+  "default_hashtags": ["#Veriova", "#Mystery", "#History"],
+  "banned_description_patterns": [
+    "quick answers?",
+    "frequently asked questions",
+    "\\bfaq\\b",
+    "narration voice is synthetic",
+    "synthetic (narration|voice)",
+    "ai[- ]generated (voice|narration)",
+    "audio in english (&|and) hindi",
+    "#india\\b"
+  ]
+}

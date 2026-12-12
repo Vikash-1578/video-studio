@@ -11,7 +11,19 @@ import uccharan
 from g2p_en import G2p
 from voxcpm import VoxCPM
 
+from pronunciation import apply_lexicon, load_lexicon
+
 _G2P: G2p | None = None
+_LEXICON: dict[str, str] | None = None
+# Narration language. Veriova is English-first; set NARRATION_LANG=hi only for a Hindi track.
+NARRATION_LANG = os.environ.get("NARRATION_LANG", "en")
+
+
+def get_lexicon() -> dict[str, str]:
+    global _LEXICON
+    if _LEXICON is None:
+        _LEXICON = load_lexicon(os.environ.get("PRONUNCIATION_LEXICON"))
+    return _LEXICON
 
 
 def get_g2p() -> G2p:
@@ -37,7 +49,8 @@ def extract_cmudict_phonemes(text: str) -> dict[str, list[str]]:
 
 def prepare_tts_text(text: str, phoneme_override: bool = False) -> tuple[str, dict[str, list[str]]]:
     """
-    Prepares Hinglish narration text for VoxCPM2:
+    Prepares narration text for VoxCPM2:
+    - Applies the pronunciation lexicon (config/pronunciation.json).
     - Computes CMUDict phonemes for English words via `g2p_en`.
     - Normalizes acronyms/dates/numbers via `uccharan.normalize` (e.g. API -> A P I).
     - When `phoneme_override` is True (retry pass), uses `uccharan.respell` phonetic hints.
@@ -46,8 +59,10 @@ def prepare_tts_text(text: str, phoneme_override: bool = False) -> tuple[str, di
     if not cleaned:
         raise ValueError("Narration text cannot be empty.")
 
+    # Respell channel/proper names first so neither g2p nor the voice guesses them.
+    cleaned = apply_lexicon(cleaned, get_lexicon())
     cmudict_map = extract_cmudict_phonemes(cleaned)
-    normalized = uccharan.normalize(cleaned, lang="hi").text
+    normalized = uccharan.normalize(cleaned, lang=NARRATION_LANG).text
 
     if phoneme_override:
         # Expand acronyms & hyphenated tech terms cleanly for clearer articulation
