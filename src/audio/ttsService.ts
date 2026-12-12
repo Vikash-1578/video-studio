@@ -23,6 +23,7 @@ const WORDS_PER_SECOND = 2.5;
 const PYTHON_WORKER_PATH = path.resolve(process.cwd(), 'python', 'tts_worker.py');
 const PYTHON_ENHANCER_PATH = path.resolve(process.cwd(), 'python', 'audio_enhancer.py');
 const PYTHON_QA_PATH = path.resolve(process.cwd(), 'python', 'qa_worker.py');
+const PYTHON_MASTER_GATE_PATH = path.resolve(process.cwd(), 'python', 'master_gate.py');
 
 /**
  * Resolves the Python executable inside python/venv if present, otherwise
@@ -133,7 +134,8 @@ async function runPythonLayer(
     child.on('error', (error) => reject(error));
     child.on('close', (code) => {
       const exitCode = code ?? 1;
-      if (exitCode === 0 || (label.startsWith('Layer 4') && exitCode === 2)) {
+      const softFail = label.startsWith('Layer 4') || label.startsWith('Master gate');
+      if (exitCode === 0 || (softFail && exitCode === 2)) {
         resolve({ code: exitCode, stdout, stderr });
       } else {
         reject(
@@ -359,4 +361,44 @@ export async function generateVoiceover(
 ): Promise<VoiceoverResult> {
   const [result] = await generateVoiceoversBatch([{ text, outputPath }], options);
   return result;
+}
+
+export interface MasterGateReport {
+  file: string;
+  passed: boolean;
+  corrected: boolean;
+  before?: { lufs: number; true_peak_dbtp: number };
+  after?: { lufs: number; true_peak_dbtp: number };
+}
+
+/**
+ * Final loudness gate on the finished video: earshot measures integrated LUFS and
+ * true peak; master_gate.py corrects once if outside -14 LUFS (+/-1) / -1.2 dBTP.
+ * Throws when the file is still out of spec, unless MASTER_GATE_STRICT=0.
+ */
+export async function runMasterGate(filePath: string): Promise<MasterGateReport> {
+  const reportPath = `${filePath}.loudness.json`;
+  const res = await runPythonLayer(
+    PYTHON_MASTER_GATE_PATH,
+    ['--input', filePath, '--report-out', reportPath],
+    'Master gate',
+  );
+  const report = (await fs.readJson(reportPath)) as MasterGateReport;
+  const final = report.after ?? report.before;
+  logger.info(
+    {
+      filePath,
+      lufs: final?.lufs,
+      truePeakDbtp: final?.true_peak_dbtp,
+      corrected: report.corrected,
+      passed: report.passed,
+    },
+    'Master loudness gate (earshot) finished.',
+  );
+  if (res.code === 2 && process.env.MASTER_GATE_STRICT !== '0') {
+    throw new Error(
+      `Final audio is outside YouTube spec after correction (${final?.lufs} LUFS, ${final?.true_peak_dbtp} dBTP). See ${reportPath}.`,
+    );
+  }
+  return report;
 }

@@ -47,7 +47,8 @@ def prepare_tts_text(text: str, phoneme_override: bool = False) -> tuple[str, di
         raise ValueError("Narration text cannot be empty.")
 
     cmudict_map = extract_cmudict_phonemes(cleaned)
-    normalized = uccharan.normalize(cleaned, lang="hi").text
+    lang = "hi" if os.environ.get("NARRATION_LANG", "en").strip().lower().startswith("hi") else "en-us"
+    normalized = uccharan.normalize(cleaned, lang=lang).text
 
     if phoneme_override:
         # Expand acronyms & hyphenated tech terms cleanly for clearer articulation

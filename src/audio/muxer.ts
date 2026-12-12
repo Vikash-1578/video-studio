@@ -6,6 +6,7 @@ import fs from 'fs-extra';
 import type { Scene, ScenePlan, SfxCue, WordTiming } from '../../schemas/contracts.js';
 import { PipelinePhase, type TaskNode } from '../orchestrator/types.js';
 import { logger } from '../utils/logger.js';
+import { runMasterGate } from './ttsService.js';
 
 export type SceneWithOptionalDuration = Scene & { duration_seconds?: number };
 
@@ -419,6 +420,10 @@ export async function muxVideoAndAudio(videoId: string): Promise<string> {
     { videoId, finalOutputPath },
     'Final cinematic video with multi-track audio muxed successfully.',
   );
+
+  if (process.env.SKIP_MASTER_GATE !== '1') {
+    await runMasterGate(finalOutputPath);
+  }
   return finalOutputPath;
 }
 

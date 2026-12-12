@@ -16,6 +16,18 @@ from rapidfuzz import fuzz
 
 DEFAULT_MIN_SIMILARITY = 95.0
 
+# NARRATION_LANG: "en" (Veriova, default) or "hi" (Hinglish scripts).
+NARRATION_LANG = os.environ.get("NARRATION_LANG", "en").strip().lower()
+IS_HINGLISH = NARRATION_LANG.startswith("hi")
+UCCHARAN_LANG = "hi" if IS_HINGLISH else "en-us"
+WHISPER_LANGUAGE = None if IS_HINGLISH else "en"
+DEFAULT_INITIAL_PROMPT = (
+    "Video Studio mein Blender, Manim, FFmpeg, Lemo-Opuscar aur Whisper AI use hota hai."
+    if IS_HINGLISH
+    else "Veriova. Strange history, real mysteries, and declassified records."
+)
+WHISPER_INITIAL_PROMPT = os.environ.get("WHISPER_INITIAL_PROMPT", DEFAULT_INITIAL_PROMPT)
+
 
 def normalize_for_comparison(text: str) -> str:
     ascii_text = anyascii(text).lower()
@@ -34,7 +46,7 @@ def run_earshot_measure(audio_path: Path) -> dict[str, object] | None:
     """
     try:
         proc = subprocess.run(
-            [sys.executable, "-m", "earshot", "measure", str(audio_path), "--json"],
+            [sys.executable, "-m", "earshot", "measure", str(audio_path), "--json", "--light"],
             capture_output=True,
             text=True,
             timeout=30,
@@ -141,12 +153,16 @@ def evaluate_audio_file(
     if not audio_path.exists():
         raise FileNotFoundError(f"Audio file not found for QA: {audio_path}")
 
-    normalized_expected = uccharan.normalize(expected_text.strip(), lang="hi").text
+    try:
+        normalized_expected = uccharan.normalize(expected_text.strip(), lang=UCCHARAN_LANG).text
+    except Exception:
+        normalized_expected = expected_text.strip()
     result = model.transcribe(
         str(audio_path),
         fp16=torch.cuda.is_available(),
         word_timestamps=True,
-        initial_prompt="Video Studio mein Blender, Manim, FFmpeg, Lemo-Opuscar aur Whisper AI use hota hai.",
+        language=WHISPER_LANGUAGE,
+        initial_prompt=WHISPER_INITIAL_PROMPT,
     )
     transcript = str(result.get("text", "")).strip()
 

@@ -1,0 +1,11 @@
+# Audio stack: VoxCPM2 (TTS) -> DeepFilterNet (denoise) -> earshot (loudness) -> Whisper (QA)
+# Install PyTorch first (setup.ps1 does this with the CUDA 12.8 wheels).
+voxcpm>=2.0
+soundfile
+g2p_en
+uccharan
+deepfilternet==0.5.6
+openai-whisper
+rapidfuzz
+anyascii
+earshot[measure] @ git+https://github.com/Leonxlnx/earshot

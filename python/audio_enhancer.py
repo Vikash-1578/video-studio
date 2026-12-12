@@ -9,6 +9,8 @@ from pathlib import Path
 
 import torch
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 WHISPER_MOODS = {"suspense", "whisper"}
 INTENSE_MOODS = {"intense", "shocking"}
 
@@ -17,6 +19,7 @@ MASTERING_CHAIN = (
     "lowpass=f=15000,"
     "acompressor=threshold=-18dB:ratio=3:attack=10:release=100"
 )
+# Loudness is set once on the full mix (muxer loudnorm, then master_gate.py checks -14 LUFS / -1.2 dBTP).
 
 # Intimate close-mic suspense styling (avoids phase-smearing afftfilt double-voice artifacts)
 SUSPENSE_FILTER = (
@@ -44,30 +47,46 @@ def run_ffmpeg(cmd: list[str]) -> None:
         raise RuntimeError(f"FFmpeg command failed: {result.stderr.strip()}")
 
 
+def deepfilter_required() -> bool:
+    return os.environ.get("REQUIRE_DEEPFILTER", "0").strip().lower() in {"1", "true", "yes"}
+
+
+def deepfilter_atten_limit() -> float | None:
+    """Max dB of noise reduction. TTS output is already clean, so a limit keeps the
+    voice natural. Set DF_ATTEN_LIM_DB=0 for unlimited (full DeepFilterNet strength)."""
+    raw = os.environ.get("DF_ATTEN_LIM_DB", "18").strip()
+    try:
+        value = float(raw)
+    except ValueError:
+        return 18.0
+    return None if value <= 0 else value
+
+
 def denoise_with_deepfilternet(
     input_path: Path,
     output_path: Path,
     df_bundle: tuple[object, object] | None = None,
 ) -> tuple[bool, tuple[object, object] | None]:
     """
-    Layer 2a: Uses `deepfilternet` to strip background hiss/artifacts.
-    Falls back cleanly if DeepFilterNet cannot load or process.
+    Layer 2a: DeepFilterNet3 strips background hiss/vocoder artifacts.
+    Uses df_compat so it works with torchaudio >= 2.9 (deepfilternet 0.5.6 imports a
+    torchaudio module that no longer exists). Falls back to FFmpeg afftdn unless
+    REQUIRE_DEEPFILTER=1, in which case a failure stops the run.
     """
     try:
-        from df.enhance import enhance, init_df, load_audio, save_audio  # type: ignore
+        from df_compat import denoise_file, load_df
 
         if df_bundle is None:
-            model, df_state, *_ = init_df()
-            df_bundle = (model, df_state)
-        else:
-            model, df_state = df_bundle
-
-        audio, _ = load_audio(str(input_path), sr=df_state.sr())  # type: ignore[attr-defined]
-        enhanced = enhance(model, df_state, audio)  # type: ignore[arg-type]
-        save_audio(str(output_path), enhanced, df_state.sr())  # type: ignore[attr-defined]
+            df_bundle = load_df()
+        denoise_file(input_path, output_path, df_bundle, atten_lim_db=deepfilter_atten_limit())
         return True, df_bundle
     except Exception as exc:
-        print(f"DeepFilterNet unavailable/failed ({exc}); falling back to FFmpeg afftdn.", file=sys.stderr)
+        if deepfilter_required():
+            raise RuntimeError(f"DeepFilterNet failed and REQUIRE_DEEPFILTER=1: {exc}") from exc
+        print(
+            f"WARNING: DeepFilterNet unavailable/failed ({exc}); falling back to FFmpeg afftdn.",
+            file=sys.stderr,
+        )
         return False, df_bundle
 
 
@@ -198,7 +217,8 @@ def main() -> int:
                 df_bundle=df_bundle,
                 use_deepfilter=not args.no_deepfilter,
             )
-            print(f"[{index}/{len(items)}] Layer 2+3 enhanced ({mood or 'neutral'}): {out_path}")
+            engine = "deepfilternet3" if (df_bundle is not None and not args.no_deepfilter) else "ffmpeg-afftdn"
+            print(f"[{index}/{len(items)}] Layer 2+3 enhanced [{engine}] ({mood or 'neutral'}): {out_path}")
         return 0
     except Exception as exc:
         print(f"Layer 2+3 audio enhancement failed: {exc}", file=sys.stderr)
