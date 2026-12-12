@@ -1,7 +1,11 @@
 import path from 'node:path';
 import { Command } from 'commander';
 import fs from 'fs-extra';
-import { validateScenePlan } from '../../schemas/contracts.js';
+import {
+  AudioLicenseProfileSchema,
+  validateScenePlan,
+} from '../../schemas/contracts.js';
+import { searchOpenverseAudio } from '../audio/openverseService.js';
 import { logger } from '../utils/logger.js';
 import { runPreflightChecks } from '../utils/preflight.js';
 import { setupGracefulShutdown } from '../utils/shutdown.js';
@@ -27,6 +31,41 @@ program
       logger.error('One or more pre-flight checks failed.');
       process.exitCode = 1;
     }
+  });
+
+program
+  .command('search-audio <query>')
+  .description('Search Openverse audio and save a license-provenance catalog')
+  .option(
+    '--license-profile <profile>',
+    'License profile: monetized or non-commercial',
+    'monetized',
+  )
+  .option('--output <filePath>', 'Output JSON path', 'data/audio_sources.json')
+  .action(async (query: string, options: { licenseProfile: string; output: string }) => {
+    const profile = AudioLicenseProfileSchema.safeParse(options.licenseProfile);
+    if (!profile.success) {
+      logger.error(
+        { suppliedProfile: options.licenseProfile },
+        'Invalid license profile. Choose monetized or non-commercial.',
+      );
+      process.exitCode = 1;
+      return;
+    }
+
+    const catalog = await searchOpenverseAudio(query, profile.data);
+    const outputPath = path.resolve(process.cwd(), options.output);
+    await fs.ensureDir(path.dirname(outputPath));
+    await fs.writeJson(outputPath, catalog, { spaces: 2 });
+    logger.info(
+      {
+        outputPath,
+        profile: catalog.license_profile,
+        resultCount: catalog.results.length,
+        excludedCount: catalog.excluded_count,
+      },
+      'Openverse audio catalog saved.',
+    );
   });
 
 program

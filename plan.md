@@ -1,5 +1,7 @@
 # Video Studio 2.0 — Production Architecture & Refactoring Plan
 
+> **Scope note:** This document contains an aspirational full-stack architecture. The current repository task is a command-line/agent toolkit, not a web UI product; the frontend/dashboard sections are not part of the current implementation scope.
+
 > **Goal:** Reboot `video-studio` from a collection of standalone scripts into a modular, production-grade, full-stack cinematic video generator for faceless YouTube channels.
 
 ---
