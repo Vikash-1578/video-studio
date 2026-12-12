@@ -12,3 +12,14 @@ client_secret*.json
 token*.json
 *.mp4
 *.mov
+.env
+.env.*
+*.key
+venv/
+.venv/
+__pycache__/
+data/**/output/
+*.mp4
+*.wav
+!public/assets/sfx/**/*.wav
+*.mov
