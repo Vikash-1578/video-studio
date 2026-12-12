@@ -3,11 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Video Studio Scene</title>
+    <title>Video Studio 1080p Engine</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
       rel="stylesheet"
     />
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
@@ -18,90 +18,159 @@
 
       html,
       body {
-        width: 100%;
-        height: 100%;
+        width: 1920px;
+        height: 1080px;
         margin: 0;
         padding: 0;
-        background-color: #0b0f17;
-        color: #ffffff;
+        background: #070a10;
+        color: #f8fafc;
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        overflow: hidden;
       }
 
       body {
         position: relative;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        padding: 72px;
-        text-align: center;
-        gap: 28px;
-        overflow: hidden;
       }
 
-      /* Continuous cinematic vignette */
-      body::before {
-        content: '';
+      #camera-rig {
         position: absolute;
         inset: 0;
-        background: radial-gradient(circle at 50% 50%, transparent 42%, rgba(0, 0, 0, 0.75) 100%);
-        pointer-events: none;
-        z-index: 2;
+        width: 1920px;
+        height: 1080px;
+        transform-origin: 50% 50%;
       }
 
-      #particles-bg {
+      #bg-grid {
         position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        pointer-events: none;
-        z-index: 1;
-      }
-
-      /* Soft ambient accent glow per scene without harsh full-screen color flashes */
-      #ambient-glow {
-        position: absolute;
-        inset: -20%;
-        background: radial-gradient(circle at 50% 35%, rgba(99, 102, 241, 0.28), transparent 60%);
-        pointer-events: none;
+        inset: -80px;
+        background-image:
+          linear-gradient(rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+        background-size: 64px 64px;
         z-index: 0;
       }
 
-      .stage {
-        position: relative;
-        z-index: 3;
-        display: flex;
-        flex-direction: column;
+      #ambient-glow {
+        position: absolute;
+        inset: -20%;
+        background: radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.24), transparent 60%);
+        z-index: 1;
+        pointer-events: none;
+      }
+
+      #fx-canvas {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      #vignette {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at 50% 50%, transparent 44%, rgba(0, 0, 0, 0.84) 100%);
+        z-index: 6;
+        pointer-events: none;
+      }
+
+      #chapter-pill {
+        position: absolute;
+        top: 52px;
+        left: 72px;
+        z-index: 7;
+        display: inline-flex;
         align-items: center;
-        gap: 26px;
-        max-width: 1080px;
-      }
-
-      #on-screen-text {
-        font-size: 76px;
-        font-weight: 800;
-        line-height: 1.08;
-        letter-spacing: -0.03em;
-        color: #ffffff;
+        gap: 12px;
+        padding: 12px 24px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.88);
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
-        text-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
-        opacity: 0;
+        color: #e2e8f0;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
       }
 
-      #on-screen-text.mood-shocking {
-        color: #fff5f5;
-        text-shadow:
-          0 0 26px rgba(239, 68, 68, 0.85),
-          0 0 60px rgba(220, 38, 38, 0.5);
+      #chapter-dot {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: #38bdf8;
+        box-shadow: 0 0 14px #38bdf8;
       }
 
-      #narration-text {
-        font-size: 28px;
-        font-weight: 400;
-        line-height: 1.5;
-        color: #d1d5db;
-        max-width: 900px;
-        opacity: 0;
+      #beat-callout-pill {
+        position: absolute;
+        top: 52px;
+        right: 72px;
+        z-index: 7;
+        padding: 12px 24px;
+        border-radius: 12px;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(245, 158, 11, 0.4);
+        border-left: 4px solid #f59e0b;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #fef3c7;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      }
+
+      #visual-stage {
+        position: absolute;
+        inset: 130px 110px 190px 110px;
+        z-index: 4;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* Short-chunk timed karaoke caption bar */
+      #caption-wrap {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 54px;
+        z-index: 7;
+        display: flex;
+        justify-content: center;
+        padding: 0 160px;
+      }
+
+      #caption-box {
+        background: rgba(7, 10, 16, 0.88);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 14px;
+        padding: 16px 34px;
+        font-size: 36px;
+        font-weight: 700;
+        line-height: 1.3;
+        color: #f8fafc;
+        text-align: center;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+        max-width: 1480px;
+        overflow-wrap: break-word;
+        word-break: normal;
+        hyphens: none;
+      }
+
+      .cap-word {
+        display: inline-block;
+        margin: 0 6px;
+        color: #94a3b8;
+        transition: none;
+      }
+
+      .cap-word.active {
+        color: #fbbf24;
+        text-shadow: 0 0 18px rgba(251, 191, 36, 0.45);
       }
 
       #scene-progress {
@@ -109,186 +178,802 @@
         left: 0;
         bottom: 0;
         width: 100%;
-        height: 4px;
+        height: 6px;
         background: linear-gradient(90deg, #6366f1, #22d3ee);
         transform-origin: left center;
         transform: scaleX(0);
-        z-index: 4;
+        z-index: 8;
+      }
+
+      /* Safe word wrapping across all layouts */
+      .safe-text {
+        overflow-wrap: break-word;
+        word-break: normal;
+        hyphens: none;
+      }
+
+      /* 1. Default title_card */
+      .title-card-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 28px;
+        text-align: center;
+        max-width: 1460px;
+      }
+      .title-card-head {
+        font-size: clamp(64px, 5.5vw, 104px);
+        font-weight: 800;
+        line-height: 1.08;
+        letter-spacing: -0.03em;
+        color: #ffffff;
+        text-transform: uppercase;
+        text-shadow: 0 16px 44px rgba(0, 0, 0, 0.6);
+      }
+      .title-card-head.mood-shocking {
+        color: #fff5f5;
+        text-shadow:
+          0 0 34px rgba(239, 68, 68, 0.85),
+          0 0 72px rgba(220, 38, 38, 0.5);
+      }
+      .title-card-sub {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 24px;
+        color: #cbd5e1;
+        background: rgba(15, 23, 42, 0.72);
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        padding: 14px 30px;
+        border-radius: 999px;
+      }
+
+      /* 2. date_timeline */
+      .date-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 34px;
+        width: 100%;
+      }
+      .big-date {
+        font-size: 118px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        color: #f8fafc;
+        text-shadow: 0 16px 48px rgba(245, 158, 11, 0.28);
+      }
+      .timeline-track {
+        position: relative;
+        width: 1160px;
+        height: 6px;
+        background: rgba(148, 163, 184, 0.25);
+        border-radius: 6px;
+      }
+      .timeline-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #f59e0b, #38bdf8);
+        border-radius: 6px;
+        box-shadow: 0 0 22px rgba(56, 189, 248, 0.75);
+      }
+      .stat-pill {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 38px;
+        font-weight: 700;
+        color: #fbbf24;
+        background: rgba(245, 158, 11, 0.14);
+        border: 1px solid rgba(245, 158, 11, 0.45);
+        padding: 18px 42px;
+        border-radius: 16px;
+      }
+
+      /* 3. archival_blueprint */
+      .archival-wrap {
+        display: flex;
+        align-items: center;
+        gap: 64px;
+        padding: 54px 72px;
+        background: linear-gradient(135deg, rgba(41, 32, 22, 0.92), rgba(18, 22, 32, 0.96));
+        border: 1px solid rgba(217, 179, 130, 0.38);
+        border-radius: 24px;
+        box-shadow: 0 32px 80px rgba(0, 0, 0, 0.78);
+        max-width: 1460px;
+      }
+      .archival-copy h2 {
+        margin: 0 0 18px 0;
+        font-size: 68px;
+        font-weight: 800;
+        color: #fef3c7;
+        letter-spacing: -0.02em;
+      }
+      .archival-copy p {
+        margin: 0;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 22px;
+        color: #d6c5a9;
+        letter-spacing: 0.06em;
+      }
+
+      /* 4. radar_map */
+      .radar-wrap {
+        position: relative;
+        width: 1440px;
+        height: 640px;
+        background: rgba(10, 18, 30, 0.92);
+        border: 1px solid rgba(56, 189, 248, 0.32);
+        border-radius: 24px;
+        overflow: hidden;
+        box-shadow: 0 32px 80px rgba(0, 0, 0, 0.72);
+      }
+
+      /* 5. split_comparison */
+      .split-wrap {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 44px;
+        width: 100%;
+        max-width: 1520px;
+      }
+      .split-panel {
+        padding: 54px;
+        border-radius: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        min-width: 0;
+      }
+      .split-left {
+        background: rgba(30, 20, 24, 0.88);
+        border: 1px solid rgba(239, 68, 68, 0.38);
+      }
+      .split-right {
+        background: rgba(12, 28, 36, 0.92);
+        border: 1px solid rgba(34, 211, 238, 0.58);
+        box-shadow: 0 0 54px rgba(34, 211, 238, 0.18);
+      }
+      .split-badge {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+      }
+      .split-title {
+        font-size: clamp(36px, 3.1vw, 54px);
+        font-weight: 800;
+        line-height: 1.12;
+      }
+      .split-sub {
+        font-size: 26px;
+        color: #cbd5e1;
+        line-height: 1.5;
+      }
+
+      /* 6. node_flow */
+      .flow-wrap {
+        width: 100%;
+        max-width: 1540px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 36px;
+      }
+      .flow-title {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 26px;
+        color: #38bdf8;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      /* 7. atmospheric_outro */
+      .outro-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 34px;
+        text-align: center;
+        max-width: 1380px;
+      }
+      .outro-wrap h1 {
+        margin: 0;
+        font-size: clamp(60px, 5vw, 94px);
+        font-weight: 800;
+        line-height: 1.12;
+        letter-spacing: -0.03em;
+        background: linear-gradient(180deg, #ffffff 0%, #94a3b8 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .outro-cta {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 26px;
+        padding: 18px 40px;
+        border-radius: 999px;
+        border: 1px solid rgba(56, 189, 248, 0.52);
+        background: rgba(56, 189, 248, 0.14);
+        color: #7dd3fc;
+      }
+
+      /* 8. terminal_showcase */
+      .term-wrap {
+        width: 1380px;
+        background: rgba(9, 13, 22, 0.96);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        border-radius: 20px;
+        box-shadow: 0 36px 90px rgba(0, 0, 0, 0.85);
+        overflow: hidden;
+      }
+      .term-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 16px 24px;
+        background: rgba(15, 23, 42, 0.95);
+        border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      }
+      .term-dot { width: 14px; height: 14px; border-radius: 50%; }
+      .term-title {
+        margin-left: 14px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 18px;
+        color: #94a3b8;
+      }
+      .term-body {
+        padding: 34px 40px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 26px;
+        line-height: 1.65;
+        color: #e2e8f0;
+      }
+      .term-line {
+        opacity: 0.18;
+        border-left: 3px solid transparent;
+        padding-left: 16px;
+        margin-bottom: 10px;
+      }
+      .term-line.active {
+        opacity: 1;
+        border-left-color: #38bdf8;
+        color: #ffffff;
+        background: rgba(56, 189, 248, 0.08);
+      }
+
+      /* 9. kinetic_quote */
+      .kquote-wrap {
+        max-width: 1380px;
+        text-align: left;
+        padding: 56px 72px;
+        border-left: 8px solid #f59e0b;
+        background: rgba(15, 23, 42, 0.58);
+        border-radius: 0 24px 24px 0;
+      }
+      .kquote-text {
+        font-size: 62px;
+        font-weight: 800;
+        line-height: 1.18;
+        letter-spacing: -0.025em;
+        color: #f8fafc;
+      }
+      .kquote-sub {
+        margin-top: 24px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 24px;
+        color: #fbbf24;
+        letter-spacing: 0.08em;
       }
     </style>
   </head>
   <body>
-    <div id="ambient-glow"></div>
-    <canvas id="particles-bg" width="1280" height="720"></canvas>
-    <div class="stage">
-      <div id="on-screen-text">{{on_screen_text}}</div>
-      <div id="narration-text">{{narration_text}}</div>
+    <div id="camera-rig">
+      <div id="bg-grid"></div>
+      <div id="ambient-glow"></div>
+      <canvas id="fx-canvas" width="1920" height="1080"></canvas>
+      <div id="visual-stage"></div>
     </div>
+
+    <div id="chapter-pill">
+      <span id="chapter-dot"></span>
+      <span id="chapter-label">{{on_screen_text}}</span>
+    </div>
+    <div id="beat-callout-pill">LIVE // BEAT 1</div>
+
+    <div id="caption-wrap">
+      <div id="caption-box"></div>
+    </div>
+
+    <div id="vignette"></div>
     <div id="scene-progress"></div>
 
     <script>
-      const PARTICLES = Array.from({ length: 36 }, (_, idx) => ({
-        x: ((idx * 173) % 1280),
-        y: ((idx * 97) % 720),
-        radius: 1.2 + (idx % 4) * 0.85,
-        speedY: 14 + (idx % 5) * 6,
-        driftX: ((idx % 3) - 1) * 8,
-        alpha: 0.14 + (idx % 5) * 0.08,
+      const PARTICLES = Array.from({ length: 48 }, (_, i) => ({
+        x: (i * 239) % 1920,
+        y: (i * 137) % 1080,
+        r: 1.4 + (i % 4) * 0.9,
+        vy: 14 + (i % 5) * 6,
+        vx: ((i % 3) - 1) * 8,
+        a: 0.12 + (i % 4) * 0.06,
       }));
 
-      function drawParticles(timeSeconds, accentRgb) {
-        const canvas = document.getElementById('particles-bg');
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        for (const p of PARTICLES) {
-          const px = ((p.x + p.driftX * timeSeconds) % canvas.width + canvas.width) % canvas.width;
-          const py = ((p.y - p.speedY * timeSeconds) % canvas.height + canvas.height) % canvas.height;
-          ctx.beginPath();
-          ctx.arc(px, py, p.radius, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${accentRgb}, ${p.alpha})`;
-          ctx.fill();
-        }
+      function escapeHtml(value) {
+        return String(value ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
       }
 
-      function resolveAccentRgb(colorPalette, mood) {
-        const text = `${colorPalette || ''} ${mood || ''}`.toLowerCase();
-        if (text.includes('alert') || text.includes('shocking')) {
-          return '220, 38, 38';
+      function drawFx(timeSeconds, accentRgb, activeBeatIdx) {
+        const canvas = document.getElementById('fx-canvas');
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (const p of PARTICLES) {
+          const px = ((p.x + p.vx * timeSeconds) % canvas.width + canvas.width) % canvas.width;
+          const py = ((p.y - p.vy * timeSeconds) % canvas.height + canvas.height) % canvas.height;
+          ctx.beginPath();
+          ctx.arc(px, py, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${accentRgb}, ${p.a})`;
+          ctx.fill();
         }
-        if (text.includes('emerald') || text.includes('analytical')) {
+
+        // Subtle animated telemetry scan line across beats
+        const scanY = (((timeSeconds * 165) % 1080) + 1080) % 1080;
+        ctx.strokeStyle = `rgba(${accentRgb}, 0.14)`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, scanY);
+        ctx.lineTo(1920, scanY);
+        ctx.stroke();
+
+        // Corner telemetry ticks
+        ctx.strokeStyle = `rgba(${accentRgb}, ${0.28 + (activeBeatIdx % 2) * 0.18})`;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(28, 28, 1864, 1024);
+      }
+
+      function resolveTimedBeats(data, totalDuration) {
+        const beats = Array.isArray(data && data.beats) ? data.beats : [];
+        const timings = Array.isArray(data && data.word_timings) ? data.word_timings : [];
+        if (!beats.length) {
+          return [
+            { t: 0, callout: (data && data.on_screen_text) || 'VIDEO STUDIO', action: 'camera_shift' },
+            { t: Number((totalDuration * 0.5).toFixed(2)), callout: 'FOCUS // TELEMETRY', action: 'zoom_punch' },
+          ];
+        }
+        return beats.map((b, idx) => {
+          let t = typeof b.at_second === 'number' ? b.at_second : (idx / beats.length) * totalDuration;
+          if (b.trigger_word && timings.length > 0) {
+            const needle = String(b.trigger_word).toLowerCase().replace(/[^a-z0-9]/g, '');
+            const hit = timings.find((w) => {
+              const cw = String(w.word || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+              return cw === needle || (needle.length >= 4 && cw.includes(needle));
+            });
+            if (hit) t = hit.start_time;
+          }
+          return {
+            t: Math.min(Math.max(0, t), Math.max(0.2, totalDuration - 0.3)),
+            callout: b.callout || (data && data.on_screen_text) || 'BEAT',
+            action: b.visual_action || 'zoom_punch',
+          };
+        });
+      }
+
+      function resolveVisualMode(data) {
+        if (data && data.visual_type) return data.visual_type;
+        const vs = ((data && data.director_notes && data.director_notes.visual_style) || '').toLowerCase();
+        const known = [
+          'date_timeline',
+          'archival_blueprint',
+          'radar_map',
+          'split_comparison',
+          'node_flow',
+          'atmospheric_outro',
+          'terminal_showcase',
+          'kinetic_quote',
+        ];
+        for (const k of known) {
+          if (vs.includes(k)) return k;
+        }
+        if (vs.includes('split')) return 'split_comparison';
+        return 'title_card';
+      }
+
+      function resolveAccentRgb(colorPalette, mood, mode) {
+        const text = `${colorPalette || ''} ${mood || ''} ${mode || ''}`.toLowerCase();
+        if (text.includes('alert') || text.includes('shocking') || text.includes('split')) {
+          return '239, 68, 68';
+        }
+        if (text.includes('emerald') || text.includes('analytical') || text.includes('node_flow')) {
           return '16, 185, 129';
         }
-        if (text.includes('gold') || text.includes('inspiring')) {
+        if (text.includes('gold') || text.includes('amber') || text.includes('sepia') || text.includes('date_timeline')) {
           return '245, 158, 11';
         }
-        return '99, 102, 241';
+        return '56, 189, 248';
+      }
+
+      function buildCaptionSegments(data, totalDuration) {
+        const words = String((data && data.narration_text) || '')
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean);
+        if (words.length === 0) return [];
+
+        const timings = Array.isArray(data && data.word_timings) ? data.word_timings : [];
+        const hasFullTimings = timings.length >= words.length && timings.length > 0;
+        const CHUNK_SIZE = 5;
+        const segments = [];
+
+        for (let i = 0; i < words.length; i += CHUNK_SIZE) {
+          const chunkWords = words.slice(i, i + CHUNK_SIZE);
+          const startRatio = i / words.length;
+          const endRatio = Math.min(1, (i + CHUNK_SIZE) / words.length);
+          const startSec = hasFullTimings ? timings[i].start_time : startRatio * totalDuration;
+          const endSec = hasFullTimings
+            ? timings[Math.min(timings.length - 1, i + CHUNK_SIZE - 1)].end_time
+            : endRatio * totalDuration;
+          segments.push({
+            words: chunkWords,
+            startSec,
+            endSec: Math.max(startSec + 0.25, endSec),
+          });
+        }
+        return segments;
+      }
+
+      function renderCaptionAtTime(segments, timeSeconds) {
+        const box = document.getElementById('caption-box');
+        if (!segments.length) {
+          box.style.display = 'none';
+          return;
+        }
+        box.style.display = 'block';
+        const seg =
+          segments.find((s) => timeSeconds >= s.startSec && timeSeconds <= s.endSec) ||
+          segments[segments.length - 1];
+
+        const segDur = Math.max(0.1, seg.endSec - seg.startSec);
+        const rel = Math.min(0.999, Math.max(0, (timeSeconds - seg.startSec) / segDur));
+        const activeIdx = Math.floor(rel * seg.words.length);
+
+        box.innerHTML = seg.words
+          .map(
+            (w, idx) =>
+              `<span class="cap-word${idx === activeIdx ? ' active' : ''}">${escapeHtml(w)}</span>`,
+          )
+          .join('');
+      }
+
+      function buildVisualMarkup(mode, data) {
+        const vd = (data && data.visual_data) || {};
+        const title = (data && data.on_screen_text) || 'VIDEO STUDIO';
+        const mood = ((data && data.director_notes && data.director_notes.mood) || '').toLowerCase();
+
+        if (mode === 'date_timeline') {
+          const dateLabel = vd.dateLabel || title;
+          const counterLabel = vd.counterLabel || '0 USERS • DAY 0';
+          return `
+            <div class="date-card" id="anim-root">
+              <div class="big-date safe-text" id="date-head">${escapeHtml(dateLabel)}</div>
+              <div class="timeline-track"><div class="timeline-fill" id="tl-fill"></div></div>
+              <div class="stat-pill safe-text" id="user-counter">${escapeHtml(counterLabel)}</div>
+            </div>
+          `;
+        }
+
+        if (mode === 'archival_blueprint') {
+          const eyebrow = vd.eyebrow || 'ARCHIVAL RECORD';
+          const heading = vd.heading || title;
+          const status = vd.status || 'VERIFIED DOCUMENTARY FILE';
+          return `
+            <div class="archival-wrap" id="anim-root">
+              <svg width="260" height="260" viewBox="0 0 200 200" fill="none">
+                <g id="gear-big" style="transform-origin: 85px 95px;">
+                  <circle cx="85" cy="95" r="46" stroke="#f59e0b" stroke-width="3" stroke-dasharray="10 6"/>
+                  <circle cx="85" cy="95" r="24" stroke="#fde68a" stroke-width="2"/>
+                  <circle cx="85" cy="95" r="6" fill="#f59e0b"/>
+                </g>
+                <g id="gear-small" style="transform-origin: 145px 140px;">
+                  <circle cx="145" cy="140" r="26" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="6 4"/>
+                  <circle cx="145" cy="140" r="10" stroke="#7dd3fc" stroke-width="2"/>
+                </g>
+              </svg>
+              <div class="archival-copy">
+                <p class="safe-text">${escapeHtml(eyebrow)}</p>
+                <h2 class="safe-text">${escapeHtml(heading)}</h2>
+                <p class="safe-text">${escapeHtml(status)}</p>
+              </div>
+            </div>
+          `;
+        }
+
+        if (mode === 'radar_map') {
+          const pins = Array.isArray(vd.pins) && vd.pins.length
+            ? vd.pins
+            : [
+                { x: 260, y: 220, label: 'SAN FRANCISCO', color: '#f59e0b' },
+                { x: 740, y: 195, label: 'LONDON', color: '#38bdf8' },
+                { x: 1050, y: 345, label: 'BENGALURU', color: '#10b981' },
+              ];
+          const footer = vd.footer || title;
+          const pinsSvg = pins
+            .map(
+              (p) => `
+              <g class="map-pin" transform="translate(${Number(p.x) || 300},${Number(p.y) || 240})">
+                <circle r="10" fill="${escapeHtml(p.color || '#38bdf8')}"/>
+                <circle r="24" stroke="${escapeHtml(p.color || '#38bdf8')}" stroke-opacity="0.5"/>
+                <text x="20" y="7" fill="#f8fafc" font-family="JetBrains Mono" font-size="20" font-weight="700">${escapeHtml(p.label || '')}</text>
+              </g>`,
+            )
+            .join('');
+          return `
+            <div class="radar-wrap" id="anim-root">
+              <svg width="1440" height="640" viewBox="0 0 1440 640" fill="none">
+                <path d="M120 220 Q340 130 490 230 T780 205 T1120 250 T1320 190" stroke="rgba(56,189,248,0.22)" stroke-width="2.5" fill="none"/>
+                <path d="M180 400 Q410 320 630 415 T1030 370 T1280 420" stroke="rgba(56,189,248,0.18)" stroke-width="2.5" fill="none"/>
+                <circle cx="720" cy="320" r="105" stroke="rgba(56,189,248,0.25)" stroke-width="1.5"/>
+                <circle cx="720" cy="320" r="210" stroke="rgba(56,189,248,0.18)" stroke-width="1.5"/>
+                <circle cx="720" cy="320" r="300" stroke="rgba(56,189,248,0.12)" stroke-width="1.5"/>
+                <line id="radar-sweep" x1="720" y1="320" x2="720" y2="20" stroke="#38bdf8" stroke-width="3" style="transform-origin: 720px 320px;"/>
+                ${pinsSvg}
+                <text x="48" y="592" fill="#38bdf8" font-family="JetBrains Mono" font-size="28" font-weight="700">${escapeHtml(footer)}</text>
+              </svg>
+            </div>
+          `;
+        }
+
+        if (mode === 'split_comparison') {
+          const leftBadge = vd.leftBadge || '99% • CONVENTIONAL';
+          const leftTitle = vd.leftTitle || 'OLD APPROACH';
+          const leftDesc = vd.leftDesc || 'Manual workflow with scattered tools.';
+          const rightBadge = vd.rightBadge || '1% • SYSTEM BUILDERS';
+          const rightTitle = vd.rightTitle || 'CODE PIPELINE';
+          const rightDesc = vd.rightDesc || 'Deterministic, repeatable studio engine.';
+          return `
+            <div class="split-wrap" id="anim-root">
+              <div class="split-panel split-left" id="panel-left">
+                <div class="split-badge safe-text" style="color:#f87171;">${escapeHtml(leftBadge)}</div>
+                <div class="split-title safe-text">${escapeHtml(leftTitle)}</div>
+                <div class="split-sub safe-text">${escapeHtml(leftDesc)}</div>
+              </div>
+              <div class="split-panel split-right" id="panel-right">
+                <div class="split-badge safe-text" style="color:#22d3ee;">${escapeHtml(rightBadge)}</div>
+                <div class="split-title safe-text">${escapeHtml(rightTitle)}</div>
+                <div class="split-sub safe-text">${escapeHtml(rightDesc)}</div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (mode === 'node_flow') {
+          const nodes = Array.isArray(vd.nodes) && vd.nodes.length === 4
+            ? vd.nodes
+            : ['RESEARCH', 'SCRIPT', 'VISUALS', 'RENDER'];
+          const colors = ['#38bdf8', '#a855f7', '#f59e0b', '#10b981'];
+          return `
+            <div class="flow-wrap" id="anim-root">
+              <div class="flow-title safe-text">${escapeHtml(vd.heading || title)}</div>
+              <svg width="1440" height="320" viewBox="0 0 1440 320" fill="none">
+                <line id="edge-1" x1="280" y1="160" x2="400" y2="160" stroke="#38bdf8" stroke-width="4" stroke-dasharray="10 8"/>
+                <line id="edge-2" x1="660" y1="160" x2="780" y2="160" stroke="#a855f7" stroke-width="4" stroke-dasharray="10 8"/>
+                <line id="edge-3" x1="1040" y1="160" x2="1160" y2="160" stroke="#10b981" stroke-width="4" stroke-dasharray="10 8"/>
+                ${nodes
+                  .map((label, idx) => {
+                    const x = 20 + idx * 380;
+                    const fill = idx === 3 ? '#064e3b' : '#0f172a';
+                    return `
+                      <g class="flow-node" id="fnode-${idx}" transform="translate(${x},95)">
+                        <rect width="260" height="130" rx="18" fill="${fill}" stroke="${colors[idx]}" stroke-width="3"/>
+                        <text x="130" y="75" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono" font-size="24" font-weight="700">${escapeHtml(label)}</text>
+                      </g>`;
+                  })
+                  .join('')}
+              </svg>
+            </div>
+          `;
+        }
+
+        if (mode === 'atmospheric_outro') {
+          const cta = vd.cta || 'VIDEO-STUDIO • 1080P ENGINE';
+          return `
+            <div class="outro-wrap" id="anim-root">
+              <h1 class="safe-text">${escapeHtml(vd.heading || title)}</h1>
+              <div class="outro-cta safe-text">${escapeHtml(cta)}</div>
+            </div>
+          `;
+        }
+
+        if (mode === 'terminal_showcase') {
+          const cmd = vd.command || '$ npm run cli -- run --script scene_plan.json';
+          const lines = Array.isArray(vd.lines) && vd.lines.length
+            ? vd.lines
+            : [
+                '[Phase 1] Researching outliers + retention patterns...',
+                '[Phase 2] Co-designing 2.5s visual beats + SFX cues...',
+                '[Phase 3] Synthesizing VoxCPM2 + Whisper word timings...',
+                '[Phase 4] Routing HTML + Manim + Blender + Lemo 1080p...',
+              ];
+          return `
+            <div class="term-wrap" id="anim-root">
+              <div class="term-bar">
+                <span class="term-dot" style="background:#ef4444"></span>
+                <span class="term-dot" style="background:#f59e0b"></span>
+                <span class="term-dot" style="background:#10b981"></span>
+                <span class="term-title">${escapeHtml(vd.title || title)}</span>
+              </div>
+              <div class="term-body">
+                <div class="term-line active safe-text" style="color:#38bdf8">${escapeHtml(cmd)}</div>
+                ${lines.map((ln, idx) => `<div class="term-line safe-text" id="tline-${idx}">${escapeHtml(ln)}</div>`).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        if (mode === 'kinetic_quote') {
+          const quote = vd.quote || data.narration_text || title;
+          const attr = vd.attribution || title;
+          return `
+            <div class="kquote-wrap" id="anim-root">
+              <div class="kquote-text safe-text">${escapeHtml(quote)}</div>
+              <div class="kquote-sub safe-text">— ${escapeHtml(attr)}</div>
+            </div>
+          `;
+        }
+
+        const sub = vd.subtitle || (data && data.director_notes && data.director_notes.mood ? `MOOD // ${data.director_notes.mood.toUpperCase()}` : '');
+        return `
+          <div class="title-card-wrap" id="anim-root">
+            <div class="title-card-head safe-text${mood === 'shocking' ? ' mood-shocking' : ''}">${escapeHtml(title)}</div>
+            ${sub ? `<div class="title-card-sub safe-text">${escapeHtml(sub)}</div>` : ''}
+          </div>
+        `;
       }
 
       window.renderAnimation = (data, sceneDurationSeconds) => {
-        const titleEl = document.getElementById('on-screen-text');
-        const narrationEl = document.getElementById('narration-text');
-        const glowEl = document.getElementById('ambient-glow');
-        const progressEl = document.getElementById('scene-progress');
         const notes = (data && data.director_notes) || {};
+        const mode = resolveVisualMode(data);
+        const accentRgb = resolveAccentRgb(notes.color_palette, notes.mood, mode);
+        const rig = document.getElementById('camera-rig');
+        const pillLabel = document.getElementById('chapter-label');
+        const pillDot = document.getElementById('chapter-dot');
+        const stage = document.getElementById('visual-stage');
+        const glow = document.getElementById('ambient-glow');
+        const progress = document.getElementById('scene-progress');
 
-        if (data && typeof data.on_screen_text === 'string') {
-          titleEl.textContent = data.on_screen_text;
-        }
-        if (data && typeof data.narration_text === 'string') {
-          narrationEl.textContent = data.narration_text;
-        }
+        pillLabel.textContent = (data && data.on_screen_text) || 'VIDEO STUDIO';
+        pillDot.style.background = `rgb(${accentRgb})`;
+        pillDot.style.boxShadow = `0 0 14px rgb(${accentRgb})`;
+        glow.style.background = `radial-gradient(circle at 50% 42%, rgba(${accentRgb}, 0.24), transparent 60%)`;
+        progress.style.background = `linear-gradient(90deg, rgb(${accentRgb}), #22d3ee)`;
 
-        titleEl.className = '';
-        const accentRgb = resolveAccentRgb(notes.color_palette, notes.mood);
-        glowEl.style.background = `radial-gradient(circle at 50% 35%, rgba(${accentRgb}, 0.28), transparent 60%)`;
-        progressEl.style.background = `linear-gradient(90deg, rgba(${accentRgb}, 0.95), #22d3ee)`;
+        stage.innerHTML = buildVisualMarkup(mode, data);
 
-        const mood = (notes.mood || '').toLowerCase();
-        const isShocking = mood === 'shocking';
-        if (isShocking) {
-          titleEl.classList.add('mood-shocking');
-        }
-
-        const pacing = (notes.pacing || 'normal').toLowerCase();
-        const titleDuration = pacing === 'fast' ? 0.55 : pacing === 'slow' ? 1.1 : 0.75;
         const totalDuration =
           typeof sceneDurationSeconds === 'number' && sceneDurationSeconds > 0
             ? sceneDurationSeconds
-            : 3;
-        const exitDuration = 0.35;
-        const exitStart = Math.max(titleDuration + 0.4, totalDuration - exitDuration);
+            : 4;
+        const captionSegments = buildCaptionSegments(data, totalDuration);
+        const timedBeats = resolveTimedBeats(data, totalDuration);
+        const beatPill = document.getElementById('beat-callout-pill');
 
-        // Freeze wall-clock ticker so globalTimeline.seek(t) is 100% deterministic
         gsap.ticker.lagSmoothing(0);
-        gsap.killTweensOf([titleEl, narrationEl, progressEl, glowEl]);
         gsap.globalTimeline.clear();
         gsap.globalTimeline.pause(0);
 
-        gsap.set(titleEl, { opacity: 0, x: 0, y: 36, scale: 0.97 });
-        gsap.set(narrationEl, { opacity: 0, y: 14 });
-        gsap.set(glowEl, { opacity: 0.4, scale: 0.95 });
-        gsap.set(progressEl, { scaleX: 0, opacity: 1 });
+        const root = document.getElementById('anim-root');
+        gsap.set(rig, { scale: 1, x: 0, y: 0 });
+        gsap.set(root, { opacity: 0, y: 24, scale: 0.97 });
+        gsap.set(progress, { scaleX: 0 });
 
         const tl = gsap.timeline({
           onUpdate: () => {
-            drawParticles(tl.time(), accentRgb);
+            const t = tl.time();
+            let activeBeatIdx = 0;
+            for (let b = 0; b < timedBeats.length; b += 1) {
+              if (t >= timedBeats[b].t) activeBeatIdx = b;
+            }
+            const curBeat = timedBeats[activeBeatIdx];
+            if (curBeat && beatPill) {
+              beatPill.textContent = String(curBeat.callout).slice(0, 38);
+              const dt = Math.max(0, t - curBeat.t);
+              const pop = dt < 0.25 ? 1 + Math.sin((dt / 0.25) * Math.PI) * 0.08 : 1;
+              beatPill.style.transform = `scale(${pop.toFixed(3)})`;
+            }
+            if (mode === 'terminal_showcase') {
+              const tLines = document.querySelectorAll('.term-line[id^="tline-"]');
+              tLines.forEach((el, idx) => {
+                const unlockAt = ((idx + 1) / (tLines.length + 1)) * (totalDuration * 0.85);
+                if (t >= unlockAt) el.classList.add('active');
+                else el.classList.remove('active');
+              });
+            }
+            drawFx(t, accentRgb, activeBeatIdx);
+            renderCaptionAtTime(captionSegments, t);
           },
         });
 
-        tl.to(
-          glowEl,
-          { opacity: 1, scale: 1.06, duration: totalDuration, ease: 'none' },
-          0,
-        )
-          .to(
-            titleEl,
-            {
-              opacity: 1,
-              y: 0,
-              scale: 1,
-              duration: titleDuration,
-              ease: 'power3.out',
-            },
-            0,
-          )
-          .to(
-            narrationEl,
-            {
-              opacity: 1,
-              y: 0,
-              duration: 0.65,
-              ease: 'power2.out',
-            },
-            0.25,
-          )
-          .to(
-            progressEl,
-            {
-              scaleX: 1,
-              duration: totalDuration,
-              ease: 'none',
-            },
-            0,
-          );
-
-        if (isShocking) {
-          tl.to(
-            titleEl,
-            {
-              x: -7,
-              duration: 0.05,
-              repeat: 5,
-              yoyo: true,
-              ease: 'power1.inOut',
-            },
-            0.15,
-          ).set(titleEl, { x: 0 });
+        // Apply real camera_movement across the scene
+        const cam = (notes.camera_movement || '').toLowerCase();
+        if (cam.includes('push-in') || cam.includes('zoom in')) {
+          tl.to(rig, { scale: 1.055, duration: totalDuration, ease: 'none' }, 0);
+        } else if (cam.includes('zoom out')) {
+          gsap.set(rig, { scale: 1.06 });
+          tl.to(rig, { scale: 1, duration: totalDuration, ease: 'none' }, 0);
+        } else if (cam.includes('pan right')) {
+          gsap.set(rig, { scale: 1.04, x: -24 });
+          tl.to(rig, { x: 24, duration: totalDuration, ease: 'none' }, 0);
+        } else if (cam.includes('pan left')) {
+          gsap.set(rig, { scale: 1.04, x: 24 });
+          tl.to(rig, { x: -24, duration: totalDuration, ease: 'none' }, 0);
+        } else if (cam.includes('drift')) {
+          gsap.set(rig, { scale: 1.03, y: 16 });
+          tl.to(rig, { y: -16, duration: totalDuration, ease: 'none' }, 0);
         }
 
-        // Smooth exit before next scene enters
-        tl.to(
-          [titleEl, narrationEl],
-          {
-            opacity: 0,
-            y: -16,
-            duration: exitDuration,
-            ease: 'power2.in',
-          },
-          exitStart,
-        ).to(
-          glowEl,
-          {
-            opacity: 0.4,
-            duration: exitDuration,
-            ease: 'power2.in',
-          },
-          exitStart,
-        );
+        const pacing = (notes.pacing || 'normal').toLowerCase();
+        const enterDur = pacing === 'fast' ? 0.42 : pacing === 'slow' ? 0.85 : 0.6;
 
-        drawParticles(0, accentRgb);
-        gsap.globalTimeline.seek(0);
+        tl.to(root, { opacity: 1, y: 0, scale: 1, duration: enterDur, ease: 'power3.out' }, 0)
+          .to(progress, { scaleX: 1, duration: totalDuration, ease: 'none' }, 0);
+
+        if (mode === 'date_timeline') {
+          const vd = (data && data.visual_data) || {};
+          const targetCount = Number(vd.counterTarget ?? 1000000);
+          const targetDay = Number(vd.counterDays ?? 5);
+          const unit = vd.counterUnit || 'USERS';
+          const counterEl = document.getElementById('user-counter');
+          const state = { val: 0, day: 0 };
+          tl.to('#tl-fill', { width: '100%', duration: Math.max(1.2, totalDuration - 0.8), ease: 'power2.inOut' }, 0.3)
+            .to(
+              state,
+              {
+                val: targetCount,
+                day: targetDay,
+                duration: Math.max(1.2, totalDuration - 0.8),
+                ease: 'power2.out',
+                onUpdate: () => {
+                  counterEl.textContent = `${Math.round(state.val).toLocaleString('en-US')} ${unit} • DAY ${Math.round(state.day)}`;
+                },
+              },
+              0.3,
+            );
+        } else if (mode === 'archival_blueprint') {
+          tl.to('#gear-big', { rotation: 90, duration: totalDuration, ease: 'none' }, 0)
+            .to('#gear-small', { rotation: -140, duration: totalDuration, ease: 'none' }, 0);
+        } else if (mode === 'radar_map') {
+          tl.to('#radar-sweep', { rotation: 360, duration: totalDuration, ease: 'none' }, 0)
+            .fromTo('.map-pin', { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, stagger: 0.4, duration: 0.45, ease: 'back.out(1.7)' }, 0.3);
+        } else if (mode === 'split_comparison') {
+          tl.fromTo('#panel-left', { x: -36, opacity: 0 }, { x: 0, opacity: 1, duration: 0.45 }, 0.15)
+            .fromTo('#panel-right', { x: 36, opacity: 0 }, { x: 0, opacity: 1, duration: 0.45 }, 0.45);
+        } else if (mode === 'node_flow') {
+          // Reveal each node BEFORE its outgoing connector edge
+          gsap.set(['#edge-1', '#edge-2', '#edge-3'], { opacity: 0 });
+          tl.fromTo('#fnode-0', { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35 }, 0.15)
+            .to('#edge-1', { opacity: 1, duration: 0.25 }, 0.45)
+            .fromTo('#fnode-1', { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35 }, 0.6)
+            .to('#edge-2', { opacity: 1, duration: 0.25 }, 0.9)
+            .fromTo('#fnode-2', { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35 }, 1.05)
+            .to('#edge-3', { opacity: 1, duration: 0.25 }, 1.35)
+            .fromTo('#fnode-3', { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35 }, 1.5);
+        }
+
+        // Multi-beat subtle stage zoom-punch & ambient spotlight shift every ~2.5s
+        timedBeats.forEach((b, idx) => {
+          if (idx === 0 || b.t <= 0.4 || b.t >= totalDuration - 0.5) return;
+          tl.to(root, { scale: 1.028, duration: 0.18, ease: 'power2.out' }, b.t)
+            .to(root, { scale: 1, duration: 0.35, ease: 'power2.inOut' }, b.t + 0.18);
+        });
+
+        const exitStart = Math.max(0.8, totalDuration - 0.3);
+        tl.to(root, { opacity: 0, y: -12, duration: 0.28, ease: 'power2.in' }, exitStart);
+
+        drawFx(0, accentRgb, 0);
+        if (beatPill && timedBeats[0]) {
+          beatPill.textContent = String(timedBeats[0].callout).slice(0, 38);
+        }
+        renderCaptionAtTime(captionSegments, 0);
+        gsap.globalTimeline.seek(0, false);
       };
     </script>
   </body>

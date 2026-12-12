@@ -2,9 +2,20 @@ import path from 'node:path';
 import { Command } from 'commander';
 import fs from 'fs-extra';
 import { validateScenePlan } from '../../schemas/contracts.js';
+import { createAudioTask } from '../audio/audioTask.js';
+import { createMuxTask } from '../audio/muxer.js';
+import { DAGOrchestrator } from '../orchestrator/dag.js';
+import { runPipeline } from '../orchestrator/runner.js';
+import { PipelinePhase } from '../orchestrator/types.js';
+import { createThumbnailTask } from '../publishing/thumbnailTask.js';
+import { createYouTubeUploadTask } from '../publishing/youtubeService.js';
+import { createResearchTask } from '../research/researchTask.js';
+import { createScriptTask } from '../scripting/scriptTask.js';
 import { logger } from '../utils/logger.js';
 import { runPreflightChecks } from '../utils/preflight.js';
 import { setupGracefulShutdown } from '../utils/shutdown.js';
+import type { PipelineState } from '../utils/stateManager.js';
+import { createVisualTask } from '../visual-engine/visualTask.js';
 
 setupGracefulShutdown();
 
@@ -12,7 +23,7 @@ const program = new Command();
 
 program
   .name('video-studio')
-  .description('Production-grade cinematic video generator CLI')
+  .description('Production-grade code-driven cinematic video generator CLI')
   .version('1.0.0');
 
 program
@@ -86,6 +97,109 @@ program
       'Script validation failed.',
     );
     process.exitCode = 1;
+  });
+
+interface RunCommandOptions {
+  script?: string;
+  topic?: string;
+  videoId?: string;
+  demo?: boolean;
+  publish?: boolean;
+  category?: string;
+  allowSilent?: boolean;
+  previewSeconds?: string;
+  skipResearch?: boolean;
+}
+
+program
+  .command('run')
+  .description('Run the full video production DAG pipeline (dry-run upload by default)')
+  .option('-s, --script <filePath>', 'Path to a validated scene_plan.json file')
+  .option('-t, --topic <query>', 'Research topic query (required with --demo)')
+  .option('--video-id <id>', 'Explicit output video ID under data/')
+  .option('--demo', 'Allow built-in demo script when --script is omitted', false)
+  .option('--publish', 'Upload rendered video & thumbnail to YouTube as Private draft', false)
+  .option('--category <id>', 'YouTube category ID (default: 27 Education)', '27')
+  .option('--allow-silent', 'Allow silent audio fallback if TTS fails (blocks upload)', false)
+  .option('--preview-seconds <n>', 'Render only the first N seconds (skips upload)')
+  .option('--skip-research', 'Skip YouTube/Trends research when --script is supplied', false)
+  .action(async (opts: RunCommandOptions) => {
+    if (!opts.script && !opts.demo) {
+      logger.error(
+        'Provide --script <path/to/scene_plan.json> (or pass --demo with --topic for a demo run).',
+      );
+      process.exitCode = 1;
+      return;
+    }
+
+    const previewSeconds = opts.previewSeconds ? Number(opts.previewSeconds) : undefined;
+    if (previewSeconds !== undefined && (!Number.isFinite(previewSeconds) || previewSeconds <= 0)) {
+      logger.error('--preview-seconds must be a positive number.');
+      process.exitCode = 1;
+      return;
+    }
+
+    const videoId = opts.videoId ?? `vid_${Date.now()}`;
+    const shouldRunResearch = Boolean(opts.topic) && !opts.skipResearch;
+    const shouldPublish = Boolean(opts.publish) && previewSeconds === undefined;
+
+    const orchestrator = new DAGOrchestrator();
+    if (shouldRunResearch) {
+      orchestrator.addTask(createResearchTask(opts.topic!));
+    }
+
+    orchestrator.addTask(
+      createScriptTask(videoId, {
+        scriptPath: opts.script,
+        allowDemoFallback: Boolean(opts.demo),
+        requireResearch: shouldRunResearch,
+      }),
+    );
+    orchestrator.addTask(
+      createAudioTask(videoId, {
+        allowSilentFallback: Boolean(opts.allowSilent),
+      }),
+    );
+    orchestrator.addTask(
+      createVisualTask(videoId, {
+        previewSeconds,
+      }),
+    );
+    orchestrator.addTask(createMuxTask(videoId));
+    orchestrator.addTask(createThumbnailTask(videoId));
+    orchestrator.addTask(
+      createYouTubeUploadTask(videoId, {
+        publish: shouldPublish,
+        categoryId: opts.category ?? '27',
+      }),
+    );
+
+    const initialState: PipelineState = {
+      video_id: videoId,
+      current_phase: shouldRunResearch ? PipelinePhase.RESEARCH : PipelinePhase.SCRIPTING,
+      completed_scenes: [],
+      completed_tasks: [],
+      last_updated: Date.now(),
+      status: 'running',
+    };
+
+    try {
+      await runPipeline(orchestrator, initialState);
+      logger.info(
+        {
+          videoId,
+          outputVideo: path.resolve(process.cwd(), 'data', videoId, 'output', 'final_video_with_audio.mp4'),
+          published: shouldPublish,
+        },
+        'Video Studio pipeline finished.',
+      );
+    } catch (error) {
+      logger.error(
+        { err: error instanceof Error ? error.message : String(error), videoId },
+        'Pipeline execution failed.',
+      );
+      process.exitCode = 1;
+    }
   });
 
 await program.parseAsync(process.argv);

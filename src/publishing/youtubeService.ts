@@ -6,6 +6,12 @@ import { PipelinePhase, type TaskNode } from '../orchestrator/types.js';
 import { config } from '../utils/config.js';
 import { logger } from '../utils/logger.js';
 
+export interface YouTubeUploadOptions {
+  publish?: boolean;
+  categoryId?: string;
+  hasSilentFallback?: boolean;
+}
+
 export interface YouTubeUploadResult {
   status: 'uploaded' | 'skipped';
   videoId?: string;
@@ -15,13 +21,35 @@ export interface YouTubeUploadResult {
 
 /**
  * Uploads a rendered MP4 as a Private draft to YouTube via OAuth2 and sets its
- * custom thumbnail. Gracefully skips when OAuth2 credentials are not configured.
+ * custom thumbnail. Defaults to dry-run (`publish: false`) unless explicitly
+ * enabled, and refuses to upload if audio used `silent-fallback`.
  */
 export async function uploadToYouTube(
   videoPath: string,
   thumbnailPath: string,
   metadata: VideoMetadata,
+  options: YouTubeUploadOptions = {},
 ): Promise<YouTubeUploadResult> {
+  const publish = options.publish ?? false;
+  const categoryId = options.categoryId ?? '27'; // Education default
+
+  if (!publish) {
+    logger.info(
+      { videoPath, title: metadata.titles[0] },
+      'Dry-run mode: skipping YouTube upload (pass --publish to upload as Private draft).',
+    );
+    return {
+      status: 'skipped',
+      reason: 'Dry-run mode (--publish not enabled)',
+    };
+  }
+
+  if (options.hasSilentFallback) {
+    throw new Error(
+      'Refusing to upload video to YouTube because one or more scenes used silent-fallback audio.',
+    );
+  }
+
   const clientId = config.YOUTUBE_CLIENT_ID;
   const clientSecret = config.YOUTUBE_CLIENT_SECRET;
   const refreshToken = config.YOUTUBE_REFRESH_TOKEN;
@@ -52,7 +80,10 @@ export async function uploadToYouTube(
   });
 
   const title = metadata.titles[0] ?? 'Untitled Video';
-  logger.info({ title, videoPath }, 'Uploading video as Private draft to YouTube...');
+  logger.info(
+    { title, videoPath, categoryId, privacyStatus: 'private' },
+    'Uploading video as Private draft to YouTube...',
+  );
 
   const uploadRes = await youtube.videos.insert({
     part: ['snippet', 'status'],
@@ -61,7 +92,7 @@ export async function uploadToYouTube(
         title,
         description: metadata.description,
         tags: metadata.tags,
-        categoryId: '28', // Science & Technology
+        categoryId,
       },
       status: {
         privacyStatus: 'private',
@@ -96,10 +127,13 @@ export async function uploadToYouTube(
 }
 
 /**
- * Creates the optional YouTube Upload DAG TaskNode depending on 'mux-final-video'
- * and 'generate-thumbnail'.
+ * Creates the YouTube Upload DAG TaskNode depending on 'mux-final-video'
+ * and 'generate-thumbnail'. Dry-run by default unless `publish: true`.
  */
-export function createYouTubeUploadTask(videoId: string): TaskNode {
+export function createYouTubeUploadTask(
+  videoId: string,
+  options: YouTubeUploadOptions = {},
+): TaskNode {
   return {
     id: 'upload-youtube',
     phase: PipelinePhase.PUBLISHING,
@@ -110,8 +144,13 @@ export function createYouTubeUploadTask(videoId: string): TaskNode {
       const videoPath = path.join(videoRoot, 'output', 'final_video_with_audio.mp4');
       const thumbnailPath = path.join(videoRoot, 'output', 'thumbnail.jpg');
 
-      const plan = (await fs.readJson(planPath)) as ScenePlan;
-      return uploadToYouTube(videoPath, thumbnailPath, plan.metadata);
+      const plan = (await fs.readJson(planPath)) as ScenePlan & {
+        has_silent_fallback?: boolean;
+      };
+      return uploadToYouTube(videoPath, thumbnailPath, plan.metadata, {
+        ...options,
+        hasSilentFallback: options.hasSilentFallback ?? plan.has_silent_fallback,
+      });
     },
   };
 }

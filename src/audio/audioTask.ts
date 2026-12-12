@@ -15,13 +15,19 @@ function alignDurationToFps(audioDurationSeconds: number): number {
   return Math.max(MIN_SCENE_SECONDS, Number(frameAligned.toFixed(3)));
 }
 
+export interface AudioTaskOptions {
+  allowSilentFallback?: boolean;
+}
+
 /**
  * Creates the Audio Engine DAG TaskNode depending on 'generate-script'.
- * Generates all scene voiceovers in a single VoxCPM2 batch run, probes exact
- * durations, and writes frame-aligned `duration_seconds` back to scene_plan.json
- * so the Visual Engine renders in exact audio-video sync.
+ * Generates all scene voiceovers via the 4-Layer Voice Stack, probes exact
+ * durations, and writes frame-aligned `duration_seconds` back to scene_plan.json.
  */
-export function createAudioTask(videoId: string): TaskNode {
+export function createAudioTask(
+  videoId: string,
+  options: AudioTaskOptions = {},
+): TaskNode {
   return {
     id: 'generate-audio',
     phase: PipelinePhase.AUDIO_ENGINE,
@@ -37,7 +43,9 @@ export function createAudioTask(videoId: string): TaskNode {
         throw new Error(`Scene plan not found at ${planPath}.`);
       }
 
-      const plan = (await fs.readJson(planPath)) as ScenePlan;
+      const plan = (await fs.readJson(planPath)) as ScenePlan & {
+        has_silent_fallback?: boolean;
+      };
       if (!Array.isArray(plan.scenes) || plan.scenes.length === 0) {
         throw new Error(`Scene plan at ${planPath} contains no scenes.`);
       }
@@ -56,13 +64,22 @@ export function createAudioTask(videoId: string): TaskNode {
         'Synthesizing scene voiceovers in batch...',
       );
 
-      const results = await generateVoiceoversBatch(requests);
+      const results = await generateVoiceoversBatch(requests, {
+        allowSilentFallback: options.allowSilentFallback,
+      });
 
+      let usedSilentFallback = false;
       for (let i = 0; i < plan.scenes.length; i += 1) {
         const scene = plan.scenes[i];
         const audioResult = results[i];
+        if (audioResult.provider === 'silent-fallback') {
+          usedSilentFallback = true;
+        }
         const syncedDuration = alignDurationToFps(audioResult.durationSeconds);
         scene.duration_seconds = syncedDuration;
+        if (audioResult.wordTimings && audioResult.wordTimings.length > 0) {
+          scene.word_timings = audioResult.wordTimings;
+        }
 
         logger.info(
           {
@@ -71,11 +88,13 @@ export function createAudioTask(videoId: string): TaskNode {
             provider: audioResult.provider,
             audioDurationSeconds: audioResult.durationSeconds,
             syncedDurationSeconds: syncedDuration,
+            wordTimingsCount: scene.word_timings?.length ?? 0,
           },
           `Audio ready for Scene ${scene.scene_id}.`,
         );
       }
 
+      plan.has_silent_fallback = usedSilentFallback;
       await fs.writeJson(planPath, plan, { spaces: 2 });
       logger.info(
         { videoId, planPath },

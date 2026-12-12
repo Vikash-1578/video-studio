@@ -1,0 +1,8 @@
+[tool.pyrefly]
+project-includes = ["python/*.py"]
+project-excludes = [
+  "python/venv/**",
+  "node_modules/**",
+  "data/**",
+  "**/__pycache__/**",
+]

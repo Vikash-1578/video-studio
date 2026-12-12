@@ -68,10 +68,11 @@ def load_voxcpm_model(model_id: str, device: str) -> VoxCPM:
         return VoxCPM.from_pretrained(
             model_id,
             load_denoiser=False,
+            optimize=False,
             device=device,
         )
     except TypeError:
-        return VoxCPM.from_pretrained(model_id, load_denoiser=False)
+        return VoxCPM.from_pretrained(model_id, load_denoiser=False, optimize=False)
 
 
 def synthesize_item(

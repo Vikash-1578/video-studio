@@ -15,14 +15,16 @@ INTENSE_MOODS = {"intense", "shocking"}
 MASTERING_CHAIN = (
     "highpass=f=80,"
     "lowpass=f=15000,"
-    "acompressor=threshold=-18dB:ratio=3:attack=10:release=100,"
-    "loudnorm=I=-16:TP=-1.5:LRA=11"
+    "acompressor=threshold=-18dB:ratio=3:attack=10:release=100"
 )
 
-WHISPER_FILTER = (
-    "afftfilt="
-    "real='hypot(re,im)*cos((random(0)*2-1)*2*3.14)':"
-    "imag='hypot(re,im)*sin((random(1)*2-1)*2*3.14)'"
+# Intimate close-mic suspense styling (avoids phase-smearing afftfilt double-voice artifacts)
+SUSPENSE_FILTER = (
+    "highpass=f=100,"
+    "lowpass=f=7000,"
+    "equalizer=f=160:t=q:w=1.2:g=2.5,"
+    "atempo=0.95,"
+    "volume=-3dB"
 )
 
 
@@ -91,10 +93,10 @@ def apply_emotion_style(
     target_path = output_path.with_suffix(".style.tmp.wav") if in_place else output_path
 
     if normalized_mood in WHISPER_MOODS:
-        af_filter = f"{WHISPER_FILTER},loudnorm=I=-16:TP=-1.5:LRA=11"
+        af_filter = SUSPENSE_FILTER
     else:
         # Slight pitch + tempo lift for intense scenes
-        af_filter = "asetrate=48000*1.04,aresample=48000,atempo=1.03,loudnorm=I=-16:TP=-1.5:LRA=11"
+        af_filter = "asetrate=48000*1.04,aresample=48000,atempo=1.03"
 
     try:
         run_ffmpeg([

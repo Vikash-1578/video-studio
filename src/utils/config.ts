@@ -1,19 +1,42 @@
 import dotenv from 'dotenv';
 import { envSchema, type EnvConfig } from '../../schemas/env.schema.js';
-import { logger } from './logger.js';
 
-dotenv.config();
+let cachedConfig: EnvConfig | null = null;
+let dotenvLoaded = false;
 
-const parsed = envSchema.safeParse(process.env);
+/**
+ * Loads and validates environment variables lazily.
+ * Throws a descriptive Error instead of terminating the process on module import.
+ */
+export function getConfig(options: { reload?: boolean } = {}): EnvConfig {
+  if (cachedConfig && !options.reload) {
+    return cachedConfig;
+  }
 
-if (!parsed.success) {
-  const issues = parsed.error.issues.map((issue) => ({
-    variable: issue.path.join('.') || 'unknown',
-    message: issue.message,
-  }));
+  if (!dotenvLoaded || options.reload) {
+    dotenv.config();
+    dotenvLoaded = true;
+  }
 
-  logger.error({ issues }, 'Invalid or missing environment variables. Exiting.');
-  process.exit(1);
+  const parsed = envSchema.safeParse(process.env);
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((issue) => `${issue.path.join('.') || 'unknown'}: ${issue.message}`)
+      .join('; ');
+    throw new Error(`Invalid or missing environment variables: ${issues}`);
+  }
+
+  cachedConfig = parsed.data;
+  return cachedConfig;
 }
 
-export const config: EnvConfig = parsed.data;
+/**
+ * Lazy proxy over validated environment config so importing modules does not
+ * crash in test environments or clean clones without a .env file.
+ */
+export const config: EnvConfig = new Proxy({} as EnvConfig, {
+  get(_target, prop) {
+    const resolved = getConfig();
+    return Reflect.get(resolved, prop);
+  },
+});

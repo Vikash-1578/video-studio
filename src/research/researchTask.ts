@@ -2,6 +2,7 @@ import path from 'node:path';
 import fs from 'fs-extra';
 import { PipelinePhase, type TaskNode } from '../orchestrator/types.js';
 import { logger } from '../utils/logger.js';
+import { buildRetentionBrief, type RetentionBrief } from './retentionResearch.js';
 import { fetchTrends, type TrendSummary } from './trendsService.js';
 import { fetchTopVideos, type TopVideo } from './youtubeService.js';
 
@@ -16,6 +17,7 @@ export interface ResearchData {
   };
   trends: TrendSummary;
   topVideos: TopVideo[];
+  retentionBrief?: RetentionBrief;
 }
 
 export interface ResearchTaskOptions {
@@ -128,6 +130,8 @@ export function createResearchTask(
           : fetchTrends(query),
       ]);
 
+      const retentionBrief = await buildRetentionBrief(query, topVideos);
+
       const scores = computeScores(topVideos, trends);
       const researchData: ResearchData = {
         query,
@@ -135,6 +139,7 @@ export function createResearchTask(
         scores,
         trends,
         topVideos,
+        retentionBrief,
       };
 
       await fs.ensureDir(path.dirname(outputPath));

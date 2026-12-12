@@ -5,3 +5,10 @@ data/
 python/venv/
 **/__pycache__/
 *.pyc
+
+# secrets & rendered media
+keys.txt
+client_secret*.json
+token*.json
+*.mp4
+*.mov

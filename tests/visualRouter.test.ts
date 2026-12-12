@@ -1,0 +1,162 @@
+import path from 'node:path';
+import fs from 'fs-extra';
+import { describe, expect, it } from 'vitest';
+import { validateScenePlan } from '../schemas/contracts.js';
+import { resolveLemoOpuscarDir } from '../src/visual-engine/lemoAdapter.js';
+import {
+  resolveBlenderBinary,
+  resolveSceneEngine,
+} from '../src/visual-engine/renderer.js';
+
+describe('Unified Documentary Visual Router', () => {
+  it('routes scenes by explicit engine or inferred visual_type/lemo_style', () => {
+    const baseNotes = {
+      mood: 'analytical',
+      visual_style: 'clean',
+      camera_movement: 'static',
+      pacing: 'normal' as const,
+      color_palette: 'cyan',
+    };
+
+    expect(
+      resolveSceneEngine({
+        scene_id: 1,
+        narration_text: 'a',
+        on_screen_text: 'A',
+        director_notes: baseNotes,
+      }),
+    ).toBe('html');
+
+    expect(
+      resolveSceneEngine({
+        scene_id: 2,
+        visual_type: 'bar_chart',
+        narration_text: 'b',
+        on_screen_text: 'B',
+        director_notes: baseNotes,
+      }),
+    ).toBe('manim');
+
+    expect(
+      resolveSceneEngine({
+        scene_id: 3,
+        visual_type: 'core_orbit',
+        narration_text: 'c',
+        on_screen_text: 'C',
+        director_notes: baseNotes,
+      }),
+    ).toBe('blender');
+
+    expect(
+      resolveSceneEngine({
+        scene_id: 4,
+        lemo_style: 'satellite-briefing',
+        narration_text: 'd',
+        on_screen_text: 'D',
+        director_notes: baseNotes,
+      }),
+    ).toBe('lemo');
+
+    expect(
+      resolveSceneEngine({
+        scene_id: 5,
+        engine: 'lemo',
+        visual_type: 'bar_chart',
+        narration_text: 'e',
+        on_screen_text: 'E',
+        director_notes: baseNotes,
+      }),
+    ).toBe('lemo');
+  });
+
+  it('validates multi-engine ScenePlan JSON with Manim, Blender, and Lemo scenes', () => {
+    const plan = {
+      video_id: 'vid_multi_engine_test',
+      topic: 'AI Studio',
+      metadata: {
+        titles: ['T1', 'T2', 'T3'],
+        description: 'Multi-engine test',
+        tags: ['ai', 'blender', 'manim'],
+        thumbnail_prompt: '3D core',
+      },
+      scenes: [
+        {
+          scene_id: 1,
+          engine: 'html',
+          visual_type: 'date_timeline',
+          sfx_cue: 'impact',
+          narration_text: 'Scene one',
+          on_screen_text: 'SCENE 1',
+          director_notes: {
+            mood: 'analytical',
+            visual_style: 'date_timeline',
+            camera_movement: 'slow push-in',
+            pacing: 'normal',
+            color_palette: 'amber',
+          },
+          word_timings: [],
+        },
+        {
+          scene_id: 2,
+          engine: 'manim',
+          visual_type: 'bar_chart',
+          visual_data: { values: [10, 40, 90], labels: ['2022', '2024', '2026'] },
+          sfx_cue: 'pulse',
+          narration_text: 'Scene two',
+          on_screen_text: 'GROWTH CHART',
+          director_notes: {
+            mood: 'analytical',
+            visual_style: 'bar_chart',
+            camera_movement: 'static',
+            pacing: 'normal',
+            color_palette: 'cyan',
+          },
+          word_timings: [],
+        },
+        {
+          scene_id: 3,
+          engine: 'blender',
+          visual_type: 'core_orbit',
+          sfx_cue: 'blip',
+          narration_text: 'Scene three',
+          on_screen_text: '3D CORE',
+          director_notes: {
+            mood: 'tense',
+            visual_style: 'core_orbit',
+            camera_movement: 'push-in',
+            pacing: 'normal',
+            color_palette: 'cyan',
+          },
+          word_timings: [],
+        },
+        {
+          scene_id: 4,
+          engine: 'lemo',
+          lemo_style: 'satellite-briefing',
+          sfx_cue: 'none',
+          narration_text: 'Scene four',
+          on_screen_text: 'OUTRO',
+          director_notes: {
+            mood: 'inspiring',
+            visual_style: 'lemo',
+            camera_movement: 'gentle drift',
+            pacing: 'slow',
+            color_palette: 'cyan',
+          },
+          word_timings: [],
+        },
+      ],
+    };
+
+    expect(validateScenePlan(plan).success).toBe(true);
+  });
+
+  it('verifies manim_worker.py and blender_worker.py exist and resolve local binaries', async () => {
+    expect(await fs.pathExists(path.resolve('python', 'manim_worker.py'))).toBe(true);
+    expect(await fs.pathExists(path.resolve('python', 'blender_worker.py'))).toBe(true);
+    const blenderBin = await resolveBlenderBinary();
+    expect(blenderBin.toLowerCase()).toContain('blender');
+    const lemoDir = await resolveLemoOpuscarDir();
+    expect(await fs.pathExists(path.join(lemoDir, 'core', 'render', 'video.mjs'))).toBe(true);
+  });
+});
