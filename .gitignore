@@ -1,3 +1,7 @@
 node_modules/
 dist/
 .env
+data/
+python/venv/
+**/__pycache__/
+*.pyc

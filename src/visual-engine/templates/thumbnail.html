@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>YouTube Thumbnail</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 1280px;
+        height: 720px;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        background: #07090f;
+        color: #ffffff;
+      }
+
+      .canvas {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        padding: 56px 72px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        background:
+          radial-gradient(circle at 82% 24%, rgba(239, 68, 68, 0.42), transparent 46%),
+          radial-gradient(circle at 18% 82%, rgba(99, 102, 241, 0.36), transparent 50%),
+          linear-gradient(135deg, #070a12 0%, #111827 52%, #1a0b14 100%);
+      }
+
+      .grid-overlay {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+        background-size: 48px 48px;
+        mask-image: radial-gradient(circle at 50% 50%, black 40%, transparent 90%);
+        pointer-events: none;
+      }
+
+      .top-bar {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 22px;
+        border-radius: 999px;
+        background: rgba(239, 68, 68, 0.18);
+        border: 2px solid rgba(248, 113, 113, 0.65);
+        color: #fecaca;
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #ef4444;
+        box-shadow: 0 0 16px #ef4444;
+      }
+
+      .topic-pill {
+        padding: 10px 20px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #e5e7eb;
+        font-size: 20px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+
+      .hero {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        max-width: 1060px;
+      }
+
+      .thumbnail-text {
+        margin: 0;
+        font-size: 112px;
+        font-weight: 900;
+        line-height: 0.96;
+        letter-spacing: -0.04em;
+        text-transform: uppercase;
+        background: linear-gradient(180deg, #ffffff 35%, #fde047 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.75));
+      }
+
+      .subtitle {
+        margin: 0;
+        font-size: 32px;
+        font-weight: 700;
+        line-height: 1.25;
+        color: #e2e8f0;
+        max-width: 920px;
+        text-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+      }
+
+      .bottom-accent {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .bar {
+        height: 8px;
+        width: 240px;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #ef4444, #f59e0b, #22d3ee);
+      }
+
+      .cta-tag {
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #94a3b8;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="canvas">
+      <div class="grid-overlay"></div>
+
+      <div class="top-bar">
+        <div class="badge">
+          <span class="dot"></span>
+          <span>DATA EXPOSED</span>
+        </div>
+        <div class="topic-pill">{{topic}}</div>
+      </div>
+
+      <div class="hero">
+        <h1 class="thumbnail-text">{{thumbnail_text}}</h1>
+        <p class="subtitle">{{title}}</p>
+      </div>
+
+      <div class="bottom-accent">
+        <div class="bar"></div>
+        <span class="cta-tag">TRUTH-BASED BREAKDOWN</span>
+      </div>
+    </div>
+  </body>
+</html>

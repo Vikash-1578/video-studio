@@ -11,5 +11,5 @@ declare module 'google-trends-api' {
   }
 
   const googleTrendsApi: GoogleTrendsApi;
-  export = googleTrendsApi;
+  export default googleTrendsApi;
 }

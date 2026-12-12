@@ -4,7 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "cli": "tsx src/cli/index.ts",
+    "get-token": "tsx src/publishing/get-token.ts",
+    "test": "vitest run",
     "test:youtube": "tsx src/research/test-youtube.ts",
     "test:trends": "tsx src/research/test-trends.ts"
   },
@@ -15,25 +17,34 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
+  "type": "module",
   "bugs": {
     "url": "https://github.com/Vikash-1578/video-studio/issues"
   },
   "homepage": "https://github.com/Vikash-1578/video-studio#readme",
   "dependencies": {
     "@google/genai": "^3.8.0",
+    "commander": "^15.1.0",
     "dotenv": "^18.0.10",
     "ffmpeg-static": "^5.3.0",
     "fluent-ffmpeg": "^2.1.3",
+    "fs-extra": "^11.4.1",
     "google-trends-api": "^4.9.2",
     "googleapis": "^191.0.0",
     "gsap": "^3.15.1",
-    "puppeteer": "^26.0.0"
+    "handlebars": "^4.7.10",
+    "pino": "^10.4.0",
+    "pino-pretty": "^13.2.0",
+    "puppeteer": "^26.1.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/fluent-ffmpeg": "^2.1.28",
-    "@types/node": "^26.6.11",
+    "@types/fs-extra": "^11.0.4",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

@@ -3,13 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Video Scene</title>
+    <title>Video Studio Scene</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap"
       rel="stylesheet"
     />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
     <style>
       * {
         box-sizing: border-box;
@@ -20,254 +21,274 @@
         width: 100%;
         height: 100%;
         margin: 0;
+        padding: 0;
+        background-color: #0b0f17;
+        color: #ffffff;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       }
 
       body {
+        position: relative;
         display: flex;
-        align-items: center;
-        justify-content: center;
-        overflow: hidden;
-        background: radial-gradient(circle at 50% 20%, #202b52, #0b1020 70%);
-        color: #fff;
-        font-family: Outfit, Inter, Arial, sans-serif;
-        text-align: center;
-      }
-
-      main {
-        display: flex;
-        width: min(88vw, 1500px);
-        height: 82vh;
         flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 48px;
-      }
-
-      .layout {
-        display: none;
-        width: 100%;
-      }
-
-      #scene[data-layout='title_card'] #title-card,
-      #scene[data-layout='split_screen'] #split-screen,
-      #scene[data-layout='bullet_points'] #bullet-layout {
-        display: flex;
-      }
-
-      #title-card {
-        min-height: 48vh;
         align-items: center;
         justify-content: center;
         padding: 72px;
-        border: 1px solid rgb(255 255 255 / 24%);
-        border-radius: 40px;
-        background: linear-gradient(135deg, #7c3aed 0%, #2563eb 52%, #06b6d4 100%);
-        box-shadow: 0 32px 100px rgb(37 99 235 / 30%);
+        text-align: center;
+        gap: 28px;
+        overflow: hidden;
+      }
+
+      /* Continuous cinematic vignette */
+      body::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at 50% 50%, transparent 42%, rgba(0, 0, 0, 0.75) 100%);
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      #particles-bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      /* Soft ambient accent glow per scene without harsh full-screen color flashes */
+      #ambient-glow {
+        position: absolute;
+        inset: -20%;
+        background: radial-gradient(circle at 50% 35%, rgba(99, 102, 241, 0.28), transparent 60%);
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .stage {
+        position: relative;
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 26px;
+        max-width: 1080px;
       }
 
       #on-screen-text {
-        margin: 0;
-        font-size: clamp(64px, 10vw, 144px);
+        font-size: 76px;
         font-weight: 800;
-        line-height: 0.98;
-        letter-spacing: -0.055em;
-        overflow-wrap: anywhere;
-        text-shadow: 0 10px 40px rgb(0 0 0 / 24%);
+        line-height: 1.08;
+        letter-spacing: -0.03em;
+        color: #ffffff;
+        text-transform: uppercase;
+        text-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+        opacity: 0;
       }
 
-      #split-screen {
-        min-height: 48vh;
-        align-items: stretch;
-        gap: 24px;
-      }
-
-      .split-panel {
-        display: flex;
-        min-width: 0;
-        flex: 1;
-        align-items: center;
-        justify-content: center;
-        padding: 56px;
-        border: 1px solid rgb(255 255 255 / 15%);
-        border-radius: 32px;
-        font-size: clamp(48px, 7vw, 96px);
-        font-weight: 700;
-        line-height: 1.05;
-        overflow-wrap: anywhere;
-      }
-
-      #split-left {
-        background: linear-gradient(145deg, #312e81, #7c3aed);
-      }
-
-      #split-right {
-        background: linear-gradient(145deg, #0e7490, #0891b2);
-      }
-
-      #bullet-layout {
-        min-height: 48vh;
-        align-items: center;
-        justify-content: center;
-        padding: 56px 80px;
-        border: 1px solid rgb(255 255 255 / 14%);
-        border-radius: 32px;
-        background: linear-gradient(135deg, rgb(30 41 59 / 96%), rgb(15 23 42 / 96%));
-        box-shadow: 0 32px 100px rgb(0 0 0 / 28%);
-      }
-
-      #bullet-list {
-        display: flex;
-        width: 100%;
-        flex-direction: column;
-        gap: 24px;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-        text-align: left;
-      }
-
-      .bullet-point {
-        display: flex;
-        align-items: center;
-        gap: 24px;
-        font-size: clamp(36px, 5vw, 68px);
-        font-weight: 600;
-        line-height: 1.15;
-      }
-
-      .bullet-point::before {
-        width: 18px;
-        height: 18px;
-        flex: 0 0 18px;
-        border-radius: 50%;
-        background: linear-gradient(135deg, #a78bfa, #22d3ee);
-        box-shadow: 0 0 28px rgb(34 211 238 / 65%);
-        content: '';
+      #on-screen-text.mood-shocking {
+        color: #fff5f5;
+        text-shadow:
+          0 0 26px rgba(239, 68, 68, 0.85),
+          0 0 60px rgba(220, 38, 38, 0.5);
       }
 
       #narration-text {
-        max-width: 1100px;
-        margin: 0;
-        color: #cbd5e1;
-        font-size: clamp(24px, 3vw, 40px);
+        font-size: 28px;
         font-weight: 400;
-        line-height: 1.35;
-        text-wrap: balance;
+        line-height: 1.5;
+        color: #d1d5db;
+        max-width: 900px;
+        opacity: 0;
+      }
+
+      #scene-progress {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        height: 4px;
+        background: linear-gradient(90deg, #6366f1, #22d3ee);
+        transform-origin: left center;
+        transform: scaleX(0);
+        z-index: 4;
       }
     </style>
   </head>
   <body>
-    <main id="scene" data-layout="title_card">
-      <section id="title-card" class="layout">
-        <h1 id="on-screen-text"></h1>
-      </section>
-      <section id="split-screen" class="layout">
-        <div id="split-left" class="split-panel"></div>
-        <div id="split-right" class="split-panel"></div>
-      </section>
-      <section id="bullet-layout" class="layout">
-        <ul id="bullet-list"></ul>
-      </section>
-      <p id="narration-text"></p>
-    </main>
-    <script src="../../../node_modules/gsap/dist/gsap.min.js"></script>
+    <div id="ambient-glow"></div>
+    <canvas id="particles-bg" width="1280" height="720"></canvas>
+    <div class="stage">
+      <div id="on-screen-text">{{on_screen_text}}</div>
+      <div id="narration-text">{{narration_text}}</div>
+    </div>
+    <div id="scene-progress"></div>
+
     <script>
-      let activeTimeline;
+      const PARTICLES = Array.from({ length: 36 }, (_, idx) => ({
+        x: ((idx * 173) % 1280),
+        y: ((idx * 97) % 720),
+        radius: 1.2 + (idx % 4) * 0.85,
+        speedY: 14 + (idx % 5) * 6,
+        driftX: ((idx % 3) - 1) * 8,
+        alpha: 0.14 + (idx % 5) * 0.08,
+      }));
 
-      window.renderScene = (data) => {
-        const scene = document.getElementById('scene');
-        const layoutType = ['title_card', 'split_screen', 'bullet_points'].includes(
-          data.layout_type,
+      function drawParticles(timeSeconds, accentRgb) {
+        const canvas = document.getElementById('particles-bg');
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const p of PARTICLES) {
+          const px = ((p.x + p.driftX * timeSeconds) % canvas.width + canvas.width) % canvas.width;
+          const py = ((p.y - p.speedY * timeSeconds) % canvas.height + canvas.height) % canvas.height;
+          ctx.beginPath();
+          ctx.arc(px, py, p.radius, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${accentRgb}, ${p.alpha})`;
+          ctx.fill();
+        }
+      }
+
+      function resolveAccentRgb(colorPalette, mood) {
+        const text = `${colorPalette || ''} ${mood || ''}`.toLowerCase();
+        if (text.includes('alert') || text.includes('shocking')) {
+          return '220, 38, 38';
+        }
+        if (text.includes('emerald') || text.includes('analytical')) {
+          return '16, 185, 129';
+        }
+        if (text.includes('gold') || text.includes('inspiring')) {
+          return '245, 158, 11';
+        }
+        return '99, 102, 241';
+      }
+
+      window.renderAnimation = (data, sceneDurationSeconds) => {
+        const titleEl = document.getElementById('on-screen-text');
+        const narrationEl = document.getElementById('narration-text');
+        const glowEl = document.getElementById('ambient-glow');
+        const progressEl = document.getElementById('scene-progress');
+        const notes = (data && data.director_notes) || {};
+
+        if (data && typeof data.on_screen_text === 'string') {
+          titleEl.textContent = data.on_screen_text;
+        }
+        if (data && typeof data.narration_text === 'string') {
+          narrationEl.textContent = data.narration_text;
+        }
+
+        titleEl.className = '';
+        const accentRgb = resolveAccentRgb(notes.color_palette, notes.mood);
+        glowEl.style.background = `radial-gradient(circle at 50% 35%, rgba(${accentRgb}, 0.28), transparent 60%)`;
+        progressEl.style.background = `linear-gradient(90deg, rgba(${accentRgb}, 0.95), #22d3ee)`;
+
+        const mood = (notes.mood || '').toLowerCase();
+        const isShocking = mood === 'shocking';
+        if (isShocking) {
+          titleEl.classList.add('mood-shocking');
+        }
+
+        const pacing = (notes.pacing || 'normal').toLowerCase();
+        const titleDuration = pacing === 'fast' ? 0.55 : pacing === 'slow' ? 1.1 : 0.75;
+        const totalDuration =
+          typeof sceneDurationSeconds === 'number' && sceneDurationSeconds > 0
+            ? sceneDurationSeconds
+            : 3;
+        const exitDuration = 0.35;
+        const exitStart = Math.max(titleDuration + 0.4, totalDuration - exitDuration);
+
+        // Freeze wall-clock ticker so globalTimeline.seek(t) is 100% deterministic
+        gsap.ticker.lagSmoothing(0);
+        gsap.killTweensOf([titleEl, narrationEl, progressEl, glowEl]);
+        gsap.globalTimeline.clear();
+        gsap.globalTimeline.pause(0);
+
+        gsap.set(titleEl, { opacity: 0, x: 0, y: 36, scale: 0.97 });
+        gsap.set(narrationEl, { opacity: 0, y: 14 });
+        gsap.set(glowEl, { opacity: 0.4, scale: 0.95 });
+        gsap.set(progressEl, { scaleX: 0, opacity: 1 });
+
+        const tl = gsap.timeline({
+          onUpdate: () => {
+            drawParticles(tl.time(), accentRgb);
+          },
+        });
+
+        tl.to(
+          glowEl,
+          { opacity: 1, scale: 1.06, duration: totalDuration, ease: 'none' },
+          0,
         )
-          ? data.layout_type
-          : 'title_card';
-        const titleText = document.getElementById('on-screen-text');
-        const narrationText = document.getElementById('narration-text');
-        const splitLeft = document.getElementById('split-left');
-        const splitRight = document.getElementById('split-right');
-        const bulletList = document.getElementById('bullet-list');
-
-        scene.dataset.layout = layoutType;
-        titleText.textContent = data.on_screen_text ?? '';
-        narrationText.textContent = data.narration_text ?? '';
-        const words = (data.on_screen_text ?? '').trim().split(/\s+/).filter(Boolean);
-        const middle = Math.ceil(words.length / 2);
-        splitLeft.textContent = words.slice(0, middle).join(' ');
-        splitRight.textContent = words.slice(middle).join(' ');
-
-        const delimitedPoints = (data.on_screen_text ?? '')
-          .split(/[\n|;]+/)
-          .map((point) => point.trim())
-          .filter(Boolean);
-        const narrationPoints = (data.narration_text ?? '')
-          .split(/[.!?।]+/)
-          .map((point) => point.trim())
-          .filter(Boolean);
-        const points =
-          delimitedPoints.length > 1
-            ? delimitedPoints
-            : narrationPoints.length > 1
-              ? narrationPoints
-              : [data.on_screen_text ?? ''];
-        bulletList.replaceChildren(
-          ...points.map((point) => {
-            const item = document.createElement('li');
-            item.className = 'bullet-point';
-            item.textContent = point;
-            return item;
-          }),
-        );
-
-        activeTimeline?.kill();
-
-        const animatedElements =
-          layoutType === 'title_card'
-            ? [titleText]
-            : layoutType === 'split_screen'
-              ? [splitLeft, splitRight]
-              : Array.from(bulletList.children);
-        gsap.set(animatedElements, { y: 36, autoAlpha: 0, scale: 0.97 });
-        gsap.set(narrationText, { y: 12, autoAlpha: 0 });
-        activeTimeline = gsap.timeline({ paused: true });
-        if (layoutType === 'split_screen') {
-          activeTimeline
-            .fromTo(
-              splitLeft,
-              { x: -90, autoAlpha: 0, scale: 0.96 },
-              { x: 0, autoAlpha: 1, scale: 1, duration: 0.75, ease: 'power3.out' },
-              0,
-            )
-            .fromTo(
-              splitRight,
-              { x: 90, autoAlpha: 0, scale: 0.96 },
-              { x: 0, autoAlpha: 1, scale: 1, duration: 0.75, ease: 'power3.out' },
-              0.12,
-            );
-        } else {
-          activeTimeline.to(
-            animatedElements,
+          .to(
+            titleEl,
             {
+              opacity: 1,
               y: 0,
-              autoAlpha: 1,
               scale: 1,
-              duration: 0.75,
-              stagger: layoutType === 'bullet_points' ? 0.28 : 0,
-              ease: 'back.out(1.4)',
+              duration: titleDuration,
+              ease: 'power3.out',
+            },
+            0,
+          )
+          .to(
+            narrationEl,
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.65,
+              ease: 'power2.out',
+            },
+            0.25,
+          )
+          .to(
+            progressEl,
+            {
+              scaleX: 1,
+              duration: totalDuration,
+              ease: 'none',
             },
             0,
           );
+
+        if (isShocking) {
+          tl.to(
+            titleEl,
+            {
+              x: -7,
+              duration: 0.05,
+              repeat: 5,
+              yoyo: true,
+              ease: 'power1.inOut',
+            },
+            0.15,
+          ).set(titleEl, { x: 0 });
         }
-        activeTimeline.to(
-          narrationText,
-          { y: 0, autoAlpha: 1, duration: 0.6, ease: 'power2.out' },
-          0.5,
+
+        // Smooth exit before next scene enters
+        tl.to(
+          [titleEl, narrationEl],
+          {
+            opacity: 0,
+            y: -16,
+            duration: exitDuration,
+            ease: 'power2.in',
+          },
+          exitStart,
+        ).to(
+          glowEl,
+          {
+            opacity: 0.4,
+            duration: exitDuration,
+            ease: 'power2.in',
+          },
+          exitStart,
         );
 
-        window.seekScene(0);
-      };
-
-      window.seekScene = (timeSeconds) => {
-        activeTimeline?.seek(timeSeconds, false);
+        drawParticles(0, accentRgb);
+        gsap.globalTimeline.seek(0);
       };
     </script>
   </body>
