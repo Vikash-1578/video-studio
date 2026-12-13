@@ -453,7 +453,7 @@ export async function concatenateNormalizedClips(
             '-i',
             finish.texturePng,
             '-filter_complex',
-            buildFinishFilterGraph(finish.pack),
+            buildFinishFilterGraph(finish.pack, VIDEO_FPS),
             '-map',
             '[vout]',
           ]

@@ -72,3 +72,12 @@ describe('finishing pass', () => {
     expect(args.at(-1)).toBe('tex.png');
   });
 });
+
+describe('frame-exact timing', () => {
+  it('re-times trimmed bodies and the finished video by frame count', () => {
+    const body = buildClipBodyArgs({ clip: 'c.mp4', frames: 15, fps: 30, outputPath: 'b.mp4' }).join(' ');
+    expect(body).toContain('setpts=N/(30*TB)');
+    const graph = buildFinishFilterGraph(pickStylePack({ videoId: 'timing' }), 30);
+    expect(graph.startsWith('[0:v]setpts=N/(30*TB)')).toBe(true);
+  });
+});

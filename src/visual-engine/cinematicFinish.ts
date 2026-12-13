@@ -106,7 +106,9 @@ export function buildClipBodyArgs(params: {
   return [
     '-y',
     '-i', params.clip,
-    '-vf', `trim=start_frame=${params.frames},setpts=PTS-STARTPTS`,
+    // Re-time by frame count: ffmpeg 7 (ffmpeg-static) otherwise drops frames after a trim.
+    '-vf', `trim=start_frame=${params.frames},setpts=N/(${params.fps}*TB)`,
+    '-r', String(params.fps),
     '-an',
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '14', '-pix_fmt', 'yuv420p',
     params.outputPath,
@@ -193,7 +195,7 @@ export const GRADE_FILTERS: Record<ColorGrade, string> = {
  * The finishing filter graph. Input 0 is the edited video, input 1 the
  * looping paper texture. Output label is [vout].
  */
-export function buildFinishFilterGraph(pack: StylePack): string {
+export function buildFinishFilterGraph(pack: StylePack, fps = 30): string {
   const chain = [
     `blend=all_mode=softlight:all_opacity=${pack.texture_opacity.toFixed(2)}:shortest=1`,
     GRADE_FILTERS[pack.grade],
@@ -203,7 +205,9 @@ export function buildFinishFilterGraph(pack: StylePack): string {
     ...(pack.grain > 0 ? [`noise=c0s=${Math.round(pack.grain)}:c0f=t+u:c0_seed=${pack.seed % 100000}`] : []),
   ];
   return [
-    `[0:v]scale=${FINISH_WIDTH}:${FINISH_HEIGHT},setsar=1,format=gbrp[base]`,
+    // Concatenated pieces carry mixed timestamps; re-time by frame count so no frame is
+    // dropped and the picture stays in step with the narration.
+    `[0:v]setpts=N/(${fps}*TB),scale=${FINISH_WIDTH}:${FINISH_HEIGHT},setsar=1,format=gbrp[base]`,
     `[1:v]scale=${FINISH_WIDTH}:${FINISH_HEIGHT},format=gbrp[tex]`,
     `[base][tex]${chain.join(',')}[vout]`,
   ].join(';');
