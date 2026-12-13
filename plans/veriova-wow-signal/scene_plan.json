@@ -90,10 +90,10 @@
         "heroAnchor": "center",
         "heroScale": 0.7,
         "caption": "6EQUJ5",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "Wow signal printout"
       },
       "sfx_cue": "blip",
       "voice_direction": {
@@ -126,10 +126,10 @@
         "heroAnchor": "left",
         "heroScale": 0.7,
         "caption": "U = thirty",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "Wow signal 6EQUJ5"
       },
       "sfx_cue": "impact",
       "voice_direction": {
@@ -162,10 +162,10 @@
         "heroAnchor": "center",
         "heroScale": 0.7,
         "caption": "Big Ear",
-        "credit": "Big Ear Radio Observatory / NAAPO - public domain",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "Big Ear radio telescope Ohio"
       },
       "sfx_cue": "whoosh",
       "voice_direction": {
@@ -198,10 +198,10 @@
         "heroAnchor": "right",
         "heroScale": 0.7,
         "caption": "The sky moved, not the dish",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "Big Ear radio telescope reflector"
       },
       "sfx_cue": "pulse",
       "voice_direction": {
@@ -234,10 +234,10 @@
         "heroAnchor": "center",
         "heroScale": 0.7,
         "caption": "72 seconds",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "Ohio State University Radio Observatory"
       },
       "sfx_cue": "impact",
       "voice_direction": {
@@ -270,10 +270,10 @@
         "heroAnchor": "left",
         "heroScale": 0.7,
         "caption": "He went looking for a boring answer",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "Jerry Ehman astronomer"
       },
       "sfx_cue": "whoosh",
       "voice_direction": {
@@ -334,10 +334,10 @@
         "heroAnchor": "lower-left",
         "heroScale": 0.7,
         "caption": "A volunteer, at a kitchen table",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "computer printout fanfold paper 1970s"
       },
       "sfx_cue": "whoosh",
       "voice_direction": {
@@ -370,10 +370,10 @@
         "heroAnchor": "center",
         "heroScale": 0.7,
         "caption": "1420 MHz",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "hydrogen line 21 cm radio spectrum"
       },
       "sfx_cue": "blip",
       "voice_direction": {
@@ -406,10 +406,10 @@
         "heroAnchor": "right",
         "heroScale": 0.7,
         "caption": "The water hole",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "water hole radio astronomy spectrum"
       },
       "sfx_cue": "pulse",
       "voice_direction": {
@@ -442,10 +442,10 @@
         "heroAnchor": "left",
         "heroScale": 0.7,
         "caption": "The one number anyone could guess",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "hydrogen atom diagram"
       },
       "sfx_cue": "pulse",
       "voice_direction": {
@@ -478,10 +478,10 @@
         "heroAnchor": "center",
         "heroScale": 0.7,
         "caption": "Never again",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "radio telescope night sky"
       },
       "sfx_cue": "impact",
       "voice_direction": {
@@ -513,10 +513,10 @@
         "heroAnchor": "center",
         "heroScale": 0.7,
         "caption": "50+ attempts",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "radio telescope dish array"
       },
       "sfx_cue": "pulse",
       "voice_direction": {
@@ -582,10 +582,10 @@
         "heroAnchor": "right",
         "heroScale": 0.7,
         "caption": "Sagittarius",
-        "credit": "Sky region near Chi Sagittarii",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "Sagittarius constellation"
       },
       "sfx_cue": "whoosh",
       "voice_direction": {
@@ -618,10 +618,10 @@
         "heroAnchor": "center",
         "heroScale": 0.7,
         "caption": "Comets",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "comet nucleus hydrogen coma"
       },
       "sfx_cue": "whoosh",
       "voice_direction": {
@@ -654,10 +654,10 @@
         "heroAnchor": "left",
         "heroScale": 0.7,
         "caption": "266P / Christensen",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "comet 266P Christensen"
       },
       "sfx_cue": "blip",
       "voice_direction": {
@@ -723,10 +723,10 @@
         "heroAnchor": "center",
         "heroScale": 0.7,
         "caption": "Not the sky. The paperwork.",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "astronomical observatory archive records"
       },
       "sfx_cue": "pulse",
       "voice_direction": {
@@ -758,10 +758,10 @@
         "heroAnchor": "lower-right",
         "heroScale": 0.7,
         "caption": "Arecibo Wow!",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "Arecibo Observatory telescope"
       },
       "sfx_cue": "whoosh",
       "voice_direction": {
@@ -794,10 +794,10 @@
         "heroAnchor": "center",
         "heroScale": 0.7,
         "caption": "Several. Not one.",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "Arecibo Observatory dish"
       },
       "sfx_cue": "impact",
       "voice_direction": {
@@ -830,10 +830,10 @@
         "heroAnchor": "left",
         "heroScale": 0.7,
         "caption": "Cold hydrogen clouds",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "interstellar hydrogen cloud nebula"
       },
       "sfx_cue": "pulse",
       "voice_direction": {
@@ -894,10 +894,10 @@
         "heroAnchor": "left",
         "heroScale": 0.7,
         "caption": "A few kilometres across",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "magnetar neutron star illustration"
       },
       "sfx_cue": "impact",
       "voice_direction": {
@@ -930,10 +930,10 @@
         "heroAnchor": "center",
         "heroScale": 0.7,
         "caption": "Magnetar",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "magnetar flare illustration"
       },
       "sfx_cue": "impact",
       "voice_direction": {
@@ -966,10 +966,10 @@
         "heroAnchor": "center",
         "heroScale": 0.7,
         "caption": "The cloud screamed",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "hydrogen emission nebula"
       },
       "sfx_cue": "pulse",
       "voice_direction": {
@@ -1002,10 +1002,10 @@
         "heroAnchor": "right",
         "heroScale": 0.7,
         "caption": "“A bit speculative”",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "scientific preprint paper arXiv"
       },
       "sfx_cue": "blip",
       "voice_direction": {
@@ -1038,10 +1038,10 @@
         "heroAnchor": "center",
         "heroScale": 0.7,
         "caption": "Measured better in 2025 than 1977",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "radio spectrum analysis chart"
       },
       "sfx_cue": "blip",
       "voice_direction": {
@@ -1074,10 +1074,10 @@
         "heroAnchor": "center",
         "heroScale": 0.7,
         "caption": "One inverted sign",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "handwritten observation log astronomy"
       },
       "sfx_cue": "impact",
       "voice_direction": {
@@ -1139,10 +1139,10 @@
         "heroAnchor": "center",
         "heroScale": 0.7,
         "caption": "1977 agrees with today",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "radio astronomy sky survey map"
       },
       "sfx_cue": "pulse",
       "voice_direction": {
@@ -1174,10 +1174,10 @@
         "heroAnchor": "center",
         "heroScale": 0.7,
         "caption": "The archive was the instrument",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "observatory archive boxes records"
       },
       "sfx_cue": "pulse",
       "voice_direction": {
@@ -1210,10 +1210,10 @@
         "heroAnchor": "center",
         "heroScale": 0.7,
         "caption": "Superradiance",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "superradiance coherent emission diagram"
       },
       "sfx_cue": "impact",
       "voice_direction": {
@@ -1246,10 +1246,10 @@
         "heroAnchor": "center",
         "heroScale": 0.7,
         "caption": "Stranger than aliens",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "deep space hydrogen sky survey"
       },
       "sfx_cue": "impact",
       "voice_direction": {
@@ -1282,10 +1282,10 @@
         "heroAnchor": "center",
         "heroScale": 0.7,
         "caption": "Still open",
-        "credit": "",
         "accentColor": "#D4A72C",
         "animateSeconds": 2.5,
-        "tornEdge": 0.6
+        "tornEdge": 0.6,
+        "heroQuery": "radio telescope silhouette dusk"
       },
       "sfx_cue": "pulse",
       "voice_direction": {

@@ -191,8 +191,16 @@ export const PaperSurfaceSchema = z.enum(['paper_cream', 'paper_newsprint', 'pap
  * the rest of the channel's look instead of inventing its own palette.
  */
 export const VoxCollageDataSchema = z.object({
-  /** Local path to a free / public-domain hero image. Never a paid-AI generation. */
-  heroImage: z.string().min(1),
+  /**
+   * Local path to a free / public-domain hero image. Never a paid-AI generation.
+   * Leave empty and set `heroQuery` to have one sourced before the render.
+   */
+  heroImage: z.string().default(''),
+  /**
+   * What to search Wikimedia Commons for when `heroImage` is empty. Keep it
+   * concrete - the thing in shot, not the idea of the scene.
+   */
+  heroQuery: z.string().optional(),
   /** Paper tone behind the hero. Defaults to the style pack's cream. */
   surface: PaperSurfaceSchema.default('paper_cream'),
   /** Where the hero sits. The remaining space is left deliberately empty. */
