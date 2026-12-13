@@ -5,6 +5,8 @@ import type { ScenePlan, VideoMetadata } from '../../schemas/contracts.js';
 import { PipelinePhase, type TaskNode } from '../orchestrator/types.js';
 import { config } from '../utils/config.js';
 import { logger } from '../utils/logger.js';
+import { loadChannelProfile } from '../channel/profile.js';
+import { sanitizeDescription } from './description.js';
 
 export interface YouTubeUploadResult {
   status: 'uploaded' | 'skipped';
@@ -51,6 +53,7 @@ export async function uploadToYouTube(
     auth: oauth2Client,
   });
 
+  const profile = loadChannelProfile();
   const title = metadata.titles[0] ?? 'Untitled Video';
   logger.info({ title, videoPath }, 'Uploading video as Private draft to YouTube...');
 
@@ -59,9 +62,12 @@ export async function uploadToYouTube(
     requestBody: {
       snippet: {
         title,
-        description: metadata.description,
-        tags: metadata.tags,
-        categoryId: '28', // Science & Technology
+        // Strip spoiler FAQ blocks, "synthetic voice" boilerplate and India geo hashtags.
+        description: sanitizeDescription(metadata.description, profile),
+        tags: metadata.tags.filter((tag) => !/^#?india$/i.test(tag.trim())),
+        categoryId: profile.category_id,
+        defaultLanguage: profile.language,
+        defaultAudioLanguage: profile.language,
       },
       status: {
         privacyStatus: 'private',

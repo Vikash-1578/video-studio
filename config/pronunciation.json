@@ -1,0 +1,17 @@
+{
+  "_comment": "Words the TTS gets wrong. Keys are matched case-insensitively as whole words; values are the spelling the voice should read. Add a name here before rendering any script that uses it.",
+  "Veriova": "Veh-ree-OH-vah",
+  "Dyatlov": "DYAHT-lawf",
+  "Flannan": "FLAN-un",
+  "Ducat": "DUCK-it",
+  "Marshall": "MAR-shul",
+  "Kholat Syakhl": "Ko-LAHT See-YAH-khul",
+  "Mansi": "MAHN-see",
+  "Sverdlovsk": "Sverd-LOFSK",
+  "Yekaterinburg": "Yeh-kah-tee-rin-BOORG",
+  "Voynich": "VOY-nitch",
+  "Roopkund": "ROOP-koond",
+  "Nazca": "NAHZ-kah",
+  "Mary Celeste": "Mary Suh-LEST",
+  "Eilean Mor": "AY-lun MORE"
+}

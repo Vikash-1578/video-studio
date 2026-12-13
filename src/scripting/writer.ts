@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import type { Idea } from '../research/analyzer';
+import { loadChannelProfile } from '../channel/profile.js';
 
 export interface Scene {
   scene_id: number;
@@ -154,29 +155,38 @@ export async function generateScript(idea: Idea): Promise<GeneratedScript> {
     throw new Error('GEMINI_API_KEY is not set.');
   }
 
+  const profile = loadChannelProfile();
   const prompt = [
     'Act as an expert YouTube strategist and professional scriptwriter. Create a compelling, accurate, SEO-optimized YouTube script and metadata based on the provided idea and rising queries.',
     '',
-    'CHANNEL VOICE AND LANGUAGE:',
-    'Inspect the idea object for channel tone and language fields (including channelTone, channel_tone, language, channelLanguage, or channel_language). Match any supplied channel tone and language. The script must be engaging Hinglish (Hindi + English mix) in a casual conversational style; if no voice or language fields are provided, use Hinglish/Casual.',
+    'CHANNEL:',
+    `${profile.name}: "${profile.promise}" Sub-niches: ${profile.sub_niches.join('; ')}.`,
+    `Write in clear, simple ${profile.language === 'en' ? 'English' : profile.language} for a ${profile.audience_region} audience. Calm, curious documentary voice; no hype words, no "hi guys", no channel intro.`,
+    'Pick a fresh angle: if the topic is well covered on YouTube, lead with the record, document or detail most videos skip.',
     '',
     'SCRIPT STRUCTURE AND PACING:',
-    '- Scene 1 must be a hook with duration_seconds exactly 5.',
-    '- Scene 2 must be an intro with duration_seconds exactly 15.',
-    '- Follow with body scenes that explain the idea and incorporate the top rising queries naturally.',
+    '- Scene 1 (hook, exactly 5 s): open on the strangest true scene of the story, shown and spoken. Not background, not a date lecture.',
+    `- Scene 2 (intro, exactly 15 s): the one question the video answers, and why it is still argued about. The mystery must be on screen by ${profile.long_form.strange_scene_by_seconds} s.`,
+    `- Background (place, era, people) comes after the mystery is set up and takes at most ${profile.long_form.max_background_seconds} s in total; weave the rest in as it becomes relevant.`,
+    '- Body: events in order, then the evidence and theories, then the most likely answer. Open a new question every 60-90 s and close an older one.',
     '- Every third scene must be a pattern interrupt: change the visual style noticeably and describe that change in visual_action. Keep scene_type as "body".',
-    '- End with an outro that includes a clear YouTube call to action.',
+    '- Outro: give the honest answer (or say plainly that it is unsolved), then ask one specific open question about the story that people can answer in their own words. Never use "comment A, B or C".',
+    '- Introduce every person by role before name ("the senior keeper, James Ducat").',
     '- Keep narration near 2.5 spoken words per second (for example, about 25 words in a 10-second scene). Keep the 5-second hook to about 13 words.',
     '- Keep on_screen_text bold, readable, and no more than 5 words.',
     '- Every scene must include a layout_type field. Choose exactly one of: "title_card", "split_screen", or "bullet_points".',
     '- Append [VERIFY] to any narration claim that states a statistic.',
+    '',
+    'METADATA:',
+    '- title_options: open-loop titles that state the topic and a question the video answers, under 70 characters, no question mark at the end, no ALL CAPS.',
+    '- seo_description: hook line with the main keyword, then a 3-4 sentence summary that does not reveal the answer. No "Quick answers" or FAQ section, no note about the voice, no region hashtags.',
     '',
     'VISUAL DIRECTION:',
     'Every visual_action must be detailed, actionable instructions for a code-based 2D HTML/Canvas animator, naming colors, shapes, composition, and exact movements/transitions. Use only elements that can be drawn or animated with HTML/Canvas; do not require stock footage, live action, or external footage.',
     '',
     'OUTPUT RULES:',
     'Return only one valid, strict JSON object. Do not include markdown, code fences, or text outside the JSON. Use exactly these top-level keys and nested keys; do not add or omit keys:',
-    '{"video_metadata":{"title_options":["Title 1","Title 2","Title 3"],"seo_description":"A keyword-rich description...","tags":["tag1","tag2","tag3"],"thumbnail_text":"Max 4 words"},"scenes":[{"scene_id":1,"scene_type":"hook","layout_type":"title_card","narration_text":"Hinglish script here. Max 25 words.","on_screen_text":"BOLD TEXT MAX 5 WORDS","visual_action":"Detailed instructions for HTML/Canvas animator. Describe colors, shapes, and exact movements.","duration_seconds":5}]}',
+    '{"video_metadata":{"title_options":["Title 1","Title 2","Title 3"],"seo_description":"A keyword-rich description...","tags":["tag1","tag2","tag3"],"thumbnail_text":"Max 4 words"},"scenes":[{"scene_id":1,"scene_type":"hook","layout_type":"title_card","narration_text":"Narration here. Max 25 words.","on_screen_text":"BOLD TEXT MAX 5 WORDS","visual_action":"Detailed instructions for HTML/Canvas animator. Describe colors, shapes, and exact movements.","duration_seconds":5}]}',
     'Every scene must include layout_type with exactly one allowed value: title_card, split_screen, or bullet_points. Choose a layout_type appropriate to that scene. video_metadata.title_options must contain exactly 3 titles. thumbnail_text must be at most 4 words. Each scene must contain exactly the shown scene keys; scene_type must be hook, intro, body, or outro. scene_id must be an integer. Include at least one intro, one body, and one outro scene in addition to the opening hook.',
     '',
     'Idea and top rising queries:',
