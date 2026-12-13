@@ -1,4 +1,5 @@
 import argparse
+import difflib
 import gc
 import json
 import os
@@ -13,11 +14,28 @@ import whisper
 from anyascii import anyascii
 from rapidfuzz import fuzz
 
-DEFAULT_MIN_SIMILARITY = 85.0
+DEFAULT_MIN_SIMILARITY = 95.0
+
+# NARRATION_LANG: "en" (Veriova, default) or "hi" (Hinglish scripts).
+NARRATION_LANG = os.environ.get("NARRATION_LANG", "en").strip().lower()
+IS_HINGLISH = NARRATION_LANG.startswith("hi")
+UCCHARAN_LANG = "hi" if IS_HINGLISH else "en-us"
+WHISPER_LANGUAGE = None if IS_HINGLISH else "en"
+DEFAULT_INITIAL_PROMPT = (
+    "Video Studio mein Blender, Manim, FFmpeg, Lemo-Opuscar aur Whisper AI use hota hai."
+    if IS_HINGLISH
+    else "Veriova. Strange history, real mysteries, and declassified records."
+)
+WHISPER_INITIAL_PROMPT = os.environ.get("WHISPER_INITIAL_PROMPT", DEFAULT_INITIAL_PROMPT)
 
 
 def normalize_for_comparison(text: str) -> str:
     ascii_text = anyascii(text).lower()
+    # Unify ordinal suffixes (30th -> 30) and common Roman-Hinglish spelling variants
+    ascii_text = re.sub(r"\b(\d+)(st|nd|rd|th)\b", r"\1", ascii_text)
+    ascii_text = re.sub(r"\bkar\s+ke\b", "karke", ascii_text)
+    ascii_text = re.sub(r"\b(ye|yeh)\b", "ye", ascii_text)
+    ascii_text = re.sub(r"\b(wo|woh)\b", "wo", ascii_text)
     return re.sub(r"[^a-z0-9\s]", " ", ascii_text).strip()
 
 
@@ -28,7 +46,7 @@ def run_earshot_measure(audio_path: Path) -> dict[str, object] | None:
     """
     try:
         proc = subprocess.run(
-            [sys.executable, "-m", "earshot", "measure", str(audio_path), "--json"],
+            [sys.executable, "-m", "earshot", "measure", str(audio_path), "--json", "--light"],
             capture_output=True,
             text=True,
             timeout=30,
@@ -40,6 +58,93 @@ def run_earshot_measure(audio_path: Path) -> dict[str, object] | None:
     return None
 
 
+def extract_aligned_word_timings(
+    expected_text: str,
+    whisper_result: dict[str, object],
+    audio_duration: float | None = None,
+) -> list[dict[str, object]]:
+    """
+    Extracts Whisper `word_timestamps=True` tokens and aligns them onto the
+    spoken words of `expected_text` so visual beats, captions, and SFX cues
+    trigger at exact spoken milliseconds.
+    """
+    expected_words = [w for w in expected_text.strip().split() if w]
+    if not expected_words:
+        return []
+
+    raw_tokens: list[tuple[str, float, float]] = []
+    segments = whisper_result.get("segments")
+    if isinstance(segments, list):
+        for seg in segments:
+            if not isinstance(seg, dict):
+                continue
+            words_list = seg.get("words")
+            if not isinstance(words_list, list):
+                continue
+            for w in words_list:
+                if not isinstance(w, dict):
+                    continue
+                token = str(w.get("word", "")).strip()
+                start = w.get("start")
+                end = w.get("end")
+                if token and isinstance(start, (int, float)) and isinstance(end, (int, float)):
+                    raw_tokens.append((token, max(0.0, float(start)), max(float(start) + 0.05, float(end))))
+
+    fallback_dur = audio_duration if (audio_duration and audio_duration > 0) else max(1.5, len(expected_words) * 0.4)
+    if not raw_tokens:
+        step = fallback_dur / len(expected_words)
+        return [
+            {
+                "word": w,
+                "start_time": round(i * step, 3),
+                "end_time": round((i + 1) * step, 3),
+            }
+            for i, w in enumerate(expected_words)
+        ]
+
+    norm_exp = [re.sub(r"[^a-z0-9]", "", anyascii(w).lower()) or w.lower() for w in expected_words]
+    norm_raw = [re.sub(r"[^a-z0-9]", "", anyascii(t[0]).lower()) or t[0].lower() for t in raw_tokens]
+
+    matcher = difflib.SequenceMatcher(None, norm_exp, norm_raw, autojunk=False)
+    mapped: list[tuple[float, float] | None] = [None] * len(expected_words)
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag in ("equal", "replace") and (i2 - i1) > 0 and (j2 - j1) > 0:
+            span_start = raw_tokens[j1][1]
+            span_end = raw_tokens[j2 - 1][2]
+            step = (span_end - span_start) / (i2 - i1)
+            for k in range(i2 - i1):
+                mapped[i1 + k] = (span_start + k * step, span_start + (k + 1) * step)
+
+    # Interpolate any unmatched tokens monotonically between neighbors
+    total_end = max(fallback_dur, raw_tokens[-1][2])
+    n = len(expected_words)
+    result: list[dict[str, object]] = []
+    last_end = 0.0
+
+    for idx, word in enumerate(expected_words):
+        slot = mapped[idx]
+        if slot is not None:
+            s_t = max(last_end, slot[0])
+            e_t = max(s_t + 0.06, slot[1])
+        else:
+            next_idx = next((k for k in range(idx + 1, n) if mapped[k] is not None), None)
+            next_start = mapped[next_idx][0] if next_idx is not None else total_end
+            gap_count = (next_idx - idx) if next_idx is not None else (n - idx)
+            step = max(0.08, (next_start - last_end) / max(1, gap_count))
+            s_t = last_end
+            e_t = s_t + step
+        last_end = e_t
+        result.append(
+            {
+                "word": word,
+                "start_time": round(s_t, 3),
+                "end_time": round(e_t, 3),
+            }
+        )
+
+    return result
+
+
 def evaluate_audio_file(
     model: whisper.Whisper,
     audio_path: Path,
@@ -48,8 +153,17 @@ def evaluate_audio_file(
     if not audio_path.exists():
         raise FileNotFoundError(f"Audio file not found for QA: {audio_path}")
 
-    normalized_expected = uccharan.normalize(expected_text.strip(), lang="hi").text
-    result = model.transcribe(str(audio_path), fp16=torch.cuda.is_available())
+    try:
+        normalized_expected = uccharan.normalize(expected_text.strip(), lang=UCCHARAN_LANG).text
+    except Exception:
+        normalized_expected = expected_text.strip()
+    result = model.transcribe(
+        str(audio_path),
+        fp16=torch.cuda.is_available(),
+        word_timestamps=True,
+        language=WHISPER_LANGUAGE,
+        initial_prompt=WHISPER_INITIAL_PROMPT,
+    )
     transcript = str(result.get("text", "")).strip()
 
     norm_exp_raw = normalize_for_comparison(expected_text)
@@ -64,12 +178,15 @@ def evaluate_audio_file(
         similarity = round(max(sim_raw, sim_spoken), 2)
 
     earshot_stats = run_earshot_measure(audio_path)
+    audio_dur = float(earshot_stats.get("duration")) if isinstance(earshot_stats, dict) and isinstance(earshot_stats.get("duration"), (int, float)) else None
+    word_timings = extract_aligned_word_timings(expected_text, result, audio_dur)
 
     return {
         "output": str(audio_path),
         "expected": expected_text,
         "transcript": transcript,
         "similarity": similarity,
+        "word_timings": word_timings,
         "earshot": earshot_stats,
     }
 

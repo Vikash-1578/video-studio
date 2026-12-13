@@ -62,7 +62,8 @@ def prepare_tts_text(text: str, phoneme_override: bool = False) -> tuple[str, di
     # Respell channel/proper names first so neither g2p nor the voice guesses them.
     cleaned = apply_lexicon(cleaned, get_lexicon())
     cmudict_map = extract_cmudict_phonemes(cleaned)
-    normalized = uccharan.normalize(cleaned, lang=NARRATION_LANG).text
+    lang = "hi" if NARRATION_LANG.strip().lower().startswith("hi") else "en-us"
+    normalized = uccharan.normalize(cleaned, lang=lang).text
 
     if phoneme_override:
         # Expand acronyms & hyphenated tech terms cleanly for clearer articulation
@@ -83,10 +84,11 @@ def load_voxcpm_model(model_id: str, device: str) -> VoxCPM:
         return VoxCPM.from_pretrained(
             model_id,
             load_denoiser=False,
+            optimize=False,
             device=device,
         )
     except TypeError:
-        return VoxCPM.from_pretrained(model_id, load_denoiser=False)
+        return VoxCPM.from_pretrained(model_id, load_denoiser=False, optimize=False)
 
 
 def synthesize_item(

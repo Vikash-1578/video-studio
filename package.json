@@ -6,9 +6,10 @@
   "scripts": {
     "cli": "tsx src/cli/index.ts",
     "get-token": "tsx src/publishing/get-token.ts",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:youtube": "tsx src/research/test-youtube.ts",
-    "test:trends": "tsx src/research/test-trends.ts"
+    "audio:test": "tsx src/cli/audioSmokeTest.ts",
+    "audio:doctor": "node -e \"const p=require('fs').existsSync('python/venv/Scripts/python.exe')?'python/venv/Scripts/python.exe':'python/venv/bin/python';require('child_process').execFileSync(p,['python/audio_doctor.py','--deep'],{stdio:'inherit'})\""
   },
   "repository": {
     "type": "git",

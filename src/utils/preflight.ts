@@ -2,6 +2,7 @@ import { exec } from 'node:child_process';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import fs from 'fs-extra';
+import { getConfig } from './config.js';
 import { logger } from './logger.js';
 
 const execAsync = promisify(exec);
@@ -12,9 +13,9 @@ const execAsync = promisify(exec);
 export async function runPreflightChecks(): Promise<boolean> {
   let allPassed = true;
 
-  // Check 1: Validate environment variables via config.ts (triggers Fail-Fast if invalid)
+  // Check 1: Validate environment variables via config.ts
   try {
-    await import('./config.js');
+    getConfig({ reload: true });
     logger.info('Check 1/3 passed: Environment configuration is valid.');
   } catch (error) {
     logger.error({ err: error }, 'Check 1/3 failed: Environment configuration error.');

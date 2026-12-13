@@ -3,13 +3,16 @@ import fs from 'fs-extra';
 import type { ScenePlan } from '../../schemas/contracts.js';
 import { PipelinePhase, type TaskNode } from '../orchestrator/types.js';
 import { logger } from '../utils/logger.js';
-import { renderVideo } from './renderer.js';
+import { renderVideo, type RenderVideoOptions } from './renderer.js';
 
 /**
  * Creates the Visual Engine DAG TaskNode depending on 'generate-audio'
  * so each scene renders for its exact audio-synced duration.
  */
-export function createVisualTask(videoId: string): TaskNode {
+export function createVisualTask(
+  videoId: string,
+  options: RenderVideoOptions = {},
+): TaskNode {
   return {
     id: 'render-visuals',
     phase: PipelinePhase.VISUAL_ENGINE,
@@ -35,7 +38,7 @@ export function createVisualTask(videoId: string): TaskNode {
         'Rendering full multi-scene silent MP4...',
       );
 
-      const videoPath = await renderVideo(videoId, plan);
+      const videoPath = await renderVideo(videoId, plan, options);
       logger.info({ videoId, videoPath }, 'Visual task completed.');
       return videoPath;
     },

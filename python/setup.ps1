@@ -18,10 +18,13 @@ Write-Host "Removing old PyTorch builds (if any)..." -ForegroundColor Cyan
 Write-Host "Installing PyTorch with CUDA 12.8 (cu128) for RTX 50-series (sm_120)..." -ForegroundColor Cyan
 & $VenvPython -m pip install --no-cache-dir torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128
 
-Write-Host "Installing VoxCPM2 and soundfile..." -ForegroundColor Cyan
-& $VenvPython -m pip install voxcpm soundfile
+Write-Host "Installing audio stack (VoxCPM2, DeepFilterNet, earshot, Whisper)..." -ForegroundColor Cyan
+& $VenvPython -m pip install -r (Join-Path $ScriptDir "requirements-audio.txt")
 
 Write-Host "Verifying CUDA sm_120 tensor execution..." -ForegroundColor Cyan
 & $VenvPython -c "import torch; print('PyTorch:', torch.__version__, '| CUDA:', torch.cuda.is_available(), '| Device:', torch.cuda.get_device_name(0)); x = torch.randn(1, device='cuda'); print('GPU tensor test passed:', x)"
+
+Write-Host "Checking every audio layer..." -ForegroundColor Cyan
+& $VenvPython (Join-Path $ScriptDir "audio_doctor.py")
 
 Write-Host "VoxCPM2 CUDA 12.8 Python environment is ready!" -ForegroundColor Green
