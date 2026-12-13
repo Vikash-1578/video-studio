@@ -8,9 +8,22 @@ import ffmpegPath from 'ffmpeg-static';
 import fs from 'fs-extra';
 import Handlebars from 'handlebars';
 import puppeteer, { type Browser, type Page } from 'puppeteer';
-import type { Scene, ScenePlan, VisualEngine } from '../../schemas/contracts.js';
+import type { Scene, ScenePlan, SceneStyle, StylePack, VisualEngine } from '../../schemas/contracts.js';
 import { logger } from '../utils/logger.js';
+import {
+  applySceneTransitions,
+  buildFinishFilterGraph,
+  buildPaperTextureArgs,
+} from './cinematicFinish.js';
 import { renderLemoSceneClip } from './lemoAdapter.js';
+import {
+  buildSceneDirectives,
+  pickStylePack,
+  planSceneStyles,
+  readStyleHistory,
+  recordStylePack,
+  type SceneDirectives,
+} from './stylePack.js';
 
 const execFileAsync = promisify(execFile);
 const require = createRequire(import.meta.url);
@@ -41,6 +54,8 @@ export type RenderableScene = Pick<
   lemo_style?: string;
   visual_type?: Scene['visual_type'];
   visual_data?: Scene['visual_data'];
+  /** Per-scene look from the video's style pack (scene.html reads this). */
+  cinematic?: SceneDirectives;
 };
 
 export interface RenderableScenePlan {
@@ -50,6 +65,17 @@ export interface RenderableScenePlan {
 
 export interface RenderVideoOptions {
   previewSeconds?: number;
+  /**
+   * Paper texture, grain, grade, transitions, reveals and a per-video style
+   * pack. Defaults to on; set CINEMATIC_FINISH=0 (or pass false) for the
+   * plain single-pass render.
+   */
+  cinematic?: boolean;
+}
+
+export function isCinematicEnabled(options: RenderVideoOptions = {}): boolean {
+  if (typeof options.cinematic === 'boolean') return options.cinematic;
+  return process.env.CINEMATIC_FINISH !== '0';
 }
 
 export function resolveSceneDuration(scene: RenderableScene): number {
@@ -212,39 +238,84 @@ async function createPreparedPage(browser: Browser, html: string): Promise<Page>
   return page;
 }
 
+type FfmpegPipe = ReturnType<typeof spawnFfmpegPipe>;
+
+function openFfmpegPipe(outputPath: string): { proc: FfmpegPipe; done: Promise<void> } {
+  const proc = spawnFfmpegPipe(outputPath, VIDEO_FPS);
+  let stderr = '';
+  proc.stderr?.on('data', (chunk: Buffer) => {
+    stderr += chunk.toString();
+  });
+  const done = new Promise<void>((resolve, reject) => {
+    proc.on('error', reject);
+    proc.on('close', (code) => {
+      if (code === 0) resolve();
+      else reject(new Error(`FFmpeg pipe exited with code ${code}: ${stderr.slice(-500)}`));
+    });
+  });
+  return { proc, done };
+}
+
+async function compileSceneTemplate(firstScene: RenderableScene): Promise<string> {
+  const templateSource = await fs.readFile(TEMPLATE_PATH, 'utf8');
+  const template = Handlebars.compile(templateSource);
+  return template({
+    on_screen_text: firstScene.on_screen_text,
+    narration_text: firstScene.narration_text,
+  });
+}
+
+function launchHtmlBrowser(): Promise<Browser> {
+  return puppeteer.launch({
+    headless: true,
+    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
+  });
+}
+
+/** Seeks the scene's GSAP timeline frame by frame and writes PNGs into the pipe. */
+async function streamSceneFrames(
+  page: Page,
+  scene: RenderableScene,
+  durationSeconds: number,
+  framesToRender: number,
+  pipe: FfmpegPipe,
+): Promise<void> {
+  await page.evaluate(
+    (sceneData, duration) => {
+      const win = window as unknown as {
+        renderAnimation: (data: RenderableScene, durationSeconds: number) => void;
+      };
+      win.renderAnimation(sceneData, duration);
+    },
+    scene,
+    durationSeconds,
+  );
+
+  for (let sceneFrame = 0; sceneFrame < framesToRender; sceneFrame += 1) {
+    await page.evaluate((timeSeconds) => {
+      const win = window as unknown as {
+        gsap: { globalTimeline: { seek: (time: number, suppressEvents?: boolean) => void } };
+      };
+      win.gsap.globalTimeline.seek(timeSeconds, false);
+    }, sceneFrame / VIDEO_FPS);
+
+    const pngBuffer = (await page.screenshot({ type: 'png' })) as Buffer;
+    if (!pipe.stdin.write(pngBuffer)) {
+      await once(pipe.stdin, 'drain');
+    }
+  }
+}
+
 async function renderHtmlScenesToMp4(
   videoId: string,
   scenes: RenderableScene[],
   outputPath: string,
   maxPreviewFrames = Infinity,
 ): Promise<number> {
-  const templateSource = await fs.readFile(TEMPLATE_PATH, 'utf8');
-  const template = Handlebars.compile(templateSource);
-  const initialScene = scenes[0];
-  const html = template({
-    on_screen_text: initialScene.on_screen_text,
-    narration_text: initialScene.narration_text,
-  });
-
+  const html = await compileSceneTemplate(scenes[0]);
   await fs.ensureDir(path.dirname(outputPath));
-  const ffmpegProc = spawnFfmpegPipe(outputPath, VIDEO_FPS);
-  let ffmpegStderr = '';
-  ffmpegProc.stderr?.on('data', (chunk: Buffer) => {
-    ffmpegStderr += chunk.toString();
-  });
-
-  const ffmpegDone = new Promise<void>((resolve, reject) => {
-    ffmpegProc.on('error', reject);
-    ffmpegProc.on('close', (code) => {
-      if (code === 0) resolve();
-      else reject(new Error(`FFmpeg pipe exited with code ${code}: ${ffmpegStderr.slice(-500)}`));
-    });
-  });
-
-  const browser = await puppeteer.launch({
-    headless: true,
-    args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
-  });
+  const { proc: ffmpegProc, done: ffmpegDone } = openFfmpegPipe(outputPath);
+  const browser = await launchHtmlBrowser();
 
   let page: Page | null = null;
   try {
@@ -276,31 +347,8 @@ async function renderHtmlScenesToMp4(
         `Streaming Scene ${scene.scene_id} frames (1080p) to FFmpeg pipe...`,
       );
 
-      await page.evaluate(
-        (sceneData, duration) => {
-          const win = window as unknown as {
-            renderAnimation: (data: RenderableScene, durationSeconds: number) => void;
-          };
-          win.renderAnimation(sceneData, duration);
-        },
-        scene,
-        durationSeconds,
-      );
-
-      for (let sceneFrame = 0; sceneFrame < framesToRender; sceneFrame += 1) {
-        await page.evaluate((timeSeconds) => {
-          const win = window as unknown as {
-            gsap: { globalTimeline: { seek: (time: number, suppressEvents?: boolean) => void } };
-          };
-          win.gsap.globalTimeline.seek(timeSeconds, false);
-        }, sceneFrame / VIDEO_FPS);
-
-        const pngBuffer = (await page.screenshot({ type: 'png' })) as Buffer;
-        if (!ffmpegProc.stdin.write(pngBuffer)) {
-          await once(ffmpegProc.stdin, 'drain');
-        }
-        totalFrames += 1;
-      }
+      await streamSceneFrames(page, scene, durationSeconds, framesToRender, ffmpegProc);
+      totalFrames += framesToRender;
     }
 
     ffmpegProc.stdin.end();
@@ -315,16 +363,70 @@ async function renderHtmlScenesToMp4(
   }
 }
 
+/**
+ * Renders each html scene to its own clip with one shared browser, so
+ * transitions can be cut between scenes afterwards.
+ */
+async function renderHtmlSceneClips(
+  videoId: string,
+  jobs: Array<{ scene: RenderableScene; duration: number; clipPath: string }>,
+): Promise<void> {
+  if (jobs.length === 0) return;
+  const html = await compileSceneTemplate(jobs[0].scene);
+  const browser = await launchHtmlBrowser();
+  let page: Page | null = null;
+  try {
+    for (let idx = 0; idx < jobs.length; idx += 1) {
+      const { scene, duration, clipPath } = jobs[idx];
+      if (page === null || idx % PAGE_RECYCLE_INTERVAL === 0) {
+        if (page !== null) await page.close();
+        page = await createPreparedPage(browser, html);
+      }
+      const frames = Math.ceil(duration * VIDEO_FPS);
+      logger.info(
+        {
+          videoId,
+          sceneId: scene.scene_id,
+          engine: 'html',
+          frames,
+          reveal: scene.cinematic?.reveal,
+          camera: scene.cinematic?.camera,
+        },
+        `Rendering Scene ${scene.scene_id} clip (1080p)...`,
+      );
+      await fs.ensureDir(path.dirname(clipPath));
+      const { proc, done } = openFfmpegPipe(clipPath);
+      try {
+        await streamSceneFrames(page, scene, duration, frames, proc);
+        proc.stdin.end();
+        await done;
+      } catch (error) {
+        if (!proc.stdin.destroyed) proc.stdin.destroy();
+        throw error;
+      }
+    }
+  } finally {
+    if (page !== null) await page.close().catch(() => undefined);
+    await browser.close();
+  }
+}
+
+export interface FinishPass {
+  pack: StylePack;
+  texturePng: string;
+}
+
 export async function concatenateNormalizedClips(
   clipPaths: string[],
   outputPath: string,
+  finish?: FinishPass,
 ): Promise<string> {
   if (clipPaths.length === 0) {
     throw new Error('Cannot concatenate empty clip list.');
   }
   await fs.ensureDir(path.dirname(outputPath));
 
-  if (clipPaths.length === 1) {
+  if (clipPaths.length === 1 && !finish) {
     await fs.copy(clipPaths[0], outputPath, { overwrite: true });
     return outputPath;
   }
@@ -344,6 +446,19 @@ export async function concatenateNormalizedClips(
       '0',
       '-i',
       listPath,
+      ...(finish
+        ? [
+            '-loop',
+            '1',
+            '-i',
+            finish.texturePng,
+            '-filter_complex',
+            buildFinishFilterGraph(finish.pack),
+            '-map',
+            '[vout]',
+          ]
+        : []),
+      '-an',
       '-c:v',
       'libx264',
       '-preset',
@@ -400,9 +515,12 @@ export async function renderTestFrame(
 
 /**
  * Unified Visual Router:
- * - Fast single-pass FFmpeg pipe when all scenes use `html`.
+ * - Plain mode (CINEMATIC_FINISH=0): fast single-pass FFmpeg pipe when all scenes use `html`.
  * - Multi-engine per-scene routing (`html` | `manim` | `blender` | `lemo`) normalized
  *   to 1920x1080 @ 30 FPS and concatenated into `silent_full_video.mp4`.
+ * - Cinematic mode (default): per-video style pack, per-scene reveals/camera/captions,
+ *   transitions between scenes, then paper texture + grade + grain in the final encode.
+ *   The chosen pack is written to output/style_pack.json.
  */
 export async function renderVideo(
   videoId: string,
@@ -418,15 +536,16 @@ export async function renderVideo(
   const outputPath = path.join(outputDir, 'silent_full_video.mp4');
   await fs.ensureDir(outputDir);
 
-  const maxPreviewFrames =
-    typeof options.previewSeconds === 'number' && options.previewSeconds > 0
-      ? Math.ceil(options.previewSeconds * VIDEO_FPS)
-      : Infinity;
+  const isPreview = typeof options.previewSeconds === 'number' && options.previewSeconds > 0;
+  const maxPreviewFrames = isPreview
+    ? Math.ceil((options.previewSeconds as number) * VIDEO_FPS)
+    : Infinity;
 
   const engines = scenePlan.scenes.map(resolveSceneEngine);
   const allHtml = engines.every((e) => e === 'html');
+  const cinematic = isCinematicEnabled(options);
 
-  if (allHtml) {
+  if (allHtml && !cinematic) {
     const totalFrames = await renderHtmlScenesToMp4(
       videoId,
       scenePlan.scenes,
@@ -440,29 +559,63 @@ export async function renderVideo(
     return outputPath;
   }
 
-  // Multi-engine routed path
+  // Work out which scenes are rendered and for how long (preview trims the tail).
   const clipsDir = path.join(videoRoot, 'clips');
   await fs.ensureDir(clipsDir);
-  const clipPaths: string[] = [];
-  let renderedFramesSoFar = 0;
-
+  const jobs: Array<{ scene: RenderableScene; engine: VisualEngine; duration: number; clipPath: string }> = [];
+  let plannedFrames = 0;
   for (let i = 0; i < scenePlan.scenes.length; i += 1) {
-    if (renderedFramesSoFar >= maxPreviewFrames) break;
-
+    if (plannedFrames >= maxPreviewFrames) break;
     const scene = scenePlan.scenes[i];
-    const engine = engines[i];
-    const fullDuration = resolveSceneDuration(scene);
-    const remainingSec = (maxPreviewFrames - renderedFramesSoFar) / VIDEO_FPS;
-    const duration = Math.min(fullDuration, remainingSec);
-    const clipPath = path.join(clipsDir, `scene_${scene.scene_id}.mp4`);
+    const remainingSec = (maxPreviewFrames - plannedFrames) / VIDEO_FPS;
+    const duration = Math.min(resolveSceneDuration(scene), remainingSec);
+    jobs.push({
+      scene,
+      engine: engines[i],
+      duration,
+      clipPath: path.join(clipsDir, `scene_${scene.scene_id}.mp4`),
+    });
+    plannedFrames += Math.ceil(duration * VIDEO_FPS);
+  }
 
-    if (engine === 'html') {
-      await renderHtmlScenesToMp4(
+  let pack: StylePack | null = null;
+  let sceneStyles: SceneStyle[] = [];
+  if (cinematic) {
+    const history = await readStyleHistory();
+    pack = pickStylePack({ videoId, history });
+    sceneStyles = planSceneStyles(
+      pack,
+      jobs.map((j) => ({ scene_id: j.scene.scene_id, duration: j.duration })),
+    );
+    for (let i = 0; i < jobs.length; i += 1) {
+      jobs[i].scene = { ...jobs[i].scene, cinematic: buildSceneDirectives(pack, sceneStyles[i]) };
+    }
+    await fs.writeJson(
+      path.join(outputDir, 'style_pack.json'),
+      { video_id: videoId, preview: isPreview, pack, scenes: sceneStyles },
+      { spaces: 2 },
+    );
+    logger.info(
+      {
         videoId,
-        [{ ...scene, duration_seconds: duration }],
-        clipPath,
-      );
-    } else if (engine === 'manim') {
+        surface: pack.surface,
+        texture: pack.texture,
+        grade: pack.grade,
+        caption: pack.caption,
+        transitions: pack.transitions,
+      },
+      'Picked this video\'s style pack.',
+    );
+  }
+
+  await renderHtmlSceneClips(
+    videoId,
+    jobs.filter((j) => j.engine === 'html').map(({ scene, duration, clipPath }) => ({ scene, duration, clipPath })),
+  );
+
+  for (const { scene, engine, duration, clipPath } of jobs) {
+    if (engine === 'html') continue;
+    if (engine === 'manim') {
       const specPath = path.join(clipsDir, `manim_spec_${scene.scene_id}.json`);
       await fs.writeJson(specPath, { ...scene, duration_seconds: duration }, { spaces: 2 });
       const pythonBin = await resolvePythonBinary();
@@ -485,16 +638,39 @@ export async function renderVideo(
     } else {
       await renderLemoSceneClip(videoId, scene, duration, clipPath);
     }
-
-    clipPaths.push(clipPath);
-    renderedFramesSoFar += Math.ceil(duration * VIDEO_FPS);
   }
 
-  await concatenateNormalizedClips(clipPaths, outputPath);
-  logger.info(
-    { videoId, clipCount: clipPaths.length, engines, outputPath },
-    'Multi-engine 1080p video concatenated successfully.',
-  );
+  const clipPaths = jobs.map((j) => j.clipPath);
 
+  if (!pack) {
+    await concatenateNormalizedClips(clipPaths, outputPath);
+    logger.info(
+      { videoId, clipCount: clipPaths.length, engines, outputPath },
+      'Multi-engine 1080p video concatenated successfully.',
+    );
+    return outputPath;
+  }
+
+  const finishDir = path.join(videoRoot, 'finish');
+  await fs.ensureDir(finishDir);
+  const ffmpegBin = getFfmpegBinary();
+  const pieces = await applySceneTransitions({
+    ffmpegBin,
+    clipPaths,
+    sceneStyles,
+    fps: VIDEO_FPS,
+    workDir: finishDir,
+  });
+  const texturePng = path.join(finishDir, `paper_${pack.texture}.png`);
+  await execFileAsync(ffmpegBin, buildPaperTextureArgs(pack.texture, pack.seed, texturePng));
+  await concatenateNormalizedClips(pieces, outputPath, { pack, texturePng });
+
+  if (!isPreview) {
+    await recordStylePack(videoId, pack);
+  }
+  logger.info(
+    { videoId, clipCount: clipPaths.length, pieces: pieces.length, engines, outputPath },
+    'Cinematic 1080p video rendered (transitions + paper texture + grade + grain).',
+  );
   return outputPath;
 }

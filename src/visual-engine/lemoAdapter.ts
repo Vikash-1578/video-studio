@@ -18,25 +18,43 @@ export interface LemoRenderScene extends Pick<
   word_timings?: Scene['word_timings'];
 }
 
+/** Where `npm run lemo:setup` installs the library (git-ignored). */
+export const VENDORED_LEMO_DIR = path.resolve(process.cwd(), 'vendor', 'lemo-opuscar');
+
 const DEFAULT_LEMO_CANDIDATES = [
-  path.join(os.homedir(), '.gemini', 'antigravity', 'scratch', 'lemo-opuscar'),
+  VENDORED_LEMO_DIR,
   path.join(os.homedir(), 'lemo-opuscar'),
+  path.join(os.homedir(), '.gemini', 'antigravity', 'scratch', 'lemo-opuscar'),
 ];
 
-export async function resolveLemoOpuscarDir(): Promise<string> {
-  const envDir = process.env.LEMO_OPUSCAR_DIR;
-  if (envDir && (await fs.pathExists(path.join(envDir, 'core', 'render', 'video.mjs')))) {
-    return path.resolve(envDir);
+function hasLemoRenderer(dir: string): Promise<boolean> {
+  return fs.pathExists(path.join(dir, 'core', 'render', 'video.mjs'));
+}
+
+/**
+ * Finds a local Lemo-Opuscar checkout (https://github.com/lemomo-ai/lemo-opuscar).
+ * Order: LEMO_OPUSCAR_PATH, LEMO_OPUSCAR_DIR (older name), vendor/lemo-opuscar,
+ * ~/lemo-opuscar, then the old scratch folder. Returns null when none is found.
+ */
+export async function findLemoOpuscarDir(): Promise<string | null> {
+  for (const envName of ['LEMO_OPUSCAR_PATH', 'LEMO_OPUSCAR_DIR'] as const) {
+    const envDir = process.env[envName];
+    if (!envDir) continue;
+    if (await hasLemoRenderer(envDir)) return path.resolve(envDir);
+    logger.warn({ envName, envDir }, 'Lemo-Opuscar path is set but core/render/video.mjs is missing there.');
   }
 
   for (const candidate of DEFAULT_LEMO_CANDIDATES) {
-    if (await fs.pathExists(path.join(candidate, 'core', 'render', 'video.mjs'))) {
-      return candidate;
-    }
+    if (await hasLemoRenderer(candidate)) return candidate;
   }
+  return null;
+}
 
+export async function resolveLemoOpuscarDir(): Promise<string> {
+  const dir = await findLemoOpuscarDir();
+  if (dir) return dir;
   throw new Error(
-    'Lemo-Opuscar library not found. Set LEMO_OPUSCAR_DIR or install lemo-opuscar.',
+    'Lemo-Opuscar library not found. Run `npm run lemo:setup`, or set LEMO_OPUSCAR_PATH to a lemo-opuscar checkout.',
   );
 }
 
@@ -544,6 +562,11 @@ export async function renderLemoSceneClip(
   outputClipPath: string,
 ): Promise<string> {
   const lemoDir = await resolveLemoOpuscarDir();
+  if (!(await fs.pathExists(path.join(lemoDir, 'node_modules', 'three', 'build', 'three.module.js')))) {
+    throw new Error(
+      `Lemo-Opuscar at ${lemoDir} has no node_modules/three. Run \`npm install\` inside it (or \`npm run lemo:setup\`).`,
+    );
+  }
   const customFilmDir =
     typeof scene.visual_data?.filmDir === 'string'
       ? path.resolve(scene.visual_data.filmDir)

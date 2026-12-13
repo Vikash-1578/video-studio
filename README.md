@@ -52,6 +52,46 @@ npm run cli -- run --script path/to/scene_plan.json --publish --category 27
 npm run get-token
 ```
 
+## Lemo-Opuscar (optional 3D/WebGL scenes)
+
+Scenes with `engine: "lemo"` are rendered by [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar). It is not bundled (the checkout is about 250 MB), so install it once:
+
+```powershell
+npm run lemo:setup             # clones into vendor\lemo-opuscar and runs npm install there
+npm run lemo:setup -- --update # later: pull the newest version
+```
+
+Or keep your own checkout anywhere and point to it in `.env`:
+
+```
+LEMO_OPUSCAR_PATH=C:\Users\you\lemo-opuscar
+# On a machine or VM without a GPU:
+# LEMO_ANGLE=swiftshader
+```
+
+Video Studio looks for it in this order: `LEMO_OPUSCAR_PATH`, the older `LEMO_OPUSCAR_DIR`, `vendor/lemo-opuscar`, then `~/lemo-opuscar`. If none is found, a lemo scene fails with a clear message and the Lemo test is skipped.
+
+Licence: Lemo-Opuscar's code is MIT; its docs are CC BY-NC 4.0 with an added permission to adapt them for making films, commercial ones included. Films you make are yours and need no credit. If you want to credit it anyway: "Lemo-Opuscar by Lemomo (LemoLab)".
+
+## Cinematic finish and per-video variety
+
+Every render now gets a **style pack**, so two videos in a row never share one template look. The pack is picked from a seed, so re-rendering the same video gives the same result.
+
+- **Paper surface and texture**: cream, newsprint or kraft paper, with a fine, fibre, newsprint or card-stock grain overlaid in ffmpeg.
+- **Colour grade and film grain**: warm archive, cool newsroom, neutral print or faded sepia, plus a light seeded grain and an optional vignette. No glitch or RGB-split effects.
+- **Transitions between scenes**: plain cut, match cut, paper push (left or up), whip seam, torn-paper wipe and iris. Total length does not change, so narration stays in sync.
+- **Reveals for the hero**: fade-rise, wipe, mask-up, iris, torn edge and split-open.
+- **Camera and depth**: locked, slow push, drift or pan, applied with parallax across back, middle, hero and front paper layers, plus a small hand-made jitter.
+- **Captions**: bar, lower third, paper strip or word pop, using the pack's gold accent.
+
+How variety is kept:
+
+- A new video's pack differs from the last 5 videos and never repeats the previous video's caption style, grade or texture.
+- Inside a video, no two neighbouring scenes share a transition, reveal or camera move. Scenes too short to carry a transition get a cut.
+- The chosen pack is saved to `data/<videoId>/output/style_pack.json`, and the last 30 packs to `data/style_history.json`. Preview renders (`--preview-seconds`) do not add to the history.
+
+To turn it all off and get the old look: set `CINEMATIC_FINISH=0` in `.env`.
+
 ## Checks
 
 ```powershell

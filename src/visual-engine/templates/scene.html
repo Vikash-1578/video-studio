@@ -460,14 +460,154 @@
         color: #fbbf24;
         letter-spacing: 0.08em;
       }
+
+      /* ------------------------------------------------------------------
+         Cinematic layer (only active when the scene carries data.cinematic).
+         Paper-collage surfaces: one hero per frame, lots of negative space,
+         near-monochrome with one gold accent.
+         ------------------------------------------------------------------ */
+      .depth-layer {
+        position: absolute;
+        inset: -60px;
+        pointer-events: none;
+        display: none;
+      }
+      body.surface-paper {
+        --paper: #ece4d3;
+        --paper-shadow: rgba(60, 45, 25, 0.35);
+        --ink: #1c1a17;
+        background: var(--paper);
+      }
+      body.surface-paper.paper-newsprint { --paper: #e3e0d8; --ink: #1e1f22; }
+      body.surface-paper.paper-kraft { --paper: #cdb48f; --ink: #241a10; }
+      body.surface-paper #bg-grid,
+      body.surface-paper #ambient-glow,
+      body.surface-paper #fx-canvas,
+      body.surface-paper #scene-progress {
+        display: none;
+      }
+      body.surface-paper #vignette {
+        background: radial-gradient(circle at 50% 50%, transparent 55%, rgba(40, 28, 12, 0.22) 100%);
+      }
+      body.surface-paper .depth-layer {
+        display: block;
+      }
+      #paper-back { z-index: 1; }
+      #paper-mid { z-index: 2; }
+      #paper-front { z-index: 5; }
+      #hero-layer {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        will-change: transform, clip-path;
+      }
+      body.surface-paper #paper-back {
+        background:
+          radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.35), transparent 55%),
+          radial-gradient(ellipse at 80% 85%, rgba(90, 70, 40, 0.12), transparent 60%),
+          var(--paper);
+      }
+      .scrap {
+        position: absolute;
+        background: rgba(255, 252, 244, 0.6);
+        box-shadow: 0 6px 14px var(--paper-shadow, rgba(0, 0, 0, 0.3));
+      }
+      .scrap.dark {
+        background: rgba(28, 26, 23, 0.85);
+      }
+      .scrap.accent {
+        background: var(--accent, #d4a72c);
+        opacity: 0.85;
+      }
+      /* The hero becomes a dark cut-out pasted onto the paper. */
+      body.surface-paper #visual-stage {
+        filter: saturate(0.3) drop-shadow(0 18px 22px rgba(40, 28, 12, 0.42));
+      }
+      body.surface-paper #anim-root {
+        background: #161513;
+        padding: 56px 72px;
+        border-radius: 3px;
+      }
+      body.surface-paper #chapter-pill {
+        background: var(--paper);
+        border: none;
+        border-radius: 2px;
+        color: var(--ink);
+        box-shadow: 0 6px 14px var(--paper-shadow);
+        transform: rotate(-1.2deg);
+      }
+      body.surface-paper #beat-callout-pill {
+        background: var(--ink);
+        border: none;
+        border-left: 6px solid var(--accent, #d4a72c);
+        border-radius: 2px;
+        color: #f4efe4;
+        box-shadow: 0 6px 14px var(--paper-shadow);
+      }
+
+      /* Caption treatments */
+      body.cap-lower #caption-wrap {
+        justify-content: flex-start;
+        padding: 0 120px;
+      }
+      body.cap-lower #caption-box {
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        text-align: left;
+        padding: 0;
+        font-size: 40px;
+      }
+      body.cap-lower .cap-word { color: var(--ink, #f8fafc); opacity: 0.55; }
+      body.cap-lower .cap-word.active {
+        opacity: 1;
+        color: var(--ink, #f8fafc);
+        text-shadow: none;
+        box-shadow: inset 0 -10px 0 var(--accent, #d4a72c);
+      }
+      body.cap-strip #caption-box {
+        background: #f6f1e6;
+        border: none;
+        border-radius: 1px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 32px;
+        transform: rotate(-0.6deg);
+        box-shadow: 0 8px 18px rgba(40, 28, 12, 0.35);
+      }
+      body.cap-strip .cap-word { color: #4a463f; }
+      body.cap-strip .cap-word.active {
+        color: #1c1a17;
+        background: var(--accent, #d4a72c);
+        text-shadow: none;
+      }
+      body.cap-pop #caption-box {
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        font-size: 46px;
+        font-weight: 800;
+      }
+      body.cap-pop .cap-word { color: var(--ink, #f8fafc); opacity: 0.4; }
+      body.cap-pop .cap-word.active {
+        opacity: 1;
+        color: var(--accent, #d4a72c);
+        text-shadow: none;
+        transform: scale(1.12);
+      }
     </style>
   </head>
   <body>
     <div id="camera-rig">
+      <div id="paper-back" class="depth-layer"></div>
       <div id="bg-grid"></div>
       <div id="ambient-glow"></div>
       <canvas id="fx-canvas" width="1920" height="1080"></canvas>
+      <div id="paper-mid" class="depth-layer"></div>
       <div id="visual-stage"></div>
+      <div id="paper-front" class="depth-layer"></div>
     </div>
 
     <div id="chapter-pill">
@@ -829,10 +969,110 @@
         `;
       }
 
+      // ------------------------------------------------------------------
+      // Cinematic helpers (used only when data.cinematic is present)
+      // ------------------------------------------------------------------
+      function seededRng(seed) {
+        let a = (Number(seed) >>> 0) || 1;
+        return () => {
+          a = (a + 0x6d2b79f5) >>> 0;
+          let t = a;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function hexToRgb(hex) {
+        const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex || ''));
+        return m ? `${parseInt(m[1], 16)}, ${parseInt(m[2], 16)}, ${parseInt(m[3], 16)}` : '212, 167, 44';
+      }
+
+      function applyCinematicSurface(cine) {
+        const body = document.body;
+        body.className = '';
+        ['paper-mid', 'paper-front'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.innerHTML = '';
+        });
+        ['paper-back', 'paper-mid', 'paper-front', 'camera-rig'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.style.transform = '';
+        });
+        if (!cine) return;
+        body.classList.add('cine');
+        const isPaper = String(cine.surface || '').startsWith('paper');
+        body.classList.add(isPaper ? 'surface-paper' : 'surface-ink');
+        if (cine.surface === 'paper_newsprint') body.classList.add('paper-newsprint');
+        if (cine.surface === 'paper_kraft') body.classList.add('paper-kraft');
+        const capClass =
+          { bar: 'cap-bar', lower_third: 'cap-lower', paper_strip: 'cap-strip', word_pop: 'cap-pop' }[cine.caption] ||
+          'cap-bar';
+        body.classList.add(capClass);
+        body.style.setProperty('--accent', cine.accent || '#d4a72c');
+        if (isPaper) buildPaperScraps(cine);
+      }
+
+      /** Torn paper scraps around the edges: depth for the parallax, never over the hero. */
+      function buildPaperScraps(cine) {
+        const rng = seededRng(cine.seed);
+        const mid = document.getElementById('paper-mid');
+        const front = document.getElementById('paper-front');
+        const edgeSpots = [
+          { x: 40, y: 60 }, { x: 1560, y: 80 }, { x: 60, y: 820 }, { x: 1520, y: 840 }, { x: 860, y: 30 },
+        ];
+        const scrapHtml = (spot, cls, w, h) => {
+          const rot = (rng() - 0.5) * 10;
+          const pts = [];
+          const teeth = 9;
+          for (let i = 0; i <= teeth; i += 1) pts.push(`${(i / teeth) * 100}% ${rng() * 7}%`);
+          for (let i = teeth; i >= 0; i -= 1) pts.push(`${(i / teeth) * 100}% ${93 + rng() * 7}%`);
+          return `<div class="scrap ${cls}" style="left:${spot.x + rng() * 40}px;top:${spot.y + rng() * 40}px;width:${w}px;height:${h}px;transform:rotate(${rot.toFixed(2)}deg);clip-path:polygon(${pts.join(',')})"></div>`;
+        };
+        const order = edgeSpots.slice().sort(() => rng() - 0.5);
+        mid.innerHTML =
+          scrapHtml(order[0], '', 300 + rng() * 120, 150 + rng() * 80) +
+          scrapHtml(order[1], rng() < 0.5 ? 'dark' : '', 220 + rng() * 100, 90 + rng() * 60);
+        front.innerHTML = rng() < 0.6 ? scrapHtml(order[2], 'accent', 140 + rng() * 60, 26 + rng() * 10) : '';
+      }
+
+      /** Camera position at progress p (0..1). Kept small: the look is a locked camera. */
+      function cameraAt(move, p) {
+        if (move === 'slow_push') return { x: 0, y: 0, s: 1 + 0.04 * p };
+        if (move === 'drift') return { x: 0, y: 10 - 20 * p, s: 1.02 };
+        if (move === 'pan') return { x: 18 - 36 * p, y: 0, s: 1.03 };
+        return { x: 0, y: 0, s: 1 };
+      }
+
+      function tornEdgePolygon(p, seed) {
+        const rng = seededRng(seed);
+        const edge = p * 112 - 6;
+        const pts = ['0% 0%'];
+        const teeth = 14;
+        for (let i = 0; i <= teeth; i += 1) {
+          pts.push(`${(edge + (rng() - 0.5) * 6).toFixed(2)}% ${((i / teeth) * 100).toFixed(2)}%`);
+        }
+        pts.push('0% 100%');
+        return `polygon(${pts.join(',')})`;
+      }
+
+      function revealClip(reveal, p, seed) {
+        if (p >= 1) return 'none';
+        const q = Math.max(0, p);
+        if (reveal === 'wipe_right') return `inset(0 ${((1 - q) * 100).toFixed(2)}% 0 0)`;
+        if (reveal === 'mask_up') return `inset(${((1 - q) * 100).toFixed(2)}% 0 0 0)`;
+        if (reveal === 'iris') return `circle(${(q * 75).toFixed(2)}% at 50% 50%)`;
+        if (reveal === 'split_open') return `inset(${((1 - q) * 50).toFixed(2)}% 0 ${((1 - q) * 50).toFixed(2)}% 0)`;
+        if (reveal === 'torn_edge') return tornEdgePolygon(q, seed);
+        return 'none';
+      }
+
       window.renderAnimation = (data, sceneDurationSeconds) => {
         const notes = (data && data.director_notes) || {};
         const mode = resolveVisualMode(data);
-        const accentRgb = resolveAccentRgb(notes.color_palette, notes.mood, mode);
+        const cine = (data && data.cinematic) || null;
+        applyCinematicSurface(cine);
+        const accentRgb = cine ? hexToRgb(cine.accent) : resolveAccentRgb(notes.color_palette, notes.mood, mode);
         const rig = document.getElementById('camera-rig');
         const pillLabel = document.getElementById('chapter-label');
         const pillDot = document.getElementById('chapter-dot');
@@ -846,7 +1086,10 @@
         glow.style.background = `radial-gradient(circle at 50% 42%, rgba(${accentRgb}, 0.24), transparent 60%)`;
         progress.style.background = `linear-gradient(90deg, rgb(${accentRgb}), #22d3ee)`;
 
-        stage.innerHTML = buildVisualMarkup(mode, data);
+        stage.innerHTML = cine
+          ? `<div id="hero-layer">${buildVisualMarkup(mode, data)}</div>`
+          : buildVisualMarkup(mode, data);
+        const heroLayer = document.getElementById('hero-layer');
 
         const totalDuration =
           typeof sceneDurationSeconds === 'number' && sceneDurationSeconds > 0
@@ -862,7 +1105,16 @@
 
         const root = document.getElementById('anim-root');
         gsap.set(rig, { scale: 1, x: 0, y: 0 });
-        gsap.set(root, { opacity: 0, y: 24, scale: 0.97 });
+        const reveal = cine ? cine.reveal : 'fade_rise';
+        if (reveal === 'fade_rise') gsap.set(root, { opacity: 0, y: 24, scale: 0.97 });
+        else gsap.set(root, { opacity: 1, y: 0, scale: 1 });
+        if (heroLayer) {
+          const anchorX = cine.hero_anchor === 'left' ? -210 : cine.hero_anchor === 'right' ? 210 : 0;
+          const anchorScale = cine.hero_anchor === 'center' ? 1 : 0.86;
+          heroLayer.dataset.ax = String(anchorX);
+          heroLayer.dataset.as = String(anchorScale);
+          heroLayer.style.clipPath = revealClip(reveal, 0, cine.seed);
+        }
         gsap.set(progress, { scaleX: 0 });
 
         const tl = gsap.timeline({
@@ -889,11 +1141,51 @@
             }
             drawFx(t, accentRgb, activeBeatIdx);
             renderCaptionAtTime(captionSegments, t);
+            if (cine) applyCinematicFrame(t);
           },
         });
 
+        // Cinematic: every value is computed from t, so any frame can be seeked to directly.
+        const revealDur = Math.min(0.9, Math.max(0.45, totalDuration * 0.18));
+        const depthLayers = [
+          { el: document.getElementById('paper-back'), k: 0.35 },
+          { el: document.getElementById('paper-mid'), k: 0.7 },
+          { el: heroLayer, k: 1.0 },
+          { el: document.getElementById('paper-front'), k: 1.4 },
+        ];
+        function applyCinematicFrame(t) {
+          const p = Math.min(1, Math.max(0, t / totalDuration));
+          const cam = cameraAt(cine.camera, p);
+          const par = 0.4 + Number(cine.parallax || 0) * 0.6;
+          // Hand-made feel: small jitter on twos (12 steps a second), the same on every render.
+          let jx = 0;
+          let jy = 0;
+          let jr = 0;
+          if (cine.hand_jitter) {
+            const step = seededRng((Number(cine.seed) || 1) + Math.floor(t * 12) * 7919);
+            jx = (step() - 0.5) * 1.4;
+            jy = (step() - 0.5) * 1.4;
+            jr = (step() - 0.5) * 0.5;
+          }
+          depthLayers.forEach(({ el, k }) => {
+            if (!el) return;
+            const kk = el === heroLayer ? 1 : 1 + (k - 1) * par;
+            const baseX = el === heroLayer ? Number(el.dataset.ax || 0) : 0;
+            const baseS = el === heroLayer ? Number(el.dataset.as || 1) : 1;
+            const sc = baseS * (1 + (cam.s - 1) * kk);
+            const jit = el === heroLayer ? 1 : 0;
+            el.style.transform = `translate(${(baseX + cam.x * kk + jx * jit).toFixed(2)}px, ${(cam.y * kk + jy * jit).toFixed(2)}px) rotate(${(jr * jit).toFixed(3)}deg) scale(${sc.toFixed(4)})`;
+          });
+          if (heroLayer) {
+            const rp = reveal === 'fade_rise' ? 1 : Math.min(1, t / revealDur);
+            const eased = 1 - Math.pow(1 - rp, 3);
+            heroLayer.style.clipPath = revealClip(reveal, eased, cine.seed);
+          }
+        }
+
         // Apply real camera_movement across the scene
-        const cam = (notes.camera_movement || '').toLowerCase();
+        // In cinematic mode the style pack's camera (applied per depth layer) replaces this.
+        const cam = cine ? '' : (notes.camera_movement || '').toLowerCase();
         if (cam.includes('push-in') || cam.includes('zoom in')) {
           tl.to(rig, { scale: 1.055, duration: totalDuration, ease: 'none' }, 0);
         } else if (cam.includes('zoom out')) {
@@ -913,8 +1205,13 @@
         const pacing = (notes.pacing || 'normal').toLowerCase();
         const enterDur = pacing === 'fast' ? 0.42 : pacing === 'slow' ? 0.85 : 0.6;
 
-        tl.to(root, { opacity: 1, y: 0, scale: 1, duration: enterDur, ease: 'power3.out' }, 0)
-          .to(progress, { scaleX: 1, duration: totalDuration, ease: 'none' }, 0);
+        if (reveal === 'fade_rise') {
+          tl.to(root, { opacity: 1, y: 0, scale: 1, duration: enterDur, ease: 'power3.out' }, 0);
+        } else if (reveal === 'mask_up') {
+          gsap.set(root, { y: 30 });
+          tl.to(root, { y: 0, duration: enterDur + 0.2, ease: 'power3.out' }, 0);
+        }
+        tl.to(progress, { scaleX: 1, duration: totalDuration, ease: 'none' }, 0);
 
         if (mode === 'date_timeline') {
           const vd = (data && data.visual_data) || {};
@@ -965,10 +1262,18 @@
             .to(root, { scale: 1, duration: 0.35, ease: 'power2.inOut' }, b.t + 0.18);
         });
 
-        const exitStart = Math.max(0.8, totalDuration - 0.3);
-        tl.to(root, { opacity: 0, y: -12, duration: 0.28, ease: 'power2.in' }, exitStart);
+        // With a cinematic pack the scene holds its last frame: the transition between
+        // clips (cut, paper push, torn wipe...) is done later in ffmpeg.
+        if (!(cine && cine.exit === 'hold')) {
+          const exitStart = Math.max(0.8, totalDuration - 0.3);
+          tl.to(root, { opacity: 0, y: -12, duration: 0.28, ease: 'power2.in' }, exitStart);
+        } else {
+          // keep the timeline as long as the scene so onUpdate runs to the end
+          tl.set({}, {}, totalDuration);
+        }
 
         drawFx(0, accentRgb, 0);
+        if (cine) applyCinematicFrame(0);
         if (beatPill && timedBeats[0]) {
           beatPill.textContent = String(timedBeats[0].callout).slice(0, 38);
         }
