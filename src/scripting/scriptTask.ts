@@ -7,6 +7,7 @@ import { buildRetentionBrief, type RetentionBrief } from '../research/retentionR
 import { initializeAssetFolders } from '../utils/assetManager.js';
 import { logger } from '../utils/logger.js';
 import { enrichScenePlanWithDirectorBeats } from './directorService.js';
+import { generateScriptWithGemini } from './geminiWriter.js';
 
 export interface ScriptTaskOptions {
   scriptPath?: string;
@@ -156,7 +157,25 @@ export function createScriptTask(
         const researchData = (await fs.readJson(researchPath)) as ResearchData;
         retentionBrief =
           researchData.retentionBrief ?? (await buildRetentionBrief(researchData.query, researchData.topVideos));
-        rawCandidate = buildDemoScenePlan(researchData, videoId);
+
+        // Try Gemini AI writer first; fall back to demo plan if no API key
+        const geminiApiKey = process.env['GEMINI_API_KEY'];
+        if (geminiApiKey) {
+          try {
+            rawCandidate = await generateScriptWithGemini({
+              topic: researchData.query,
+              videoId: videoId ?? `vid_${Date.now()}`,
+              retentionBrief,
+              geminiApiKey,
+            });
+          } catch (err) {
+            logger.warn({ err }, 'Gemini writer failed, falling back to demo plan');
+            rawCandidate = buildDemoScenePlan(researchData, videoId);
+          }
+        } else {
+          logger.warn('GEMINI_API_KEY not set — using demo scene plan. Set it in .env to enable AI script generation.');
+          rawCandidate = buildDemoScenePlan(researchData, videoId);
+        }
       }
 
       const initialValidation = validateScenePlan(rawCandidate);
@@ -192,7 +211,7 @@ export function createScriptTask(
           video_id: validation.data.video_id,
           sceneCount: validation.data.scenes.length,
           totalBeats: validation.data.scenes.reduce((acc, s) => acc + (s.beats?.length ?? 0), 0),
-          source: options.scriptPath ? 'external-script' : 'demo-plan',
+          source: options.scriptPath ? 'external-script' : (process.env['GEMINI_API_KEY'] ? 'gemini-ai' : 'demo-plan'),
         },
         `Validated & Director co-designed scene plan saved to data/${validation.data.video_id}/scene_plan.json.`,
       );
