@@ -11,6 +11,7 @@ import { createThumbnailTask } from '../publishing/thumbnailTask.js';
 import { createYouTubeUploadTask } from '../publishing/youtubeService.js';
 import { createResearchTask } from '../research/researchTask.js';
 import { createScriptTask } from '../scripting/scriptTask.js';
+import { registerChannelCommands } from './channelCommands.js';
 import { parseRegions, planRunResearch, registerResearchCommands } from './researchCommands.js';
 import { logger } from '../utils/logger.js';
 import { runPreflightChecks } from '../utils/preflight.js';
@@ -219,5 +220,6 @@ program
   });
 
 registerResearchCommands(program);
+registerChannelCommands(program);
 
 await program.parseAsync(process.argv);

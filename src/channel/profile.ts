@@ -1,5 +1,6 @@
 import path from 'node:path';
 import fs from 'fs-extra';
+import type { ChannelInsights } from './onboarding.js';
 
 export interface ChannelProfile {
   name: string;
@@ -19,10 +20,30 @@ export interface ChannelProfile {
   category_id: string;
   default_hashtags: string[];
   banned_description_patterns: string[];
+  /** Set by `channel onboard --update-profile`. */
+  channel_id?: string;
+  handle?: string;
+  /** Loaded from channel_insights.json next to the profile, when onboarding has run. */
+  insights?: ChannelInsights;
 }
 
 export const CHANNEL_PROFILE_PATH = path.resolve(process.cwd(), 'config', 'channel.json');
 
-export function loadChannelProfile(profilePath: string = CHANNEL_PROFILE_PATH): ChannelProfile {
-  return fs.readJsonSync(profilePath) as ChannelProfile;
+/**
+ * Loads config/channel.json and, when channel onboarding has run, the
+ * insights saved beside it (channel_insights.json).
+ */
+export function loadChannelProfile(
+  profilePath: string = CHANNEL_PROFILE_PATH,
+  insightsPath: string = path.join(path.dirname(profilePath), 'channel_insights.json'),
+): ChannelProfile {
+  const profile = fs.readJsonSync(profilePath) as ChannelProfile;
+  if (fs.pathExistsSync(insightsPath)) {
+    try {
+      profile.insights = fs.readJsonSync(insightsPath) as ChannelInsights;
+    } catch {
+      // A broken insights file only loses the extra context.
+    }
+  }
+  return profile;
 }

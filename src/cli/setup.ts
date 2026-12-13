@@ -19,6 +19,7 @@ import {
  *   npm run setup -- --key <KEY>       non-interactive (coding agents)
  *   npm run setup -- --skip            no key, use browser research
  *   npm run setup -- --check           only check the saved key
+ *   npm run setup -- --channel <link>  also read the channel and build its profile
  */
 
 export const KEY_HELP = [
@@ -70,6 +71,10 @@ export interface SetupOptions {
   fetchImpl?: typeof fetch;
   /** Asks a question in the terminal (hidden input when secret). */
   ask?: (question: string, secret?: boolean) => Promise<string>;
+  /** Channel or video link to onboard after the key step. */
+  channel?: string;
+  /** Runs channel onboarding (injected in tests). */
+  onboard?: (link: string) => Promise<void>;
 }
 
 export interface SetupResult {
@@ -126,8 +131,43 @@ async function saveKey(envPath: string, key: string): Promise<void> {
   await fs.writeFile(envPath, upsertEnvValue(text, 'YOUTUBE_API_KEY', key));
 }
 
-/** Runs setup. Never prints the key, only its first and last 4 characters. */
+async function defaultOnboard(link: string): Promise<void> {
+  const { runChannelOnboard } = await import('./channelCommands.js');
+  await runChannelOnboard(link, { updateProfile: true });
+}
+
+/**
+ * Runs setup: the key step, then channel onboarding (with --channel, or when
+ * asked in a terminal). Never prints the key, only its first and last 4 characters.
+ */
 export async function runSetup(options: SetupOptions = {}): Promise<SetupResult> {
+  const result = await runKeyStep(options);
+  if (options.check || result.status === 'not_saved') return result;
+
+  const out = options.out ?? ((line: string) => process.stdout.write(`${line}\n`));
+  const isTTY = options.isTTY ?? Boolean(process.stdin.isTTY && process.stdout.isTTY);
+  const onboard = options.onboard ?? defaultOnboard;
+  let link = options.channel?.trim();
+  if (!link && isTTY) {
+    const ask = options.ask ?? defaultAsk;
+    link = (await ask('Paste your YouTube channel link or any video link from it, to set up your channel profile (Enter to skip): ')).trim();
+  }
+  if (!link) {
+    out('Channel profile: run  npm run setup -- --channel <your channel or video link>  any time (or: npm run cli -- channel onboard --url <link>).');
+    return result;
+  }
+  out('');
+  out('Setting up the channel profile...');
+  try {
+    await onboard(link);
+  } catch (error) {
+    out(`Channel onboarding did not finish: ${error instanceof Error ? error.message : String(error)}`);
+    out('The key step above is saved. Try again with: npm run cli -- channel onboard --url <link>');
+  }
+  return result;
+}
+
+async function runKeyStep(options: SetupOptions): Promise<SetupResult> {
   const cwd = options.cwd ?? process.cwd();
   const out = options.out ?? ((line: string) => process.stdout.write(`${line}\n`));
   const isTTY = options.isTTY ?? Boolean(process.stdin.isTTY && process.stdout.isTTY);
@@ -195,6 +235,8 @@ export async function runSetup(options: SetupOptions = {}): Promise<SetupResult>
   }
 
   await saveKey(envPath, key);
+  // So channel onboarding in this same run can use the new key.
+  process.env.YOUTUBE_API_KEY = key;
   out(`Saved YOUTUBE_API_KEY to ${path.relative(cwd, envPath) || '.env'} (gitignored, never commit it).`);
   out('Next: npm run cli -- research --suggest   or   npm run cli -- research --topic "<topic>"');
   return { status: 'saved', check, envPath };
@@ -209,9 +251,11 @@ function parseArgs(argv: string[]): SetupOptions {
     else if (arg === '--check') options.check = true;
     else if (arg === '--key') options.key = argv[++i];
     else if (arg.startsWith('--key=')) options.key = arg.slice('--key='.length);
+    else if (arg === '--channel') options.channel = argv[++i];
+    else if (arg.startsWith('--channel=')) options.channel = arg.slice('--channel='.length);
     else if (arg === '--help' || arg === '-h') {
       process.stdout.write(
-        'Usage: npm run setup [-- --key <KEY> | --skip | --check] [--force]\n\n' + KEY_HELP + '\n',
+        'Usage: npm run setup [-- --key <KEY> | --skip | --check] [--force] [--channel <channel or video link>]\n\n' + KEY_HELP + '\n',
       );
       process.exit(0);
     }

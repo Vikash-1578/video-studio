@@ -49,7 +49,16 @@ export interface ResearchBrief {
   hook_angles: string[];
   competitor_titles: string[];
   avoid: string[];
-  channel_fit: { channel: string; promise: string; matched_sub_niches: string[]; note: string } | null;
+  channel_fit: {
+    channel: string;
+    promise: string;
+    matched_sub_niches: string[];
+    note: string;
+    /** From channel onboarding: the channel's own best long videos. */
+    best_performers?: string[];
+    /** From channel onboarding: what the channel should make next. */
+    next_ideas?: string[];
+  } | null;
   retention: { hook_beat_sec: number; body_beat_sec: number; pattern_interrupt_sec: number; delivery: string } | null;
 }
 
@@ -78,7 +87,7 @@ function fmt(n: number | null | undefined): string {
   return String(Math.round(n));
 }
 
-function channelFit(topic: string, profile: ChannelProfile | null): ResearchBrief['channel_fit'] {
+export function buildChannelFit(topic: string, profile: ChannelProfile | null): ResearchBrief['channel_fit'] {
   if (!profile) return null;
   const topicTokens = new Set(tokenizeTopic(topic));
   const matched = (profile.sub_niches ?? []).filter((niche) =>
@@ -92,6 +101,12 @@ function channelFit(topic: string, profile: ChannelProfile | null): ResearchBrie
       matched.length > 0
         ? `Fits the channel's ${matched.join(', ')} lane. Keep the channel promise in the first minute.`
         : 'No sub-niche word matches this topic; make sure the angle still keeps the channel promise.',
+    ...(profile.insights
+      ? {
+          best_performers: profile.insights.best.map((b) => `${b.title} (${b.views} views, ${b.vs_median}x the channel median)`),
+          next_ideas: profile.insights.what_to_upload_next.slice(0, 3),
+        }
+      : {}),
   };
 }
 
@@ -210,7 +225,7 @@ export function buildResearchBrief(data: ResearchData, options: BuildBriefOption
     hook_angles: hookAngles,
     competitor_titles: titles,
     avoid,
-    channel_fit: channelFit(data.query, profile),
+    channel_fit: buildChannelFit(data.query, profile),
     retention: patterns
       ? {
           hook_beat_sec: patterns.recommendedHookBeatSec,
@@ -270,6 +285,10 @@ export function renderResearchBriefMarkdown(brief: ResearchBrief): string {
   }
   if (brief.channel_fit) {
     push('', '## Channel fit', `- ${brief.channel_fit.channel}: ${brief.channel_fit.note}`, `- Promise: ${brief.channel_fit.promise}`);
+    if (brief.channel_fit.best_performers?.length) {
+      push('- The channel\'s own best long videos (match their pull, not their topic):');
+      for (const b of brief.channel_fit.best_performers) push(`  - ${b}`);
+    }
   }
   if (brief.retention) {
     push(

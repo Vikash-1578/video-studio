@@ -1,6 +1,6 @@
 import path from 'node:path';
 import fs from 'fs-extra';
-import { loadChannelProfile } from '../channel/profile.js';
+import { loadChannelProfile, type ChannelProfile } from '../channel/profile.js';
 import { logger } from '../utils/logger.js';
 import { loadResearchConfig } from './researchConfig.js';
 import { runResearch, type ResearchData, type ResearchTaskOptions } from './researchTask.js';
@@ -205,6 +205,11 @@ function summariseFailures(label: string, failures: string[], total: number): st
   return `${label} failed for ${failures.length} of ${total} seeds (first error: ${failures[0]}).`;
 }
 
+/** Seeds for suggestions: the profile's sub-niches plus, after onboarding, the channel's winning topics. */
+export function seedsFromProfile(profile: ChannelProfile): string[] {
+  return [...new Set([...(profile.sub_niches ?? []), ...(profile.insights?.seed_topics ?? [])])];
+}
+
 /**
  * Suggests video topics for the channel's niche. Starts from seed phrases,
  * collects ideas from YouTube autocomplete (per region, free), Google Trends
@@ -217,7 +222,7 @@ export async function suggestTopics(options: SuggestOptions = {}): Promise<Topic
   let seeds = options.seeds ?? cfg.suggest.seeds;
   if (seeds.length === 0) {
     try {
-      seeds = loadChannelProfile().sub_niches;
+      seeds = seedsFromProfile(loadChannelProfile());
     } catch {
       seeds = [];
     }
