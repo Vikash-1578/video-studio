@@ -3,6 +3,7 @@ import fs from 'fs-extra';
 import { validateScenePlan, type ScenePlan } from '../../schemas/contracts.js';
 import { PipelinePhase, type TaskNode } from '../orchestrator/types.js';
 import type { ResearchData } from '../research/researchTask.js';
+import { matchingBriefPath } from '../research/researchBrief.js';
 import { buildResearchSummary, researchMatchesTopic } from '../research/researchSummary.js';
 import { buildRetentionBrief, type RetentionBrief } from '../research/retentionResearch.js';
 import { initializeAssetFolders } from '../utils/assetManager.js';
@@ -144,7 +145,9 @@ export function createScriptTask(
           if (existingResearch && typeof candidate.topic === 'string') {
             if (researchMatchesTopic(existingResearch.query, candidate.topic)) {
               retentionBrief = existingResearch.retentionBrief ?? null;
-              candidate.research_summary = buildResearchSummary(existingResearch);
+              candidate.research_summary = buildResearchSummary(existingResearch, {
+                briefPath: await matchingBriefPath(existingResearch, researchPath),
+              });
             } else {
               logger.warn(
                 { researchQuery: existingResearch.query, scriptTopic: candidate.topic },
@@ -170,7 +173,9 @@ export function createScriptTask(
           researchData.retentionBrief ?? (await buildRetentionBrief(researchData.query, researchData.topVideos));
         rawCandidate = {
           ...buildDemoScenePlan(researchData, videoId),
-          research_summary: buildResearchSummary(researchData),
+          research_summary: buildResearchSummary(researchData, {
+            briefPath: await matchingBriefPath(researchData, researchPath),
+          }),
         };
       }
 

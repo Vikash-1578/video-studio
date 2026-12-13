@@ -2,11 +2,19 @@ import path from 'node:path';
 import fs from 'fs-extra';
 import { PipelinePhase, type TaskNode } from '../orchestrator/types.js';
 import { logger } from '../utils/logger.js';
-import { loadResearchConfig } from './researchConfig.js';
+import { analyzeContentGaps, type GapAnalysis, type VideoEvidence } from './gapAnalysis.js';
+import { QuotaTracker, estimateResearchUnits } from './quotaTracker.js';
+import { DEPTH_PRESETS, cacheTtlMs, loadResearchConfig, type ResearchDepth } from './researchConfig.js';
+import { writeResearchBrief } from './researchBrief.js';
+import { collectVideoEvidence, type CommentClient, type EvidenceOptions } from './videoEvidence.js';
+import { hasYouTubeApiKey } from './youtubeKey.js';
 import { buildRetentionBrief, type RetentionBrief } from './retentionResearch.js';
 import { checkTopicRepeat, loadTopicHistory, type RepeatCheck, type TopicHistory } from './topicHistory.js';
 import { fetchRegionalTrends, type RegionalTrends, type TrendSummary } from './trendsService.js';
 import {
+  MissingYouTubeKeyError,
+  countCachedSearches,
+  createYouTubeClient,
   fetchRegionalVideos,
   findOutliers,
   viewsPerDay,
@@ -14,6 +22,7 @@ import {
   type RegionalVideoOptions,
   type RegionalVideoResult,
   type TopVideo,
+  type YouTubeCacheOptions,
 } from './youtubeService.js';
 
 export interface ResearchScores {
@@ -34,6 +43,34 @@ export interface ResearchSettings {
   recentWindowDays: number;
   outlierMinRatio: number;
   outlierMinViews: number;
+  depth?: ResearchDepth;
+}
+
+export interface ResearchCompleteness {
+  searchesPlanned: number;
+  searchesFilled: number;
+  videos: number;
+  withViews: number;
+  withSubscribers: number;
+  withPublishDate: number;
+  /** Dates or counts read from rounded text ("1.2M views", "3 weeks ago"). */
+  approximate: number;
+  /** Videos whose views and date were confirmed from the channel's RSS feed. */
+  rssVerified: number;
+  /** 0-100. */
+  percent: number;
+  level: 'full' | 'partial' | 'thin';
+}
+
+/** Where the numbers came from, so the script agent knows how far to trust them. */
+export interface ResearchSource {
+  mode: 'youtube-api' | 'browser';
+  collectedAt: string;
+  /** Who filled a browser brief (e.g. "claude-code"), when known. */
+  collectedBy?: string | null;
+  sources: string[];
+  completeness?: ResearchCompleteness;
+  quotaUnitsUsed?: number;
 }
 
 export interface ResearchData {
@@ -54,12 +91,16 @@ export interface ResearchData {
   /** Plain notes about partial data (failed region, Trends fallback). */
   dataGaps: string[];
   retentionBrief?: RetentionBrief;
+  /** What the top videos leave out (viewer questions, requests, skipped angles). */
+  gapAnalysis?: GapAnalysis;
+  source?: ResearchSource;
 }
 
 export interface ResearchDeps {
   fetchRegionalVideos: (query: string, options: RegionalVideoOptions) => Promise<RegionalVideoResult>;
   fetchRegionalTrends: (keyword: string, geos: string[]) => Promise<RegionalTrends>;
   buildRetentionBrief: (query: string, topVideos?: TopVideo[]) => Promise<RetentionBrief>;
+  collectEvidence: (videos: TopVideo[], options: EvidenceOptions) => Promise<VideoEvidence[]>;
 }
 
 export interface ResearchTaskOptions {
@@ -77,6 +118,20 @@ export interface ResearchTaskOptions {
   optional?: boolean;
   now?: number;
   deps?: Partial<ResearchDeps>;
+  /** quick, standard or deep (default from config/research.json). */
+  depth?: ResearchDepth;
+  /** Skip the per-search cache (always call the API). */
+  noCache?: boolean;
+  cacheDir?: string;
+  tracker?: QuotaTracker;
+  /** Use cached searches even when stale (quota nearly spent). */
+  preferStale?: boolean;
+  /** Overrides the .env key check (tests). */
+  hasApiKey?: boolean;
+  /** Write data/research_brief.{json,md} after research (default: on, except with injected deps). */
+  writeBrief?: boolean;
+  /** Client for reading comments; defaults to the API client when a key is set. */
+  commentClient?: CommentClient | null;
 }
 
 export const RESEARCH_DATA_PATH = path.resolve(process.cwd(), 'data', 'research_data.json');
@@ -177,14 +232,49 @@ function regionKey(list: RegionSetting[] | undefined): string {
     .join(',');
 }
 
-function resolveSettings(options: ResearchTaskOptions): ResearchSettings {
+export function resolveSettings(options: Pick<ResearchTaskOptions, 'regions' | 'recentWindowDays' | 'depth'>): ResearchSettings {
   const cfg = loadResearchConfig();
   return {
     regions: options.regions ?? cfg.regions,
     recentWindowDays: options.recentWindowDays ?? cfg.recent_window_days,
     outlierMinRatio: cfg.outlier.min_ratio,
     outlierMinViews: cfg.outlier.min_views,
+    depth: options.depth ?? cfg.depth,
   };
+}
+
+/** The YouTube search cache settings for a run, or undefined when caching is off. */
+export function youtubeCacheFor(options: Pick<ResearchTaskOptions, 'noCache' | 'cacheDir' | 'preferStale'>, now: number): YouTubeCacheOptions | undefined {
+  if (options.noCache) return undefined;
+  const cfg = loadResearchConfig();
+  return {
+    searchTtlMs: cacheTtlMs(cfg, 'search'),
+    channelTtlMs: cacheTtlMs(cfg, 'channel'),
+    ...(options.cacheDir ? { dir: options.cacheDir } : {}),
+    now,
+    ...(options.preferStale ? { preferStale: true } : {}),
+  };
+}
+
+/** Quota units a research run will need, after cached searches. */
+export function estimateRunUnits(query: string, options: ResearchTaskOptions = {}): number {
+  const now = options.now ?? Date.now();
+  const settings = resolveSettings(options);
+  const preset = DEPTH_PRESETS[settings.depth ?? 'standard'];
+  const cachedSearches = countCachedSearches(query, {
+    regions: settings.regions,
+    recentWindowDays: settings.recentWindowDays,
+    now,
+    maxResults: preset.maxResults,
+    windows: preset.windows,
+    cache: youtubeCacheFor(options, now),
+  });
+  return estimateResearchUnits({
+    regions: Math.max(1, settings.regions.length),
+    windows: preset.windows.length,
+    cachedSearches,
+    commentVideos: preset.commentVideos,
+  });
 }
 
 export async function readSavedResearch(outputPath: string = RESEARCH_DATA_PATH): Promise<ResearchData | null> {
@@ -232,10 +322,16 @@ async function tryLoadCachedResearch(
 export async function runResearch(query: string, options: ResearchTaskOptions = {}): Promise<ResearchData> {
   const now = options.now ?? Date.now();
   const settings = resolveSettings(options);
+  const cfg = loadResearchConfig();
+  const preset = DEPTH_PRESETS[settings.depth ?? 'standard'];
+  // With an injected video fetcher (tests, browser ingest) evidence is only
+  // collected when a collector is injected too, so nothing touches the network.
+  const injectedVideos = Boolean(options.deps?.fetchRegionalVideos);
   const deps: ResearchDeps = {
     fetchRegionalVideos,
     fetchRegionalTrends,
     buildRetentionBrief,
+    collectEvidence: injectedVideos ? async () => [] : collectVideoEvidence,
     ...options.deps,
   };
   const geos = settings.regions.map((r) => r.code);
@@ -250,6 +346,10 @@ export async function runResearch(query: string, options: ResearchTaskOptions = 
       regions: settings.regions,
       recentWindowDays: settings.recentWindowDays,
       now,
+      windows: preset.windows,
+      maxResults: preset.maxResults,
+      cache: youtubeCacheFor(options, now),
+      ...(options.tracker ? { tracker: options.tracker } : {}),
     }),
     options.skipTrends
       ? Promise.resolve<RegionalTrends>({ combined: NEUTRAL_TRENDS, byRegion: {}, fallbackRegions: [] })
@@ -269,7 +369,49 @@ export async function runResearch(query: string, options: ResearchTaskOptions = 
     );
   }
 
-  const retentionBrief = await deps.buildRetentionBrief(query, videos.allTime);
+  const pool = mergeForEvidence(videos.allTime, videos.recent);
+  let commentClient: CommentClient | null = options.commentClient ?? null;
+  if (commentClient === null && options.commentClient === undefined && !injectedVideos && (options.hasApiKey ?? hasYouTubeApiKey())) {
+    try {
+      commentClient = createYouTubeClient(options.tracker) as unknown as CommentClient;
+    } catch {
+      commentClient = null;
+    }
+  }
+  const [retentionBrief, evidence] = await Promise.all([
+    deps.buildRetentionBrief(query, videos.allTime.length > 0 ? videos.allTime : videos.recent),
+    deps
+      .collectEvidence(pool, {
+        transcriptVideos: preset.transcriptVideos,
+        commentVideos: preset.commentVideos,
+        commentsPerVideo: preset.commentsPerVideo,
+        commentClient,
+        language: settings.regions[0]?.language ?? 'en',
+        ...(options.noCache
+          ? {}
+          : {
+              cache: {
+                ...(options.cacheDir ? { dir: options.cacheDir } : {}),
+                now,
+                transcriptTtlMs: cacheTtlMs(cfg, 'transcript'),
+                commentsTtlMs: cacheTtlMs(cfg, 'comments'),
+              },
+            }),
+      })
+      .catch((error: unknown) => {
+        logger.warn({ err: error instanceof Error ? error.message : String(error) }, 'Could not collect video evidence.');
+        return [] as VideoEvidence[];
+      }),
+  ]);
+
+  const gapAnalysis = analyzeContentGaps({
+    topic: query,
+    videos: evidence,
+    searchPhrases: [
+      ...(retentionBrief?.autocompleteHooks ?? []),
+      ...regionalTrends.combined.topRisingQueries.map((q) => q.query),
+    ],
+  });
 
   const scores = computeScores({
     topVideos: videos.allTime,
@@ -302,7 +444,36 @@ export async function runResearch(query: string, options: ResearchTaskOptions = 
     repeatCheck,
     dataGaps,
     retentionBrief,
+    gapAnalysis,
+    source: {
+      mode: 'youtube-api',
+      collectedAt: new Date(now).toISOString(),
+      sources: [
+        'YouTube Data API v3',
+        ...(options.skipTrends ? [] : ['Google Trends']),
+        'YouTube autocomplete',
+        ...(evidence.some((e) => e.transcript) ? ['YouTube captions'] : []),
+        ...(retentionBrief?.webFactsSource ? [retentionBrief.webFactsSource] : []),
+      ],
+      ...(options.tracker ? { quotaUnitsUsed: options.tracker.runUsed } : {}),
+    },
   };
+}
+
+/** Most viewed first, recent winners included, one entry per video. */
+function mergeForEvidence(allTime: TopVideo[], recent: TopVideo[]): TopVideo[] {
+  const seen = new Set<string>();
+  const out: TopVideo[] = [];
+  const total = Math.max(allTime.length, recent.length);
+  for (let i = 0; i < total; i++) {
+    for (const v of [allTime[i], recent[i]]) {
+      if (v && !seen.has(v.videoId)) {
+        seen.add(v.videoId);
+        out.push(v);
+      }
+    }
+  }
+  return out;
 }
 
 /**
@@ -330,9 +501,49 @@ export function createResearchTask(query: string, options: ResearchTaskOptions =
         return cached;
       }
 
+      const injected = Boolean(options.deps?.fetchRegionalVideos);
+      const hasKey = options.hasApiKey ?? hasYouTubeApiKey();
+      if (!injected && !hasKey) {
+        // No key: use research saved for this topic (e.g. from browser mode), whatever its age.
+        const saved = await readSavedResearch(outputPath);
+        if (saved && sameQuery(saved.query, query)) {
+          logger.info({ query, savedAt: saved.generatedAt, mode: saved.source?.mode }, 'No YouTube API key; using saved research for this topic.');
+          return saved;
+        }
+        if (options.optional) {
+          logger.warn({ query }, 'No YouTube API key and no saved research for this topic; continuing without research.');
+          return null;
+        }
+        throw new MissingYouTubeKeyError();
+      }
+
+      let tracker = options.tracker;
+      let preferStale = options.preferStale ?? false;
+      if (!injected) {
+        const cfg = loadResearchConfig();
+        tracker ??= new QuotaTracker({
+          settings: {
+            dailyLimit: cfg.quota.daily_limit,
+            maxUnitsPerRun: cfg.quota.max_units_per_run,
+            warnRatio: cfg.quota.warn_ratio,
+          },
+        });
+        const check = tracker.check(estimateRunUnits(query, { ...options, now }));
+        if (check.level === 'warn') logger.warn({ query }, check.message);
+        if (check.level === 'block') {
+          const saved = await readSavedResearch(outputPath);
+          if (saved && sameQuery(saved.query, query)) {
+            logger.warn({ query, savedAt: saved.generatedAt }, `${check.message} Using the saved research for this topic.`);
+            return saved;
+          }
+          logger.warn({ query }, `${check.message} Using cached searches where possible.`);
+          preferStale = true;
+        }
+      }
+
       let researchData: ResearchData;
       try {
-        researchData = await runResearch(query, { ...options, now });
+        researchData = await runResearch(query, { ...options, now, ...(tracker ? { tracker } : {}), preferStale });
       } catch (error) {
         if (!options.optional) throw error;
         const err = error instanceof Error ? error.message : String(error);
@@ -353,6 +564,10 @@ export function createResearchTask(query: string, options: ResearchTaskOptions =
 
       await fs.ensureDir(path.dirname(outputPath));
       await fs.writeJson(outputPath, researchData, { spaces: 2 });
+      if (options.writeBrief ?? !injected) {
+        const brief = await writeResearchBrief(researchData, { now });
+        logger.info({ briefPath: brief.markdownPath }, 'Research brief written for the script agent.');
+      }
 
       logger.info(
         {

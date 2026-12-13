@@ -15,6 +15,8 @@ export interface RetentionBrief {
   generatedAt: string;
   autocompleteHooks: string[];
   webFactsSummary: string | null;
+  /** The page webFactsSummary came from (Wikipedia), for citing in the brief. */
+  webFactsSource?: string | null;
   competitorTitleSignals: string[];
   patterns: RetentionPattern;
   openLoopTemplates: string[];
@@ -49,7 +51,7 @@ export async function fetchYoutubeAutocomplete(
   }
 }
 
-async function fetchWikipediaSummary(query: string): Promise<string | null> {
+async function fetchWikipediaSummary(query: string): Promise<{ extract: string; url: string } | null> {
   try {
     const searchUrl = `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(query)}&limit=1&namespace=0&format=json`;
     const searchRes = await fetch(searchUrl, {
@@ -70,8 +72,12 @@ async function fetchWikipediaSummary(query: string): Promise<string | null> {
       signal: AbortSignal.timeout(5000),
     });
     if (!sumRes.ok) return null;
-    const sumJson = (await sumRes.json()) as { extract?: string };
-    return typeof sumJson.extract === 'string' ? sumJson.extract.slice(0, 500) : null;
+    const sumJson = (await sumRes.json()) as { extract?: string; content_urls?: { desktop?: { page?: string } } };
+    if (typeof sumJson.extract !== 'string') return null;
+    return {
+      extract: sumJson.extract.slice(0, 500),
+      url: sumJson.content_urls?.desktop?.page ?? `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`,
+    };
   } catch {
     return null;
   }
@@ -156,7 +162,7 @@ export async function buildRetentionBrief(
   query: string,
   topVideos: TopVideo[] = [],
 ): Promise<RetentionBrief> {
-  const [autocompleteHooks, webFactsSummary] = await Promise.all([
+  const [autocompleteHooks, wiki] = await Promise.all([
     fetchYoutubeAutocomplete(query),
     fetchWikipediaSummary(query),
   ]);
@@ -172,7 +178,8 @@ export async function buildRetentionBrief(
     query,
     generatedAt: new Date().toISOString(),
     autocompleteHooks,
-    webFactsSummary,
+    webFactsSummary: wiki?.extract ?? null,
+    webFactsSource: wiki?.url ?? null,
     competitorTitleSignals,
     patterns,
     openLoopTemplates: [
@@ -186,7 +193,7 @@ export async function buildRetentionBrief(
     {
       query,
       autocompleteCount: autocompleteHooks.length,
-      hasWebFacts: Boolean(webFactsSummary),
+      hasWebFacts: Boolean(wiki),
       hookBeatSec: patterns.recommendedHookBeatSec,
       bodyBeatSec: patterns.recommendedBodyBeatSec,
     },

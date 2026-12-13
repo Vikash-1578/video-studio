@@ -1,7 +1,9 @@
 import { google } from 'googleapis';
-import { config } from '../utils/config.js';
 import { logger } from '../utils/logger.js';
 import { withRetry } from '../utils/retry.js';
+import { cached, readCacheSync, writeCache } from './researchCache.js';
+import { trackClient, type QuotaTracker } from './quotaTracker.js';
+import { hasYouTubeApiKey, readYouTubeApiKey } from './youtubeKey.js';
 
 export interface TopVideo {
   videoId: string;
@@ -13,6 +15,9 @@ export interface TopVideo {
   viewToSubRatio: number | null;
   /** Region codes (e.g. IN, US) whose search returned this video. */
   regions?: string[];
+  channelTitle?: string | null;
+  /** Video description (first 1,000 characters), used by gap analysis. */
+  description?: string | null;
 }
 
 export interface RegionSetting {
@@ -44,7 +49,13 @@ export interface YouTubeClient {
       data: {
         items?: Array<{
           id?: string | null;
-          snippet?: { title?: string | null; channelId?: string | null; publishedAt?: string | null } | null;
+          snippet?: {
+            title?: string | null;
+            channelId?: string | null;
+            channelTitle?: string | null;
+            publishedAt?: string | null;
+            description?: string | null;
+          } | null;
           statistics?: { viewCount?: string | null } | null;
         }> | null;
       };
@@ -57,6 +68,17 @@ export interface YouTubeClient {
   };
 }
 
+export interface YouTubeCacheOptions {
+  /** How long a search result is reused (saves 100+ units per search). */
+  searchTtlMs: number;
+  /** How long a channel's subscriber count is reused. */
+  channelTtlMs: number;
+  dir?: string;
+  now?: number;
+  /** Use stale cached searches instead of calling the API (quota nearly spent). */
+  preferStale?: boolean;
+}
+
 export interface VideoSearchOptions {
   regionCode?: string;
   relevanceLanguage?: string;
@@ -65,6 +87,9 @@ export interface VideoSearchOptions {
   maxResults?: number;
   client?: YouTubeClient;
   maxRetries?: number;
+  cache?: YouTubeCacheOptions;
+  /** Counts quota units for the default client. */
+  tracker?: QuotaTracker;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -77,11 +102,41 @@ function parseCount(value: string | null | undefined): number | null {
   return Number.isFinite(count) ? count : null;
 }
 
-function defaultClient(): YouTubeClient {
-  return google.youtube({
+export class MissingYouTubeKeyError extends Error {
+  constructor() {
+    super(
+      'No YouTube API key is set. Run `npm run setup` to add one, or use browser research: `npm run cli -- research --topic "<topic>" --browser`.',
+    );
+    this.name = 'MissingYouTubeKeyError';
+  }
+}
+
+/** The googleapis YouTube client for the key in .env, counted by the tracker when given. */
+export function createYouTubeClient(tracker?: QuotaTracker): YouTubeClient {
+  if (!hasYouTubeApiKey()) throw new MissingYouTubeKeyError();
+  const client = google.youtube({
     version: 'v3',
-    auth: config.YOUTUBE_API_KEY,
+    auth: readYouTubeApiKey() ?? undefined,
   }) as unknown as YouTubeClient;
+  return tracker ? trackClient(client, tracker) : client;
+}
+
+/** Splits ids into groups of 50, the most a YouTube list call accepts. */
+export function chunk<T>(items: T[], size = 50): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+  return out;
+}
+
+function searchCacheKey(query: string, options: VideoSearchOptions): string {
+  return JSON.stringify({
+    q: query.toLowerCase(),
+    region: options.regionCode ?? '',
+    lang: options.relevanceLanguage ?? '',
+    // Day precision so the same window is reused all day.
+    after: options.publishedAfter?.slice(0, 10) ?? '',
+    max: options.maxResults ?? 20,
+  });
 }
 
 /** RFC 3339 start of a window `days` long that ends at `now`. */
@@ -114,8 +169,25 @@ export async function fetchTopVideos(
   if (!normalizedQuery) {
     throw new Error('A non-empty YouTube search query is required.');
   }
+  if (options.cache) {
+    const cacheOptions = options.cache;
+    const result = await cached(
+      'search',
+      searchCacheKey(normalizedQuery, options),
+      cacheOptions.searchTtlMs,
+      () => fetchTopVideosLive(normalizedQuery, options),
+      { dir: cacheOptions.dir, now: cacheOptions.now, preferStale: cacheOptions.preferStale },
+    );
+    if (result.fromCache) {
+      logger.debug({ query: normalizedQuery, region: options.regionCode, stale: result.stale }, 'YouTube search served from cache.');
+    }
+    return result.value;
+  }
+  return fetchTopVideosLive(normalizedQuery, options);
+}
 
-  const youtube = options.client ?? defaultClient();
+async function fetchTopVideosLive(normalizedQuery: string, options: VideoSearchOptions): Promise<TopVideo[]> {
+  const youtube = options.client ?? createYouTubeClient(options.tracker);
   const maxRetries = options.maxRetries ?? 5;
 
   const searchResponse = await withRetry(
@@ -159,24 +231,31 @@ export async function fetchTopVideos(
     ),
   ];
 
-  const channelsResponse = channelIds.length
-    ? await withRetry(
-        () =>
-          youtube.channels.list({
-            part: ['statistics'],
-            id: channelIds,
-          }),
-        { operationName: 'youtube.channels.list', maxRetries },
-      )
-    : null;
-
+  // Subscriber counts change slowly: reuse cached ones, fetch the rest 50 at a time.
   const subscriberCounts = new Map<string, number | null>();
-  for (const channel of channelsResponse?.data.items ?? []) {
-    if (channel.id) {
-      subscriberCounts.set(
-        channel.id,
-        parseCount(channel.statistics?.subscriberCount),
-      );
+  const missing: string[] = [];
+  for (const channelId of channelIds) {
+    const hit = options.cache
+      ? readCacheSync<number | null>('channel', `subs:${channelId}`, options.cache.channelTtlMs, options.cache)
+      : null;
+    if (hit && !hit.stale) subscriberCounts.set(channelId, hit.value);
+    else missing.push(channelId);
+  }
+  for (const ids of chunk(missing)) {
+    const channelsResponse = await withRetry(
+      () =>
+        youtube.channels.list({
+          part: ['statistics'],
+          id: ids,
+        }),
+      { operationName: 'youtube.channels.list', maxRetries },
+    );
+    for (const channel of channelsResponse.data.items ?? []) {
+      if (channel.id) {
+        const subs = parseCount(channel.statistics?.subscriberCount);
+        subscriberCounts.set(channel.id, subs);
+        if (options.cache) await writeCache('channel', `subs:${channel.id}`, subs, options.cache);
+      }
     }
   }
 
@@ -203,6 +282,8 @@ export async function fetchTopVideos(
       {
         videoId,
         title: video.snippet?.title ?? '',
+        channelTitle: video.snippet?.channelTitle ?? null,
+        description: video.snippet?.description ? video.snippet.description.slice(0, 1000) : null,
         viewCount,
         publishedAt: video.snippet?.publishedAt ?? null,
         channelId,
@@ -244,6 +325,10 @@ export interface RegionalVideoOptions {
   now?: number;
   maxResults?: number;
   maxRetries?: number;
+  /** Which searches to run per region (quick depth runs only the recent one). */
+  windows?: Array<'all_time' | 'recent'>;
+  cache?: YouTubeCacheOptions;
+  tracker?: QuotaTracker;
 }
 
 export interface RegionalVideoResult {
@@ -264,10 +349,12 @@ export async function fetchRegionalVideos(
   query: string,
   options: RegionalVideoOptions,
 ): Promise<RegionalVideoResult> {
-  const client = options.client ?? defaultClient();
+  const client = options.client ?? createYouTubeClient(options.tracker);
+  const windows = options.windows ?? ['all_time', 'recent'];
   const publishedAfter = recentWindowStart(options.recentWindowDays, options.now);
   const regions: RegionSetting[] = options.regions.length > 0 ? options.regions : [{ code: '' }];
   const failedRegions: string[] = [];
+  const errors: unknown[] = [];
 
   const perRegion = await Promise.all(
     regions.map(async (region) => {
@@ -275,17 +362,19 @@ export async function fetchRegionalVideos(
         client,
         maxResults: options.maxResults,
         maxRetries: options.maxRetries,
+        ...(options.cache ? { cache: options.cache } : {}),
         ...(region.code ? { regionCode: region.code } : {}),
         ...(region.language ? { relevanceLanguage: region.language } : {}),
       };
       try {
         const [allTime, recent] = await Promise.all([
-          fetchTopVideos(query, base),
-          fetchTopVideos(query, { ...base, publishedAfter }),
+          windows.includes('all_time') ? fetchTopVideos(query, base) : Promise.resolve([] as TopVideo[]),
+          windows.includes('recent') ? fetchTopVideos(query, { ...base, publishedAfter }) : Promise.resolve([] as TopVideo[]),
         ]);
         return { allTime, recent };
       } catch (error) {
         failedRegions.push(region.code || 'GLOBAL');
+        errors.push(error);
         logger.warn(
           { query, region: region.code, err: error instanceof Error ? error.message : String(error) },
           'YouTube research failed for one region; continuing with the others.',
@@ -296,6 +385,9 @@ export async function fetchRegionalVideos(
   );
 
   if (failedRegions.length === regions.length) {
+    // A missing key or a spent quota is the real reason; keep its plain message.
+    const known = errors.find((e) => e instanceof MissingYouTubeKeyError || (e instanceof Error && e.name === 'QuotaExceededError'));
+    if (known) throw known;
     throw new Error(`YouTube research failed for every region (${failedRegions.join(', ')}).`);
   }
 
@@ -333,4 +425,29 @@ export function findOutliers(videos: TopVideo[], options: OutlierOptions = {}): 
       );
     })
     .sort((a, b) => (b.viewToSubRatio ?? 0) - (a.viewToSubRatio ?? 0));
+}
+
+/** How many of a run's searches are already in the cache and fresh (they cost no units). */
+export function countCachedSearches(
+  query: string,
+  options: Pick<RegionalVideoOptions, 'regions' | 'recentWindowDays' | 'now' | 'maxResults' | 'windows' | 'cache'>,
+): number {
+  if (!options.cache) return 0;
+  const cache = options.cache;
+  const publishedAfter = recentWindowStart(options.recentWindowDays, options.now);
+  const regions: RegionSetting[] = options.regions.length > 0 ? options.regions : [{ code: '' }];
+  let count = 0;
+  for (const region of regions) {
+    for (const window of options.windows ?? ['all_time', 'recent']) {
+      const key = searchCacheKey(query.trim(), {
+        maxResults: options.maxResults,
+        ...(region.code ? { regionCode: region.code } : {}),
+        ...(region.language ? { relevanceLanguage: region.language } : {}),
+        ...(window === 'recent' ? { publishedAfter } : {}),
+      });
+      const hit = readCacheSync('search', key, cache.searchTtlMs, cache);
+      if (hit && !hit.stale) count += 1;
+    }
+  }
+  return count;
 }

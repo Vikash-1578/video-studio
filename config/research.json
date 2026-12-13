@@ -21,5 +21,8 @@
     "max_youtube_seeds": 4,
     "max_trends_seeds": 3,
     "limit": 10
-  }
+  },
+  "depth": "standard",
+  "quota": { "daily_limit": 10000, "max_units_per_run": 1500, "warn_ratio": 0.8 },
+  "cache_hours": { "search": 24, "channel": 168, "video": 24, "transcript": 720, "comments": 72, "rss": 6, "autocomplete": 24, "browser": 72 }
 }

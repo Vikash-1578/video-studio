@@ -126,6 +126,14 @@ export const ResearchSummarySchema = z.object({
     }),
   ),
   data_gaps: z.array(z.string()),
+  /** The full research brief the script agent must read (data/research_brief.md). */
+  brief_path: z.string().optional(),
+  /** Top things the leading videos leave out (from gap analysis). */
+  top_gaps: z.array(z.string()).optional(),
+  audience_questions: z.array(z.string()).optional(),
+  /** youtube-api or browser, and how complete the browser data was. */
+  data_mode: z.string().optional(),
+  completeness_percent: z.number().min(0).max(100).optional(),
 });
 
 export const ScenePlanSchema = z.object({

@@ -4,10 +4,15 @@ import { tokenizeTopic } from './topicHistory.js';
 
 /** Research older than this change lacks the newer fields, so every one is optional here. */
 type AnyResearch = Pick<ResearchData, 'query' | 'generatedAt' | 'scores'> &
-  Partial<Pick<ResearchData, 'settings' | 'trends' | 'outliers' | 'repeatCheck' | 'dataGaps'>>;
+  Partial<Pick<ResearchData, 'settings' | 'trends' | 'outliers' | 'repeatCheck' | 'dataGaps' | 'gapAnalysis' | 'source'>>;
+
+export interface SummaryOptions {
+  /** Path of the research brief markdown, when one exists for this research. */
+  briefPath?: string;
+}
 
 /** Condenses saved research into the short summary stored on a scene plan. */
-export function buildResearchSummary(research: AnyResearch): ResearchSummary {
+export function buildResearchSummary(research: AnyResearch, options: SummaryOptions = {}): ResearchSummary {
   const scores: Record<string, number> = {};
   for (const [key, value] of Object.entries(research.scores ?? {})) {
     if (typeof value === 'number' && Number.isFinite(value)) scores[key] = value;
@@ -29,6 +34,15 @@ export function buildResearchSummary(research: AnyResearch): ResearchSummary {
       views_to_subscribers: Number((v.viewToSubRatio ?? 0).toFixed(1)),
     })),
     data_gaps: research.dataGaps ?? [],
+    ...(options.briefPath ? { brief_path: options.briefPath } : {}),
+    ...(research.gapAnalysis
+      ? {
+          top_gaps: research.gapAnalysis.gaps.slice(0, 5).map((g) => g.text),
+          audience_questions: research.gapAnalysis.audienceQuestions.slice(0, 5),
+        }
+      : {}),
+    ...(research.source ? { data_mode: research.source.mode } : {}),
+    ...(research.source?.completeness ? { completeness_percent: research.source.completeness.percent } : {}),
   };
 }
 
