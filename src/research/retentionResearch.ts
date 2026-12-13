@@ -15,14 +15,27 @@ export interface RetentionBrief {
   generatedAt: string;
   autocompleteHooks: string[];
   webFactsSummary: string | null;
+  /** The page webFactsSummary came from (Wikipedia), for citing in the brief. */
+  webFactsSource?: string | null;
   competitorTitleSignals: string[];
   patterns: RetentionPattern;
   openLoopTemplates: string[];
 }
 
-async function fetchYoutubeAutocomplete(query: string): Promise<string[]> {
+/**
+ * YouTube search autocomplete (no API key, no quota). `region` (e.g. IN, US)
+ * and `language` (e.g. en) localise the suggestions when given.
+ */
+export async function fetchYoutubeAutocomplete(
+  query: string,
+  region?: string,
+  language?: string,
+): Promise<string[]> {
   try {
-    const url = `https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&q=${encodeURIComponent(query)}`;
+    const params = new URLSearchParams({ client: 'firefox', ds: 'yt', q: query });
+    if (region) params.set('gl', region);
+    if (language) params.set('hl', language);
+    const url = `https://suggestqueries.google.com/complete/search?${params.toString()}`;
     const res = await fetch(url, {
       headers: { 'User-Agent': 'Mozilla/5.0' },
       signal: AbortSignal.timeout(5000),
@@ -38,7 +51,7 @@ async function fetchYoutubeAutocomplete(query: string): Promise<string[]> {
   }
 }
 
-async function fetchWikipediaSummary(query: string): Promise<string | null> {
+async function fetchWikipediaSummary(query: string): Promise<{ extract: string; url: string } | null> {
   try {
     const searchUrl = `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(query)}&limit=1&namespace=0&format=json`;
     const searchRes = await fetch(searchUrl, {
@@ -59,8 +72,12 @@ async function fetchWikipediaSummary(query: string): Promise<string | null> {
       signal: AbortSignal.timeout(5000),
     });
     if (!sumRes.ok) return null;
-    const sumJson = (await sumRes.json()) as { extract?: string };
-    return typeof sumJson.extract === 'string' ? sumJson.extract.slice(0, 500) : null;
+    const sumJson = (await sumRes.json()) as { extract?: string; content_urls?: { desktop?: { page?: string } } };
+    if (typeof sumJson.extract !== 'string') return null;
+    return {
+      extract: sumJson.extract.slice(0, 500),
+      url: sumJson.content_urls?.desktop?.page ?? `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`,
+    };
   } catch {
     return null;
   }
@@ -145,7 +162,7 @@ export async function buildRetentionBrief(
   query: string,
   topVideos: TopVideo[] = [],
 ): Promise<RetentionBrief> {
-  const [autocompleteHooks, webFactsSummary] = await Promise.all([
+  const [autocompleteHooks, wiki] = await Promise.all([
     fetchYoutubeAutocomplete(query),
     fetchWikipediaSummary(query),
   ]);
@@ -161,7 +178,8 @@ export async function buildRetentionBrief(
     query,
     generatedAt: new Date().toISOString(),
     autocompleteHooks,
-    webFactsSummary,
+    webFactsSummary: wiki?.extract ?? null,
+    webFactsSource: wiki?.url ?? null,
     competitorTitleSignals,
     patterns,
     openLoopTemplates: [
@@ -175,7 +193,7 @@ export async function buildRetentionBrief(
     {
       query,
       autocompleteCount: autocompleteHooks.length,
-      hasWebFacts: Boolean(webFactsSummary),
+      hasWebFacts: Boolean(wiki),
       hookBeatSec: patterns.recommendedHookBeatSec,
       bodyBeatSec: patterns.recommendedBodyBeatSec,
     },

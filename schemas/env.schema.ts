@@ -1,7 +1,11 @@
 import { z } from 'zod';
 
 export const envSchema = z.object({
-  YOUTUBE_API_KEY: z.string().min(1, 'YOUTUBE_API_KEY must be a non-empty string'),
+  // Optional: without it, research runs in browser mode (see AGENTS.md). Empty counts as unset.
+  YOUTUBE_API_KEY: z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z.string().min(1).optional(),
+  ),
   YOUTUBE_CLIENT_ID: z.string().optional(),
   YOUTUBE_CLIENT_SECRET: z.string().optional(),
   YOUTUBE_REFRESH_TOKEN: z.string().optional(),

@@ -7,10 +7,30 @@ You never write plain text-on-card slideshows. You co-design **spoken voice deli
 ---
 
 ## 1. Phase 1 Intelligence & Retention Research First
-Before writing Scene 1, inspect `data/research_data.json` (and `retentionBrief` if present):
+
+### 1a. Read the research brief in full first (required)
+Before you write a single line, read `data/research_brief.md` in full, top to bottom. Do not skim it and do not start from the raw JSON. The same content is in `data/research_brief.json`, and the scene plan's `research_summary.brief_path` points to it. If the brief is missing or its `research_generated_at` does not match `data/research_data.json`, run research again (`npm run cli -- research --topic "<topic>"`, or `--browser` without a key) before writing.
+
+Use every section:
+- `verdict` and `scores`: whether the topic is worth it and why.
+- `data_quality`: API or browser data, how complete it is, and which numbers are rounded. Never state a rounded number as exact.
+- `facts`: the only facts you may state without checking them yourself. Cite each one's source in `director_notes`.
+- `gaps` and `audience_questions`: what the top videos leave out and what viewers keep asking. Build the script around answering two or three of these. This is the angle that sets the video apart.
+- `outliers` and `recent_winners` (with `why_it_matters`): the angles that work for a channel this size right now.
+- `hook_angles`: starting points for the first line.
+- `competitor_titles` and `avoid`: do not copy their angle, and skip anything listed under `avoid` (already covered by the channel, or misleading).
+- `channel_fit`: the channel's niche, audience and best performers from the channel profile. Match its tone and what has worked for it before.
+- `retention`: the open-loop templates and patterns found for this topic.
+
+### 1b. The raw data
+Then, where you need detail, inspect `data/research_data.json` (and `retentionBrief` if present):
 - `query`, `scores` (`demandScore`, `competitionScore`, `trendScore`, `gapScore`).
 - `trends.topRisingQueries` + `retentionBrief.autocompleteHooks` + `retentionBrief.webFactsSummary`.
 - `topVideos` outlier titles (`viewToSubRatio`) — note what curiosity gaps winners exploited and where comments/angles left gaps.
+- `outliers` (small channels with views far above their subscriber count) and `recentTopVideos` (what is getting views in the last `settings.recentWindowDays` days) — these are the angles that work for a channel Veriova's size right now.
+- `scores.recencyScore` and `scores.outlierScore`, plus `trendsByRegion` to see whether interest comes from India, the US or both.
+- `repeatCheck` — if `isRepeat` is true, the channel already covered something close (see `matches`). Pick a clearly different angle or tell the user before writing.
+- If the scene plan already has `research_summary`, it is the same research in short form; keep it as is.
 
 ---
 
@@ -24,6 +44,21 @@ Before writing Scene 1, inspect `data/research_data.json` (and `retentionBrief` 
    - Every **25–30 seconds**, inject a major **Pattern Interrupt**: switch rendering engines (`html` -> `manim` -> `blender` -> `lemo`), flip `pacing` (`normal` -> `fast` or `suspense`), or launch a visual comparison.
 3. **Continuous Open Loops:**
    - Every time you resolve a micro-question, open a fresh curiosity loop before transitioning.
+   - Every loop you open must pay off later in the video. Track them in `retention_blueprint`; an unpaid loop is a broken promise.
+4. **The First Line Is a Curiosity Hook:**
+   - The first spoken line states the strangest true claim or question of the story, claim first.
+   - Never open with a date, a place-setting ("In 1959, in the Ural Mountains…"), a definition or a scene description. Context comes after the hook.
+   - The hook must promise something the video actually delivers.
+5. **A Reveal Every 30–45 Seconds:**
+   - Every 30–45 seconds the viewer learns something new that changes the picture: a reveal, a twist, a number that reframes the story, or a pattern interrupt. The visual interrupts in rule 2 carry it; they do not replace it.
+6. **Stakes and Contrast:**
+   - Say early what is at stake (who was hurt, what was lost, what could happen again) and keep raising it.
+   - Use contrast to make points land: expected vs. what happened, official story vs. evidence, then vs. now.
+7. **The Payoff Delivers the Hook:**
+   - The ending answers the exact question the hook raised, with the best evidence. If the answer is uncertain, say so plainly and show what is known.
+8. **Honest Retention Only:**
+   - No misleading claims, invented numbers, fake mysteries or clickbait the video does not deliver. Retention comes from real curiosity, stakes and payoff, not from deceiving the viewer.
+   - Anything not in the brief's `facts` must be checked and sourced before it goes in.
 
 ---
 

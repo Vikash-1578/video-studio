@@ -3,6 +3,7 @@
   "spoken_name": "Veh-ree-OH-vah",
   "language": "en",
   "audience_region": "US",
+  "target_countries": ["US", "GB", "CA", "AU"],
   "promise": "Strange history, real mysteries, and mind-bending facts — investigated through real records.",
   "sub_niches": [
     "unsolved and solved mysteries",

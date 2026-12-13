@@ -3,6 +3,8 @@ import fs from 'fs-extra';
 import { validateScenePlan, type ScenePlan } from '../../schemas/contracts.js';
 import { PipelinePhase, type TaskNode } from '../orchestrator/types.js';
 import type { ResearchData } from '../research/researchTask.js';
+import { matchingBriefPath } from '../research/researchBrief.js';
+import { buildResearchSummary, researchMatchesTopic } from '../research/researchSummary.js';
 import { buildRetentionBrief, type RetentionBrief } from '../research/retentionResearch.js';
 import { initializeAssetFolders } from '../utils/assetManager.js';
 import { logger } from '../utils/logger.js';
@@ -13,6 +15,8 @@ export interface ScriptTaskOptions {
   allowDemoFallback?: boolean;
   requireResearch?: boolean;
   enableDirectorCoDesign?: boolean;
+  /** Where to read research from (default data/research_data.json). */
+  researchPath?: string;
 }
 
 function buildDemoScenePlan(research: ResearchData, videoId?: string): ScenePlan {
@@ -117,11 +121,12 @@ export function createScriptTask(
       let rawCandidate: unknown;
 
       let retentionBrief: RetentionBrief | null = null;
-      const researchPath = path.resolve(process.cwd(), 'data', 'research_data.json');
+      let existingResearch: ResearchData | null = null;
+      const researchPath =
+        options.researchPath ?? path.resolve(process.cwd(), 'data', 'research_data.json');
       if (await fs.pathExists(researchPath)) {
         try {
-          const existingResearch = (await fs.readJson(researchPath)) as ResearchData;
-          retentionBrief = existingResearch.retentionBrief ?? null;
+          existingResearch = (await fs.readJson(researchPath)) as ResearchData;
         } catch {
           // Optional enrichment
         }
@@ -133,13 +138,23 @@ export function createScriptTask(
           throw new Error(`Script file not found at ${resolvedScript}.`);
         }
         rawCandidate = await fs.readJson(resolvedScript);
-        if (
-          videoId &&
-          rawCandidate &&
-          typeof rawCandidate === 'object' &&
-          !Array.isArray(rawCandidate)
-        ) {
-          (rawCandidate as Record<string, unknown>).video_id = videoId;
+        if (rawCandidate && typeof rawCandidate === 'object' && !Array.isArray(rawCandidate)) {
+          const candidate = rawCandidate as Record<string, unknown>;
+          if (videoId) candidate.video_id = videoId;
+          // Only use saved research when it is about this script's topic.
+          if (existingResearch && typeof candidate.topic === 'string') {
+            if (researchMatchesTopic(existingResearch.query, candidate.topic)) {
+              retentionBrief = existingResearch.retentionBrief ?? null;
+              candidate.research_summary = buildResearchSummary(existingResearch, {
+                briefPath: await matchingBriefPath(existingResearch, researchPath),
+              });
+            } else {
+              logger.warn(
+                { researchQuery: existingResearch.query, scriptTopic: candidate.topic },
+                'Saved research is about a different topic; not attaching it to this script.',
+              );
+            }
+          }
         }
       } else {
         if (!allowDemoFallback) {
@@ -156,7 +171,22 @@ export function createScriptTask(
         const researchData = (await fs.readJson(researchPath)) as ResearchData;
         retentionBrief =
           researchData.retentionBrief ?? (await buildRetentionBrief(researchData.query, researchData.topVideos));
-        rawCandidate = buildDemoScenePlan(researchData, videoId);
+        rawCandidate = {
+          ...buildDemoScenePlan(researchData, videoId),
+          research_summary: buildResearchSummary(researchData, {
+            briefPath: await matchingBriefPath(researchData, researchPath),
+          }),
+        };
+      }
+
+      const summary = (rawCandidate as { research_summary?: { brief_path?: string } } | null)?.research_summary;
+      if (summary?.brief_path) {
+        logger.info(
+          { briefPath: summary.brief_path },
+          'Research brief for this topic: the script agent must read it in full before writing (see skills/scriptwriter.md).',
+        );
+      } else if (summary) {
+        logger.warn('No research brief matches this research. Run research again so the script agent gets data/research_brief.md.');
       }
 
       const initialValidation = validateScenePlan(rawCandidate);

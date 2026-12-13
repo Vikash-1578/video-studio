@@ -105,11 +105,45 @@ export const VideoMetadataSchema = z.object({
   thumbnail_prompt: z.string(),
 });
 
+/**
+ * Short form of the topic research, attached to a scene plan so the script
+ * writer and later phases can see why the topic was picked. Optional: plans
+ * written by hand or before this field existed stay valid.
+ */
+export const ResearchSummarySchema = z.object({
+  query: z.string(),
+  generated_at: z.string(),
+  gap_score: z.number(),
+  scores: z.record(z.string(), z.number()),
+  regions: z.array(z.string()),
+  recent_window_days: z.number().int().positive().optional(),
+  is_repeat: z.boolean(),
+  repeat_matches: z.array(z.string()),
+  rising_queries: z.array(z.string()),
+  outliers: z.array(
+    z.object({
+      title: z.string(),
+      views: z.number().nonnegative(),
+      views_to_subscribers: z.number().nonnegative(),
+    }),
+  ),
+  data_gaps: z.array(z.string()),
+  /** The full research brief the script agent must read (data/research_brief.md). */
+  brief_path: z.string().optional(),
+  /** Top things the leading videos leave out (from gap analysis). */
+  top_gaps: z.array(z.string()).optional(),
+  audience_questions: z.array(z.string()).optional(),
+  /** youtube-api or browser, and how complete the browser data was. */
+  data_mode: z.string().optional(),
+  completeness_percent: z.number().min(0).max(100).optional(),
+});
+
 export const ScenePlanSchema = z.object({
   video_id: z.string(),
   topic: z.string(),
   metadata: VideoMetadataSchema,
   retention_blueprint: RetentionBlueprintSchema.optional(),
+  research_summary: ResearchSummarySchema.optional(),
   scenes: z.array(SceneSchema),
 });
 
@@ -124,6 +158,7 @@ export type DirectorNotes = z.infer<typeof DirectorNotesSchema>;
 export type WordTiming = z.infer<typeof WordTimingSchema>;
 export type Scene = z.infer<typeof SceneSchema>;
 export type VideoMetadata = z.infer<typeof VideoMetadataSchema>;
+export type ResearchSummary = z.infer<typeof ResearchSummarySchema>;
 export type ScenePlan = z.infer<typeof ScenePlanSchema>;
 
 /**
