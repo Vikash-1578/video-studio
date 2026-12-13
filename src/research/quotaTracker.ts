@@ -1,6 +1,7 @@
 import path from 'node:path';
 import fs from 'fs-extra';
 import { logger } from '../utils/logger.js';
+import { loadResearchConfig } from './researchConfig.js';
 
 /**
  * YouTube Data API quota control. Every API key gets 10,000 units a day, reset
@@ -206,4 +207,17 @@ export function trackClient<T extends object>(client: T, tracker: QuotaTracker):
     };
   }
   return { ...(client as object), ...wrapped } as T;
+}
+
+/** A tracker using the limits in config/research.json (quota.daily_limit, max_units_per_run, warn_ratio). */
+export function quotaTrackerFromConfig(options: Omit<QuotaTrackerOptions, 'settings'> = {}): QuotaTracker {
+  const cfg = loadResearchConfig();
+  return new QuotaTracker({
+    ...options,
+    settings: {
+      dailyLimit: cfg.quota.daily_limit,
+      maxUnitsPerRun: cfg.quota.max_units_per_run,
+      warnRatio: cfg.quota.warn_ratio,
+    },
+  });
 }

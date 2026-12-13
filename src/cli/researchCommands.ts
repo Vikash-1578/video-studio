@@ -1,8 +1,18 @@
 import path from 'node:path';
 import type { Command } from 'commander';
 import fs from 'fs-extra';
-import { loadResearchConfig } from '../research/researchConfig.js';
-import { createResearchTask, type ResearchData } from '../research/researchTask.js';
+import {
+  BrowserResultsError,
+  createBrowserResearchBrief,
+  ingestBrowserResearch,
+  type BrowserBriefOutput,
+  type IngestResult,
+} from '../research/browserResearch.js';
+import { quotaTrackerFromConfig } from '../research/quotaTracker.js';
+import { loadResearchConfig, type ResearchDepth } from '../research/researchConfig.js';
+import { RESEARCH_BRIEF_MD_PATH } from '../research/researchBrief.js';
+import { createResearchTask, estimateRunUnits, type ResearchData } from '../research/researchTask.js';
+import { hasYouTubeApiKey } from '../research/youtubeKey.js';
 import { addCoveredTopic, loadTopicHistory } from '../research/topicHistory.js';
 import { suggestTopics, writeTopicSuggestions, type TopicSuggestionReport } from '../research/topicSuggest.js';
 import type { RegionSetting } from '../research/youtubeService.js';
@@ -22,6 +32,18 @@ export function parseRegions(value: string): RegionSetting[] {
     }
     return { code, language: configured.get(code) ?? 'en' };
   });
+}
+
+/** Browser research when asked for, or when no YouTube key is set; otherwise the API. */
+export function chooseResearchMode(input: { browser?: boolean; hasKey: boolean }): 'api' | 'browser' {
+  return input.browser || !input.hasKey ? 'browser' : 'api';
+}
+
+export function parseDepth(value: string | undefined): ResearchDepth | undefined {
+  if (value === undefined) return undefined;
+  const depth = value.trim().toLowerCase();
+  if (depth === 'quick' || depth === 'standard' || depth === 'deep') return depth;
+  throw new Error(`--depth must be quick, standard or deep (got "${value}").`);
 }
 
 export interface RunResearchInput {
@@ -75,7 +97,32 @@ function printResearch(data: ResearchData): void {
     lines.push(`  Rising searches: ${data.trends.topRisingQueries.map((q) => q.query).join(', ')}`);
   }
   for (const gap of data.dataGaps) lines.push(`  Note: ${gap}`);
+  if (data.source) {
+    const c = data.source.completeness;
+    lines.push(`  Data: ${data.source.mode}${c ? `, ${c.percent}% complete (${c.level})` : ''}${data.source.quotaUnitsUsed ? `, ${data.source.quotaUnitsUsed} quota units used` : ''}`);
+  }
+  lines.push(`  Brief for the script agent: ${path.relative(process.cwd(), RESEARCH_BRIEF_MD_PATH)}`);
   process.stdout.write(`${lines.join('\n')}\n`);
+}
+
+function printBrowserBrief(out: BrowserBriefOutput, reason: string): void {
+  const rel = (p: string) => path.relative(process.cwd(), p);
+  const lines = [
+    `Browser research for "${out.plan.query}" (${reason}).`,
+    `  1. Open ${rel(out.checklistPath)} and follow it: ${out.plan.searches.length} searches, ${out.plan.trends.length} Trends pages.`,
+    `  2. Fill ${rel(out.templatePath)} (shape: ${rel(out.schemaPath)}).`,
+    `  3. Run: npm run cli -- research ingest "${rel(out.templatePath)}"`,
+  ];
+  process.stdout.write(`${lines.join('\n')}\n`);
+}
+
+function printIngest(result: IngestResult): void {
+  printResearch(result.data);
+  if (result.followupPath) {
+    process.stdout.write(
+      `  ${result.completeness.missing.length} thing(s) still missing. Fill ${path.relative(process.cwd(), result.followupPath)} and ingest again.\n`,
+    );
+  }
 }
 
 function printSuggestions(report: TopicSuggestionReport, outputPath: string): void {
@@ -109,11 +156,14 @@ interface ResearchCommandOptions {
   regions?: string;
   recentDays?: string;
   cache?: boolean;
+  browser?: boolean;
+  depth?: string;
+  refresh?: boolean;
 }
 
 /** Adds `research` and `topics` commands to the CLI. */
 export function registerResearchCommands(program: Command): void {
-  program
+  const research = program
     .command('research')
     .description('Research one topic (--topic) or suggest new topics for the channel (--suggest)')
     .option('-t, --topic <query>', 'Topic to research')
@@ -123,11 +173,16 @@ export function registerResearchCommands(program: Command): void {
     .option('--seed <phrase...>', 'Seed phrases for --suggest (default from config/research.json)')
     .option('--regions <codes>', 'Comma-separated country codes, e.g. IN,US (default from config)')
     .option('--recent-days <n>', 'Size of the "recent" window in days (default from config)')
-    .option('--no-cache', 'Ignore cached research from the last hour')
+    .option('--no-cache', 'Ignore cached research and cached searches')
+    .option('--browser', 'Research in the browser without the YouTube API (writes a brief for the coding agent)', false)
+    .option('--depth <level>', 'quick, standard or deep (default from config/research.json)')
+    .option('--refresh', 'With --browser: browse again even if fresh browser results are cached', false)
     .action(async (opts: ResearchCommandOptions) => {
       try {
         const regions = opts.regions ? parseRegions(opts.regions) : undefined;
         const recentWindowDays = toPositiveInt(opts.recentDays, '--recent-days') || undefined;
+        const depth = parseDepth(opts.depth);
+        const hasKey = hasYouTubeApiKey();
 
         if (opts.suggest) {
           const report = await suggestTopics({
@@ -139,6 +194,11 @@ export function registerResearchCommands(program: Command): void {
           });
           const outputPath = await writeTopicSuggestions(report);
           printSuggestions(report, outputPath);
+          if (!hasKey) {
+            process.stdout.write(
+              '  No YouTube key, so these come from autocomplete and Trends. For small-channel evidence on one idea, run: research --topic "<idea>" --browser\n',
+            );
+          }
           return;
         }
 
@@ -147,9 +207,27 @@ export function registerResearchCommands(program: Command): void {
           process.exitCode = 1;
           return;
         }
+        const mode = chooseResearchMode({ browser: opts.browser, hasKey });
+        if (mode === 'browser') {
+          const out = await createBrowserResearchBrief(opts.topic, { regions, recentWindowDays, depth });
+          if (out.cachedResults && !opts.refresh && opts.cache !== false) {
+            process.stdout.write('Fresh browser results for this topic are cached; scoring them again (pass --refresh to browse again).\n');
+            printIngest(await ingestBrowserResearch(out.cachedResults, { regions, recentWindowDays, depth, followupDir: out.dir }));
+            return;
+          }
+          printBrowserBrief(out, opts.browser ? 'asked for' : 'no YouTube API key is set; run npm run setup to add one');
+          return;
+        }
+
+        const tracker = quotaTrackerFromConfig();
+        const check = tracker.check(estimateRunUnits(opts.topic, { regions, recentWindowDays, depth, noCache: opts.cache === false }));
+        process.stdout.write(`${check.message}\n`);
         const data = (await createResearchTask(opts.topic, {
           regions,
           recentWindowDays,
+          depth,
+          tracker,
+          noCache: opts.cache === false,
           cacheTtlMs: opts.cache === false ? 0 : undefined,
         }).execute()) as ResearchData;
         printResearch(data);
@@ -157,6 +235,46 @@ export function registerResearchCommands(program: Command): void {
         logger.error({ err: error instanceof Error ? error.message : String(error) }, 'Research failed.');
         process.exitCode = 1;
       }
+    });
+
+  research
+    .command('ingest <results>')
+    .description('Score browser research from a filled results.json (see research --browser)')
+    .option('--regions <codes>', 'Comma-separated country codes, e.g. IN,US (default from config)')
+    .option('--recent-days <n>', 'Size of the "recent" window in days (default from config)')
+    .option('--depth <level>', 'quick, standard or deep (default from config/research.json)')
+    .option('--no-enrich', 'Skip the RSS and caption checks')
+    .action(async (results: string, opts: { regions?: string; recentDays?: string; depth?: string; enrich?: boolean }) => {
+      try {
+        printIngest(
+          await ingestBrowserResearch(results, {
+            regions: opts.regions ? parseRegions(opts.regions) : undefined,
+            recentWindowDays: toPositiveInt(opts.recentDays, '--recent-days') || undefined,
+            depth: parseDepth(opts.depth),
+            enrich: opts.enrich !== false,
+          }),
+        );
+      } catch (error) {
+        if (error instanceof BrowserResultsError) {
+          process.stderr.write(`${error.message}\nFix these fields in the results file and run the same command again.\n`);
+        } else {
+          logger.error({ err: error instanceof Error ? error.message : String(error) }, 'Ingest failed.');
+        }
+        process.exitCode = 1;
+      }
+    });
+
+  research
+    .command('quota')
+    .description("Show today's YouTube API quota use (resets at midnight Pacific time)")
+    .action(() => {
+      const tracker = quotaTrackerFromConfig();
+      const byOp = Object.entries(tracker.todayByOp())
+        .map(([op, units]) => `${op} ${units}`)
+        .join(', ');
+      process.stdout.write(
+        `YouTube quota today: ${tracker.usedToday()} of ${tracker.settings.dailyLimit} used, ${tracker.remainingToday()} left. Max per run: ${tracker.settings.maxUnitsPerRun}.${byOp ? `\n  By call: ${byOp}` : ''}\n`,
+      );
     });
 
   const topics = program.command('topics').description("Manage the channel's list of covered topics (config/topic_history.json)");

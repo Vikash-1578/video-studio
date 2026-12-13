@@ -50,3 +50,26 @@ describe('planRunResearch', () => {
     expect(await planRunResearch({ script: 'missing.json' })).toEqual({ query: null, optional: true });
   });
 });
+
+describe('research mode and depth flags', () => {
+  it('uses the browser when asked or when no key is set', async () => {
+    const { chooseResearchMode } = await import('../src/cli/researchCommands.js');
+    expect(chooseResearchMode({ browser: true, hasKey: true })).toBe('browser');
+    expect(chooseResearchMode({ browser: false, hasKey: false })).toBe('browser');
+    expect(chooseResearchMode({ browser: false, hasKey: true })).toBe('api');
+  });
+
+  it('accepts quick, standard and deep only', async () => {
+    const { parseDepth } = await import('../src/cli/researchCommands.js');
+    expect(parseDepth(undefined)).toBeUndefined();
+    expect(parseDepth('Deep')).toBe('deep');
+    expect(() => parseDepth('max')).toThrow(/quick, standard or deep/);
+  });
+
+  it('builds the quota tracker from config/research.json', async () => {
+    const { quotaTrackerFromConfig } = await import('../src/research/quotaTracker.js');
+    const tracker = quotaTrackerFromConfig({ persist: false });
+    expect(tracker.settings.dailyLimit).toBe(10_000);
+    expect(tracker.settings.maxUnitsPerRun).toBeGreaterThan(0);
+  });
+});

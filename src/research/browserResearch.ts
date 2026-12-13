@@ -317,7 +317,7 @@ function renderChecklist(plan: BrowserResearchPlan, templatePath: string): strin
   }
   push('## When done');
   push('```');
-  push(`npm run cli -- research ingest "${templatePath}"`);
+  push(`npm run cli -- research ingest "${path.relative(process.cwd(), templatePath)}"`);
   push('```');
   push('If the tool writes followup.md, fill what it lists and run the same command again.');
   push();

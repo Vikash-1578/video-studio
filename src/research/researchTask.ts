@@ -3,7 +3,7 @@ import fs from 'fs-extra';
 import { PipelinePhase, type TaskNode } from '../orchestrator/types.js';
 import { logger } from '../utils/logger.js';
 import { analyzeContentGaps, type GapAnalysis, type VideoEvidence } from './gapAnalysis.js';
-import { QuotaTracker, estimateResearchUnits } from './quotaTracker.js';
+import { QuotaTracker, estimateResearchUnits, quotaTrackerFromConfig } from './quotaTracker.js';
 import { DEPTH_PRESETS, cacheTtlMs, loadResearchConfig, type ResearchDepth } from './researchConfig.js';
 import { writeResearchBrief } from './researchBrief.js';
 import { collectVideoEvidence, type CommentClient, type EvidenceOptions } from './videoEvidence.js';
@@ -520,14 +520,7 @@ export function createResearchTask(query: string, options: ResearchTaskOptions =
       let tracker = options.tracker;
       let preferStale = options.preferStale ?? false;
       if (!injected) {
-        const cfg = loadResearchConfig();
-        tracker ??= new QuotaTracker({
-          settings: {
-            dailyLimit: cfg.quota.daily_limit,
-            maxUnitsPerRun: cfg.quota.max_units_per_run,
-            warnRatio: cfg.quota.warn_ratio,
-          },
-        });
+        tracker ??= quotaTrackerFromConfig();
         const check = tracker.check(estimateRunUnits(query, { ...options, now }));
         if (check.level === 'warn') logger.warn({ query }, check.message);
         if (check.level === 'block') {
