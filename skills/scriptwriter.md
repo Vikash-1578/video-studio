@@ -110,3 +110,34 @@ Every visual change needs sonic punctuation, without cluttering speech:
 
 ## 6. Strict JSON Output (`ScenePlanSchema`)
 Return a single valid JSON object (no markdown fences) matching `schemas/contracts.ts`, with `retention_blueprint`, `scenes[]` (`engine`, `visual_type`, `lemo_style`, `visual_data`, `sfx_cue`, `beats[]`, `voice_direction`, `director_notes`, `word_timings`).
+
+---
+
+## 7. Vox Paper-Collage Preset — Veriova Target Style
+
+Veriova's target look is the **Vox paper-collage documentary** style (studied from Vox and the Rachit Singh / Joe Urbinati breakdowns). Treat this as the default visual identity for `html` scenes; use `manim`/`blender`/`lemo` only as pattern-interrupts. When a scene is this style, set `director_notes.visual_style` to `vox_paper_collage`.
+
+### The 4 hard rules (what separates "Vox" from "AI slop")
+1. **One hero per frame.** A single subject — one character, one map, one object — fills ~**70%** of the frame. Everything else only supports it. Never two competing subjects.
+2. **Heavy negative space.** Lots of empty aged-paper. AI clutters by default; do the opposite. Paper + space is what reads as premium.
+3. **Monochrome + ONE accent.** Base is tan / grey / aged-paper, everything desaturated. Exactly **one** accent colour — Veriova accent = the logo **gold/amber** (fallback: a single deep red). Never a second accent.
+4. **Locked camera.** The camera never zooms or pans. Only the paper and elements move (cutouts slide in, maps draw on, photos drop, a loupe glides). Motion lives in the elements, not the lens. For `vox_paper_collage` scenes this **overrides** any `camera_move` / `camera_shift` beat.
+
+### Beat cadence for vox scenes (overrides §2 for this style only)
+- One beat = **~4 seconds**: the element animates for ~**2.5s**, then **holds still ~1.5s** before the next beat. This stop-motion rhythm IS the Vox feel. Faster 2–2.5s cuts look rushed and "end suddenly" (tested and rejected by the reference creators).
+- Budget ~**15 beats per minute** of long-form. For a Short, 1 strong hero image per spoken line, same 4s feel.
+- Keep the §2 fast cadence (1.8–3.5s) ONLY for non-vox pattern-interrupt engines (manim data reveals, blender hero shots).
+
+### Hook = claim-first (reinforces §2)
+- The first spoken line is the single **surprising, provable claim** — never a date, never "In 1962…", never a slow scene-set. Put the strange image on screen at the same instant.
+- Veriova's own data: claim-first Shorts held **40–63%** "stayed to watch" vs **8.9%** for a date/scene opener. This is not optional.
+
+### Script hygiene for clean TTS (VoxCPM2 and any TTS)
+- Write narration **one sentence per line**.
+- Avoid **em-dashes** and long comma strings inside a line — TTS inserts unnatural gaps on them. Break into separate short lines instead.
+
+### Audio under vox clips
+- **Sound-effects only** beneath each beat; NO music baked into individual clips. Background music is added once, globally, by the muxer (already sidechain-ducked). This keeps levels consistent across beats.
+
+### Rendering reality — Blender, NO paid AI
+The authentic paper-collage texture (aged paper, hand-cut edges, monochrome + one gold accent) is built in **Blender EEVEE** — never with a paid AI generator (no Seedance / Lovart / ElevenLabs / ChatGPT-Image). Hero images come only from **free public-domain sources** (Wikimedia Commons, Archive.org, plus the channel's existing Pexels / Pixabay rule), each logged in a per-clip license file. In Blender: an orthographic **locked camera**, an aged-paper background plane, ONE hero image plane filling ~70% of the frame, a single gold accent, and **element-only** keyframes (animate ~2.5s, then hold ~1.5s). The `html` compositor stays only as a lightweight fallback. Full build steps: `docs/2026-12-13-build-spec-vertical-blender-meta-agent.md`.
