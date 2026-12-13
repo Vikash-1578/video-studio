@@ -464,10 +464,13 @@ def _torn_plane(name, w, h, jitter=0.0, segments=2, rng=None):
         for v in bm.verts:
             if not v.is_boundary:
                 continue
+            # Vary the bite per vertex so the edge is not a uniform sawtooth,
+            # and bias it inward: paper tears away, it does not grow.
+            bite = amp * rng.choice((0.15, 0.35, 0.6, 1.0))
             if abs(abs(v.co.x) - half_w) < eps:
-                v.co.x += rng.uniform(-amp, amp)
+                v.co.x -= bite * (1 if v.co.x > 0 else -1)
             if abs(abs(v.co.y) - half_h) < eps:
-                v.co.y += rng.uniform(-amp, amp)
+                v.co.y -= bite * (1 if v.co.y > 0 else -1)
     bm.to_mesh(mesh)
     bm.free()
     return obj
@@ -486,14 +489,62 @@ def _vox_text(name, body, size, rgb, loc, align="CENTER"):
     return ob
 
 
+def _action_fcurves(action):
+    """
+    Blender 4.4+ moved f-curves out of `action.fcurves` and into
+    layers -> strips -> channelbags. Older builds still expose the flat list,
+    so try that first and fall back to walking the layered structure.
+    """
+    flat = getattr(action, "fcurves", None)
+    if flat is not None:
+        for fc in flat:
+            yield fc
+        return
+    for layer in getattr(action, "layers", []) or []:
+        for strip in getattr(layer, "strips", []) or []:
+            for bag in getattr(strip, "channelbags", []) or []:
+                for fc in getattr(bag, "fcurves", []) or []:
+                    yield fc
+
+
 def _ease_out_all(obj):
     ad = obj.animation_data
     if not ad or not ad.action:
         return
-    for fc in ad.action.fcurves:
+    for fc in _action_fcurves(ad.action):
         for kp in fc.keyframe_points:
             kp.interpolation = "BEZIER"
             kp.easing = "EASE_OUT"
+
+
+def _flatten_colour_pipeline(scene):
+    """
+    AgX is right for the 3D scenes but wrong here: it desaturates flat paper
+    tones into grey. Paper collage wants the colours as authored.
+    """
+    try:
+        scene.view_settings.view_transform = "Standard"
+        scene.view_settings.look = "None"
+        scene.view_settings.exposure = 0.0
+        scene.view_settings.gamma = 1.0
+    except Exception:
+        pass
+
+
+def _strip_studio_rig(scene):
+    """The collage is lit entirely by emission; the studio rig only adds noise."""
+    for name in ("StudioFloor", "KeyLight", "FillLight", "RimLight"):
+        obj = bpy.data.objects.get(name)
+        if obj is not None:
+            bpy.data.objects.remove(obj, do_unlink=True)
+    try:
+        world = scene.world
+        if world and world.use_nodes:
+            for node in world.node_tree.nodes:
+                if node.type == "BACKGROUND":
+                    node.inputs["Strength"].default_value = 0.0
+    except Exception:
+        pass
 
 
 def build_vox_collage(frame_end: int, vd: dict, width: int, height: int):
@@ -508,6 +559,8 @@ def build_vox_collage(frame_end: int, vd: dict, width: int, height: int):
     perfectly still for the rest of the scene.
     """
     rng = random.Random(23)
+    _flatten_colour_pipeline(bpy.context.scene)
+    _strip_studio_rig(bpy.context.scene)
 
     surface = str(vd.get("surface") or "paper_cream")
     base_rgb = _hex_to_rgb(PAPER_SURFACES.get(surface, PAPER_SURFACES["paper_cream"]))
@@ -566,25 +619,37 @@ def build_vox_collage(frame_end: int, vd: dict, width: int, height: int):
         )
 
     # Torn paper card sitting just behind the hero.
-    card = _torn_plane("VoxHeroCard", hero_w * 1.05, hero_h * 1.06, jitter=torn, segments=34, rng=rng)
+    card = _torn_plane("VoxHeroCard", hero_w * 1.05, hero_h * 1.06, jitter=torn, segments=14, rng=rng)
     card.location = (ax, ay, -0.03)
-    card_rgb = tuple(max(0.0, min(1.0, c * 0.86)) for c in base_rgb)
+    # The card has to read as a separate sheet laid on the backdrop. A few
+    # percent of tonal difference disappears entirely once rendered.
+    if surface == "ink":
+        card_rgb = tuple(min(1.0, c + 0.055) for c in base_rgb)
+    else:
+        card_rgb = tuple(max(0.0, c * 0.80) for c in base_rgb)
     card.data.materials.append(_flat_material("VoxHeroCardMat", card_rgb, strength=1.0))
 
     # Caption lives in the negative space, never over the hero.
     cap_obj = None
     if caption:
         cap_size = fh * 0.072
+        # Clear the card, not the hero: the card is larger and its torn edge
+        # pushes further out again.
+        jitter_out = torn * 0.045 * min(hero_w, hero_h)
+        card_half_h = hero_h * 1.06 * 0.5 + jitter_out
+        card_half_w = hero_w * 1.05 * 0.5 + jitter_out
         if anchor in ("left", "lower-left"):
-            cap_loc, cap_align = (ax + hero_w * 0.5 + fw * 0.055, ay, 0.1), "LEFT"
+            cap_loc, cap_align = (ax + card_half_w + fw * 0.045, ay, 0.1), "LEFT"
         elif anchor in ("right", "lower-right"):
-            cap_loc, cap_align = (ax - hero_w * 0.5 - fw * 0.055, ay, 0.1), "RIGHT"
+            cap_loc, cap_align = (ax - card_half_w - fw * 0.045, ay, 0.1), "RIGHT"
         else:
-            cap_loc, cap_align = (0.0, ay - hero_h * 0.5 - fh * 0.10, 0.1), "CENTER"
+            cap_loc, cap_align = (0.0, ay - card_half_h - cap_size * 1.35, 0.1), "CENTER"
+        safe_y = fh * 0.5 - cap_size * 1.6
+        cap_loc = (cap_loc[0], max(-safe_y, min(safe_y, cap_loc[1])), cap_loc[2])
         cap_obj = _vox_text("VoxCaption", caption.upper(), cap_size, accent_rgb, cap_loc, cap_align)
 
     if credit:
-        _vox_text("VoxCredit", credit, fh * 0.022, text_rgb, (-fw * 0.46, -fh * 0.45, 0.1), "LEFT")
+        _vox_text("VoxCredit", credit, fh * 0.022, text_rgb, (-fw * 0.44, -fh * 0.425, 0.1), "LEFT")
 
     # Element-only animation: ease in, then hold dead still.
     anim_frames = max(2, int(round(animate_s * FPS)))
