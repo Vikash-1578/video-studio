@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Pigeon demo - collage table (Lemo film)</title>
+<style>
+  html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#d9caa6}
+  #cam{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:960px 540px}
+  #world{position:absolute;left:0;top:0;width:3840px;height:1080px}
+  .piece{position:absolute;left:0;top:0;transform-origin:50% 50%;will-change:transform}
+  .card{background:#f6eedb;padding:18px;box-shadow:0 0 0 2px #e4d8bb inset}
+  .slip{background:#f4ecd6;color:#221c17;padding:14px 26px;font:700 44px 'Courier New',monospace;white-space:pre;letter-spacing:1px}
+  .hand{font:700 46px 'Segoe Script','Bradley Hand','Comic Sans MS',cursive;color:#221c17;white-space:pre}
+  .tape{position:absolute;width:130px;height:44px;background:rgba(232,205,130,.78);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .rl{display:inline-block;margin:0 5px;padding:6px 16px;box-shadow:0 4px 6px rgba(0,0,0,.35);line-height:1}
+  svg{display:block;overflow:visible}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3" seed="3"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .22  0 0 0 0 .1  0 0 0 .16 0"/></filter>
+    <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="4.5" cy="4.5" r="2.5" fill="#221c17"/></pattern>
+  </defs>
+</svg>
+<div id="cam"><div id="world"></div></div>
+<script>
+window.DUR = 10.333;
+const W = 1920, H = 1080, INK = '#221c17', RED = '#b32a1c', TEAL = '#2F7F7A', OCHRE = '#c65f3a', MUST = '#e1ab3b';
+const world = document.getElementById('world');
+const cam = document.getElementById('cam');
+
+// ---------- deterministic randomness ----------
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const jag = (w, h, step, amp) => {            // torn-edge polygon
+  const pts = [];
+  for (let x = 0; x <= w; x += step) pts.push([x, rnd() * amp]);
+  for (let y = 0; y <= h; y += step) pts.push([w - rnd() * amp, y]);
+  for (let x = w; x >= 0; x -= step) pts.push([x, h - rnd() * amp]);
+  for (let y = h; y >= 0; y -= step) pts.push([rnd() * amp, y]);
+  return 'polygon(' + pts.map(p => p[0].toFixed(1) + 'px ' + p[1].toFixed(1) + 'px').join(',') + ')';
+};
+
+// ---------- table: aged newsprint, two pages wide ----------
+const table = document.createElement('div');
+table.style.cssText = 'position:absolute;left:0;top:0;width:3840px;height:1080px;background:radial-gradient(ellipse at 25% 20%,#f1e7cc,#dccaa2 70%,#c9b484)';
+world.appendChild(table);
+const grain = document.createElement('div');
+grain.style.cssText = 'position:absolute;inset:0;filter:url(#grain)';
+table.appendChild(grain);
+for (let pg = 0; pg < 2; pg++) {                      // ghost newspaper columns
+  for (let c = 0; c < 6; c++) {
+    const col = document.createElement('div');
+    col.style.cssText = `position:absolute;left:${pg * W + 60 + c * 306}px;top:${40 + (c % 2) * 30}px;width:262px;height:${960 - (c % 2) * 30}px;opacity:.16;
+      background:repeating-linear-gradient(to bottom,transparent 0 12px,${INK} 12px 14px)`;
+    table.appendChild(col);
+    const hd = document.createElement('div');
+    hd.style.cssText = `position:absolute;left:${pg * W + 60 + c * 306}px;top:${40 + (c % 2) * 30}px;width:262px;height:${48 + (c % 3) * 14}px;background:${INK};opacity:.15`;
+    table.appendChild(hd);
+  }
+}
+// torn colour sheets
+function torn(x, y, w, h, color, rot, fringe = true) {
+  const wrap = document.createElement('div');
+  wrap.className = 'piece'; wrap.style.width = w + 'px'; wrap.style.height = h + 'px';
+  const poly = jag(w, h, 38, 16);
+  const mk = (bg, grow) => { const d = document.createElement('div');
+    d.style.cssText = `position:absolute;left:${-grow}px;top:${-grow}px;width:${w + grow * 2}px;height:${h + grow * 2}px;background:${bg};clip-path:${poly.replace(/(\d+\.?\d*)px/g, (m, v) => (parseFloat(v) + grow) + 'px')}`; return d; };
+  if (fringe) wrap.appendChild(mk('#fbf6e8', 5));
+  wrap.appendChild(mk(color, 0));
+  wrap.style.filter = 'drop-shadow(5px 7px 6px rgba(40,25,10,.32))';
+  world.appendChild(wrap);
+  return { el: wrap, x, y, rot };
+}
+
+// ---------- motion helpers (paper moves on twos) ----------
+const TW = 12;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const backOut = p => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+const pieces = [];
+function add(piece, t0, from, dur = 0.5, extra = {}) { pieces.push({ ...piece, t0, from, dur, ...extra }); return piece; }
+function mkpiece(html, x, y, rot, w, h) {
+  const el = document.createElement('div'); el.className = 'piece';
+  el.style.width = (w || 'auto') + (w ? 'px' : ''); if (h) el.style.height = h + 'px';
+  el.innerHTML = html; world.appendChild(el);
+  return { el, x, y, rot };
+}
+
+// ---------- art ----------
+const pigeonSVG = `
+<svg width="460" height="400" viewBox="0 0 430 400">
+  <circle cx="215" cy="205" r="190" fill="${MUST}"/>
+  <g transform="translate(10,6)">
+    <polygon points="300,250 398,296 388,332 292,292" fill="#3a352e"/>
+    <path d="M110 215 C120 150 230 130 290 190 C320 220 310 285 240 305 C170 320 100 280 110 215Z" fill="#6a645a"/>
+    <path d="M110 215 C120 150 230 130 290 190 C320 220 310 285 240 305 C170 320 100 280 110 215Z" fill="url(#dots)" opacity=".55"/>
+    <path d="M150 215 C190 188 272 204 312 246 C262 278 190 272 150 215Z" fill="#3a352e"/>
+    <circle cx="128" cy="178" r="44" fill="#6a645a"/>
+    <path d="M96 196 C112 226 150 222 170 200 C160 190 120 188 96 196Z" fill="${TEAL}"/>
+    <polygon points="86,170 44,182 86,194" fill="${OCHRE}"/>
+    <circle cx="112" cy="168" r="9" fill="#f6eedb"/><circle cx="110" cy="168" r="4.5" fill="${INK}"/>
+    <path d="M178 306 L170 356 M214 308 L212 356" stroke="${OCHRE}" stroke-width="7" stroke-linecap="round"/>
+    <path d="M150 358 L170 356 L190 360 M196 360 L212 356 L232 360" stroke="${OCHRE}" stroke-width="6" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>`;
+const bustSVG = `
+<svg width="330" height="380" viewBox="0 0 330 380">
+  <rect width="330" height="380" fill="#c9bfa8"/><rect width="330" height="380" fill="url(#dots)" opacity=".18"/>
+  <path d="M30 380 C30 300 90 270 165 266 C240 270 300 300 300 380Z" fill="#3a352e"/>
+  <rect x="140" y="226" width="50" height="50" fill="#6a645a"/>
+  <ellipse cx="165" cy="170" rx="62" ry="76" fill="#6a645a"/><ellipse cx="165" cy="170" rx="62" ry="76" fill="url(#dots)" opacity=".6"/>
+  <path d="M96 150 C100 80 230 80 234 150 C210 118 120 118 96 150Z" fill="${INK}"/>
+  <path d="M96 168 C86 168 84 214 106 218 M234 168 C244 168 246 214 224 218" stroke="${INK}" stroke-width="12" fill="none" stroke-linecap="round"/>
+  <path d="M100 150 C90 70 240 70 230 150" stroke="${INK}" stroke-width="10" fill="none"/>
+</svg>`;
+const radarHTML = `<div id="radar" style="width:420px;height:420px;border-radius:50%;position:relative;
+  background:repeating-radial-gradient(circle,#13201a 0 2px,#1d3a2c 2px 52px);border:14px solid #f6eedb;box-shadow:0 0 0 2px #cdbf9d inset">
+  <div id="sweep" style="position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(120,255,170,0) 0deg,rgba(120,255,170,.65) 55deg,rgba(120,255,170,0) 56deg)"></div>
+  <div style="position:absolute;left:50%;top:0;width:2px;height:100%;background:#2f5a43"></div>
+  <div style="position:absolute;top:50%;left:0;height:2px;width:100%;background:#2f5a43"></div>
+  <div id="blip" style="position:absolute;left:290px;top:110px;width:16px;height:16px;border-radius:50%;background:#9dffc0;box-shadow:0 0 14px #9dffc0"></div>
+</div>`;
+
+// ---------- PAGE A (0 - 6 s) ----------
+const sheetTeal = add(torn(70, 90, 760, 560, TEAL, -3), 0.0, { x: -900, y: 0 }, 0.5);
+const pigeonCard = add(mkpiece(`<div class="card">${pigeonSVG}</div><div class="tape" style="left:-34px;top:-12px;transform:rotate(-38deg)"></div><div class="tape" style="right:-34px;top:-12px;transform:rotate(38deg)"></div>`, 150, 150, -4), 0.15, { x: -900, y: 80 }, 0.55);
+const slipTrained = add(mkpiece(`<div class="slip" id="trainedText"></div>`, 880, 150, 1.5), 0.3, { x: 900, y: -40 }, 0.45);
+pieces[pieces.length-1].type = { sel: '#trainedText', text: 'TRAINED FOR\nMONTHS', start: 0.7, cps: 15 };
+const bang = add(mkpiece(`<svg width="420" height="330" viewBox="0 0 420 330"><polygon points="210,6 252,86 338,40 312,130 410,150 322,196 372,290 270,252 232,324 188,250 96,306 120,208 12,184 112,142 60,52 156,96" fill="${MUST}" stroke="${INK}" stroke-width="6"/><text x="210" y="196" text-anchor="middle" font-family="Impact,'Arial Black'" font-size="84" fill="${RED}" stroke="${INK}" stroke-width="3">BANG</text></svg>`, 930, 420, 6), 2.8, { x: 0, y: -700 }, 0.34);
+const slipPistol = add(mkpiece(`<div class="slip" style="font-size:36px">PISTOL SHOTS</div>`, 880, 740, -2), 2.85, { x: 900, y: 0 }, 0.4);
+const centrifuge = add(mkpiece(`<div style="width:330px;height:330px;position:relative;background:#f6eedb;border-radius:50%;box-shadow:0 0 0 6px #fbf6e8">
+  <div id="cfArm" style="position:absolute;left:50%;top:50%;width:0;height:0"><div style="position:absolute;left:-140px;top:-6px;width:280px;height:12px;background:${INK}"></div><div style="position:absolute;left:-190px;top:-34px;width:68px;height:68px;border-radius:12px;background:${TEAL};border:5px solid ${INK}"></div><div style="position:absolute;left:122px;top:-34px;width:68px;height:68px;border-radius:12px;background:${OCHRE};border:5px solid ${INK}"></div></div>
+  <div style="position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;background:${RED}"></div></div>`, 1380, 310, 0, 330, 330), 4.1, { x: 0, y: 800 }, 0.5);
+const slipCentri = add(mkpiece(`<div class="slip" style="font-size:36px">CENTRIFUGE</div>`, 1370, 690, 2), 4.2, { x: 900, y: 0 }, 0.4);
+const stampWorking = add(mkpiece(`<div style="border:14px solid ${RED};color:${RED};padding:6px 28px;font:900 96px Impact,'Arial Black',sans-serif;letter-spacing:6px;line-height:1.02;text-align:center;background:rgba(246,238,219,.55)">STILL<br>WORKING</div>`, 360, 640, -9), 5.3, { x: 0, y: -620 }, 0.3);
+
+// ---------- PAGE B (6 s +) : whip pan, then engineer + radar + ransom quote ----------
+const OFF = W;
+torn(OFF + 90, 70, 620, 780, '#b8cfc9', 2);   // static sheet (appears with page)
+pieces.push({ el: world.lastChild, x: OFF + 90, y: 70, rot: 2, t0: 5.9, from: { x: 0, y: 0 }, dur: 0.01 });
+const sheetOchre = add(torn(OFF + 1060, 60, 780, 520, OCHRE, 3), 6.1, { x: 0, y: -900 }, 0.5);
+const engCard = add(mkpiece(`<div class="card">${bustSVG}</div><div class="tape" style="left:-30px;top:-14px;transform:rotate(-40deg)"></div>`, OFF + 150, 120, -3), 6.5, { x: -700, y: 0 }, 0.5);
+const slipEng = add(mkpiece(`<div class="slip" id="engText" style="font-size:34px;background:#fbf6e8"></div>`, OFF + 120, 640, 1.2), 6.9, { x: -900, y: 0 }, 0.4);
+pieces[pieces.length-1].type = { sel: '#engText', text: 'A LEADING SERVO ENGINEER\nWATCHED THE DATA', start: 7.2, cps: 22 };
+const radar = add(mkpiece(radarHTML, OFF + 1230, 110, 4, 450, 450), 8.2, { x: 900, y: 0 }, 0.5);
+const slipRadar = add(mkpiece(`<div class="slip" style="font-size:34px">RADAR ?</div>`, OFF + 1300, 600, -3), 8.5, { x: 0, y: 700 }, 0.4);
+
+// ransom-letter quote
+const ransomStyles = [
+  ['Georgia,serif', '#f4ecd6', INK], ['Impact,sans-serif', INK, '#f4ecd6'], ["'Courier New',monospace", '#e9d9a8', INK],
+  ['Georgia,serif', RED, '#f6eedb'], ["'Arial Black',sans-serif", '#f6eedb', INK], ['Impact,sans-serif', TEAL, '#f6eedb'], ['Georgia,serif', MUST, INK]];
+const lines = [['BETTER', 8.8], ['THAN', 9.1], ['RADAR', 9.4]];
+let k = 0;
+const ransomEls = [];
+const quoteWrap = mkpiece('', OFF + 330, 730, -1.2, 1300, 300);
+pieces.push({ ...quoteWrap, t0: 8.75, from: { x: 0, y: 0 }, dur: 0.01 });
+lines.forEach(([word, t0], li) => {
+  const row = document.createElement('div');
+  row.style.cssText = `position:absolute;left:${li === 0 ? 0 : li === 1 ? 810 : 330}px;top:${li === 2 ? 128 : 0}px;white-space:nowrap`;
+  quoteWrap.el.appendChild(row);
+  [...word].forEach((ch, i) => {
+    const st = ransomStyles[k++ % ransomStyles.length];
+    const s = document.createElement('span'); s.className = 'rl'; s.textContent = ch;
+    s.style.cssText = `font-family:${st[0]};background:${st[1]};color:${st[2]};font-size:${96 + (k % 3) * 10}px;font-weight:900;transform:rotate(${((k * 37) % 9) - 4}deg);opacity:0`;
+    row.appendChild(s);
+    ransomEls.push({ s, t: t0 + i * 0.075, rot: ((k * 37) % 9) - 4 });
+  });
+});
+const underline = document.createElement('div');
+underline.style.cssText = `position:absolute;left:330px;top:262px;height:14px;width:0;background:${RED};border-radius:6px;box-shadow:0 3px 4px rgba(0,0,0,.3)`;
+quoteWrap.el.appendChild(underline);
+
+// strike over radar + dashed hand arrows
+const arrowsSVG = document.createElement('div');
+arrowsSVG.className = 'piece';
+arrowsSVG.innerHTML = `<svg width="${W * 2}" height="${H}" style="position:absolute;left:0;top:0">
+  <path id="aTrained" d="M740 250 C700 240 660 250 640 280" stroke="${INK}" stroke-width="5" fill="none" stroke-dasharray="0.05 0.035" pathLength="1"/>
+  <path id="aCentri" d="M1530 680 C1540 650 1545 640 1540 620" stroke="${INK}" stroke-width="5" fill="none" stroke-dasharray="0.05 0.035" pathLength="1"/>
+  <path id="aEng" d="M${OFF + 340} 650 C${OFF + 330} 610 ${OFF + 330} 580 ${OFF + 320} 560" stroke="${INK}" stroke-width="5" fill="none" stroke-dasharray="0.05 0.035" pathLength="1"/>
+  <path id="xRadar" d="M${OFF + 1260} 160 L${OFF + 1660} 540 M${OFF + 1660} 150 L${OFF + 1270} 550" stroke="${RED}" stroke-width="22" stroke-linecap="round" fill="none" pathLength="1"/>
+</svg>`;
+arrowsSVG.style.cssText += ';left:0;top:0;pointer-events:none';
+world.appendChild(arrowsSVG);
+const draw = (id, t0, dur) => ({ el: arrowsSVG.querySelector(id), t0, dur });
+const draws = [draw('#aTrained', 1.7, .5), draw('#aCentri', 4.6, .5), draw('#aEng', 7.9, .4), draw('#xRadar', 9.65, .28)];
+draws.forEach(d => {  });
+
+// ---------- render ----------
+const fract = x => x - Math.floor(x);
+window.render = function (t) {
+  const tq = Math.floor(t * TW + 1e-6) / TW;                 // paper on twos
+  const fi = Math.floor(t * TW + 1e-6);
+  // camera: slow push + a whip pan along the table at 5.95-6.55 s
+  const whip = clamp((t - 5.95) / 0.6); const ew = whip < .5 ? 2 * whip * whip : 1 - Math.pow(-2 * whip + 2, 2) / 2;
+  const pushA = 1.0 + 0.045 * clamp(t / 6), pushB = 1.0 + 0.06 * clamp((t - 6.5) / 3.8);
+  const sc = t < 6.5 ? pushA : pushB;
+  cam.style.transform = `translateX(${-ew * W}px) scale(${sc}) rotate(${Math.sin(t * 0.7) * 0.12}deg)`;
+  cam.style.transformOrigin = `${960 + ew * W}px 540px`;
+  const motionBlur = whip > 0 && whip < 1 ? Math.min(7, Math.sin(whip * Math.PI) * 9) : 0;
+  world.style.filter = motionBlur ? `blur(${motionBlur}px)` : 'none';
+
+  for (const p of pieces) {
+    const raw = (tq - p.t0) / p.dur;
+    if (raw <= 0) { p.el.style.display = 'none'; continue; }
+    p.el.style.display = 'block';
+    const pr = clamp(raw), e = pr >= 1 ? 1 : backOut(pr);
+    const jit = pr < 1 ? 1 : 0;
+    const jx = jit * Math.sin(fi * 12.9898) * 1.4, jy = jit * Math.cos(fi * 78.233) * 1.4, jr = jit * Math.sin(fi * 3.7) * 0.5;
+    const lift = pr < 1 ? 1 - pr : 0;
+    p.el.style.transform = `translate(${p.x + p.from.x * (1 - e) + jx}px,${p.y + p.from.y * (1 - e) + jy}px) rotate(${p.rot + jr}deg)`;
+    if (!p.noshadow) p.el.style.filter = `drop-shadow(${5 + lift * 14}px ${7 + lift * 18}px ${6 + lift * 12}px rgba(40,25,10,${0.3 - lift * 0.1}))`;
+    if (p.type) {
+      const n = Math.max(0, Math.floor((tq - p.type.start) * p.type.cps));
+      p.el.querySelector(p.type.sel).textContent = p.type.text.slice(0, n) + (n < p.type.text.length && n > 0 ? '▌' : '');
+    }
+  }
+  // arrows + strike (drawn like pen strokes)
+  for (const d of draws) { const pr = clamp((t - d.t0) / d.dur); d.el.style.strokeDasharray = d.el.id === 'xRadar' ? `${pr} 2` : d.el.getAttribute('stroke-dasharray'); d.el.style.opacity = pr > 0 ? 1 : 0; if (d.el.id !== 'xRadar') d.el.style.strokeDashoffset = (1 - pr) * 0; if (d.el.id !== 'xRadar') d.el.style.opacity = pr > 0 ? clamp(pr * 4) : 0; }
+  // centrifuge arm + radar sweep
+  const arm = document.getElementById('cfArm'); if (arm) arm.style.transform = `rotate(${(tq - 4.1) * 520}deg)`;
+  const sw = document.getElementById('sweep'); if (sw) sw.style.transform = `rotate(${t * 200}deg)`;
+  const bl = document.getElementById('blip'); if (bl) bl.style.opacity = String(0.35 + 0.65 * fract(t * 200 / 360 + 0.2));
+  // ransom letters slap in on twos
+  for (const r of ransomEls) {
+    const p = (tq - r.t) / 0.12;
+    if (p <= 0) { r.s.style.opacity = 0; continue; }
+    r.s.style.opacity = 1;
+    const sc2 = p < 1 ? 1.7 - 0.7 * clamp(p * 2) : 1;
+    r.s.style.transform = `rotate(${r.rot}deg) scale(${sc2})`;
+  }
+  underline.style.width = Math.round(clamp((t - 9.85) / 0.3) * 480 * 6) / 6 + 'px';
+};
+window.READY = true; window.render(0);
+</script></body></html>

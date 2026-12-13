@@ -16,6 +16,7 @@ export const VisualTypeSchema = z.enum([
   'bar_chart',
   'line_graph',
   'equation_reveal',
+  'timeline_reveal',
   // Blender 3D & claude-blender-skills types
   'core_orbit',
   'data_pillars',
@@ -24,6 +25,7 @@ export const VisualTypeSchema = z.enum([
   'film_city',
   'clay_reveal',
   'particle_field',
+  'paper_document',
 ]);
 
 export const BuiltinSfxCueSchema = z.enum(['whoosh', 'impact', 'pulse', 'blip', 'none']);

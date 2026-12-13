@@ -1,0 +1,564 @@
+{
+  "video_id": "demo_project_pigeon_30s_v2",
+  "topic": "Project Pigeon: the WW2 bomb guided by pigeons",
+  "metadata": {
+    "titles": [
+      "The US Put Live Pigeons Inside a Bomb, and It Worked",
+      "Project Pigeon: The Bomb Guided by Birds",
+      "Why the Pigeon-Guided Missile Was Shut Down"
+    ],
+    "description": "In 1943 the United States paid to put three live pigeons inside the nose of a bomb. They passed every test. Then the project was killed.",
+    "tags": [
+      "Project Pigeon",
+      "WW2",
+      "History",
+      "B. F. Skinner",
+      "Veriova"
+    ],
+    "thumbnail_prompt": "Close-up of a pigeon's eye behind a round glass window in a dark metal nose cone, redaction-red accent, near-black background"
+  },
+  "retention_blueprint": {
+    "hook_strategy": "Strangest true fact in the first sentence: live pigeons as a bomb's guidance system.",
+    "open_loops": [
+      "It worked, so why did they kill it?"
+    ],
+    "target_cut_cadence_sec": 2.5,
+    "research_sources": [
+      "B. F. Skinner, 'Pigeons in a Pelican', American Psychologist, 1960",
+      "Smithsonian NMAH: Nose Cone of a Pigeon-Guided Missile"
+    ]
+  },
+  "scenes": [
+    {
+      "scene_id": 1,
+      "narration_text": "In June of nineteen forty three, the United States government signed a contract to put three live pigeons inside the nose of a bomb. The birds were the guidance system.",
+      "on_screen_text": "3 PIGEONS. 1 BOMB.",
+      "director_notes": {
+        "mood": "suspense",
+        "visual_style": "Blender 3D: taped contract on a dark desk, slow push-in with depth of field, rubber stamp slams on the word \"bomb\"",
+        "camera_movement": "push-in + stamp thump",
+        "pacing": "slow",
+        "color_palette": "near-black, redaction red, cream"
+      },
+      "word_timings": [
+        {
+          "word": "In",
+          "start_time": 0,
+          "end_time": 0.2
+        },
+        {
+          "word": "June",
+          "start_time": 0.2,
+          "end_time": 0.4
+        },
+        {
+          "word": "of",
+          "start_time": 0.4,
+          "end_time": 0.6
+        },
+        {
+          "word": "nineteen",
+          "start_time": 0.6,
+          "end_time": 0.873
+        },
+        {
+          "word": "forty",
+          "start_time": 0.873,
+          "end_time": 1.147
+        },
+        {
+          "word": "three,",
+          "start_time": 1.147,
+          "end_time": 1.42
+        },
+        {
+          "word": "the",
+          "start_time": 2.1,
+          "end_time": 2.453
+        },
+        {
+          "word": "United",
+          "start_time": 2.453,
+          "end_time": 2.807
+        },
+        {
+          "word": "States",
+          "start_time": 2.807,
+          "end_time": 3.16
+        },
+        {
+          "word": "government",
+          "start_time": 3.16,
+          "end_time": 3.513
+        },
+        {
+          "word": "signed",
+          "start_time": 3.513,
+          "end_time": 3.867
+        },
+        {
+          "word": "a",
+          "start_time": 3.867,
+          "end_time": 4.22
+        },
+        {
+          "word": "contract",
+          "start_time": 4.22,
+          "end_time": 4.573
+        },
+        {
+          "word": "to",
+          "start_time": 4.573,
+          "end_time": 4.927
+        },
+        {
+          "word": "put",
+          "start_time": 4.927,
+          "end_time": 5.28
+        },
+        {
+          "word": "three",
+          "start_time": 5.28,
+          "end_time": 5.633
+        },
+        {
+          "word": "live",
+          "start_time": 5.633,
+          "end_time": 5.987
+        },
+        {
+          "word": "pigeons",
+          "start_time": 5.987,
+          "end_time": 6.34
+        },
+        {
+          "word": "inside",
+          "start_time": 6.34,
+          "end_time": 6.693
+        },
+        {
+          "word": "the",
+          "start_time": 6.693,
+          "end_time": 7.047
+        },
+        {
+          "word": "nose",
+          "start_time": 7.047,
+          "end_time": 7.4
+        },
+        {
+          "word": "of",
+          "start_time": 7.4,
+          "end_time": 7.753
+        },
+        {
+          "word": "a",
+          "start_time": 7.753,
+          "end_time": 8.107
+        },
+        {
+          "word": "bomb.",
+          "start_time": 8.107,
+          "end_time": 8.46
+        },
+        {
+          "word": "The",
+          "start_time": 8.46,
+          "end_time": 8.813
+        },
+        {
+          "word": "birds",
+          "start_time": 8.813,
+          "end_time": 9.167
+        },
+        {
+          "word": "were",
+          "start_time": 9.167,
+          "end_time": 9.52
+        },
+        {
+          "word": "the",
+          "start_time": 9.52,
+          "end_time": 9.873
+        },
+        {
+          "word": "guidance",
+          "start_time": 9.873,
+          "end_time": 10.227
+        },
+        {
+          "word": "system.",
+          "start_time": 10.227,
+          "end_time": 10.58
+        }
+      ],
+      "engine": "blender",
+      "visual_type": "paper_document",
+      "visual_data": {
+        "contractImage": "C:/Users/ASUS/OneDrive/Desktop/video-studio/data/demo_project_pigeon_30s_v2/assets/contract.png",
+        "stampImage": "C:/Users/ASUS/OneDrive/Desktop/video-studio/data/demo_project_pigeon_30s_v2/assets/stamp.png",
+        "stampAt": 8.1
+      },
+      "sfx_cue": "impact",
+      "beats": [
+        {
+          "trigger_word": "contract",
+          "visual_action": "evidence_card",
+          "callout": "CONTRACT",
+          "sfx_cue": "blip"
+        },
+        {
+          "trigger_word": "bomb",
+          "visual_action": "zoom_punch",
+          "sfx_cue": "impact"
+        },
+        {
+          "trigger_word": "guidance",
+          "visual_action": "highlight_callout",
+          "callout": "GUIDANCE SYSTEM"
+        }
+      ],
+      "voice_direction": {
+        "delivery": "suspense",
+        "emphasis_words": [
+          "three",
+          "bomb",
+          "guidance"
+        ]
+      },
+      "duration_seconds": 11.2
+    },
+    {
+      "scene_id": 2,
+      "narration_text": "They trained them for months. They tested them with pistol shots and a centrifuge, and the birds kept working. One engineer watched the data and said it was better than radar.",
+      "on_screen_text": "BETTER THAN RADAR",
+      "director_notes": {
+        "mood": "analytical",
+        "visual_style": "Lemo-Opuscar paper-collage table: cut-out pigeon, BANG, centrifuge, whip pan, ransom-letter quote",
+        "camera_movement": "whip pan to quote",
+        "pacing": "normal",
+        "color_palette": "cream paper, black ink, red underline"
+      },
+      "word_timings": [
+        {
+          "word": "They",
+          "start_time": 0,
+          "end_time": 0.314
+        },
+        {
+          "word": "trained",
+          "start_time": 0.314,
+          "end_time": 0.628
+        },
+        {
+          "word": "them",
+          "start_time": 0.628,
+          "end_time": 0.943
+        },
+        {
+          "word": "for",
+          "start_time": 0.943,
+          "end_time": 1.257
+        },
+        {
+          "word": "months.",
+          "start_time": 1.257,
+          "end_time": 1.571
+        },
+        {
+          "word": "They",
+          "start_time": 1.571,
+          "end_time": 1.885
+        },
+        {
+          "word": "tested",
+          "start_time": 1.885,
+          "end_time": 2.199
+        },
+        {
+          "word": "them",
+          "start_time": 2.199,
+          "end_time": 2.514
+        },
+        {
+          "word": "with",
+          "start_time": 2.514,
+          "end_time": 2.828
+        },
+        {
+          "word": "pistol",
+          "start_time": 2.828,
+          "end_time": 3.142
+        },
+        {
+          "word": "shots",
+          "start_time": 3.142,
+          "end_time": 3.456
+        },
+        {
+          "word": "and",
+          "start_time": 3.456,
+          "end_time": 3.77
+        },
+        {
+          "word": "a",
+          "start_time": 3.77,
+          "end_time": 4.085
+        },
+        {
+          "word": "centrifuge,",
+          "start_time": 4.085,
+          "end_time": 4.399
+        },
+        {
+          "word": "and",
+          "start_time": 4.399,
+          "end_time": 4.713
+        },
+        {
+          "word": "the",
+          "start_time": 4.713,
+          "end_time": 5.027
+        },
+        {
+          "word": "birds",
+          "start_time": 5.027,
+          "end_time": 5.341
+        },
+        {
+          "word": "kept",
+          "start_time": 5.341,
+          "end_time": 5.655
+        },
+        {
+          "word": "working.",
+          "start_time": 5.655,
+          "end_time": 5.97
+        },
+        {
+          "word": "One",
+          "start_time": 5.97,
+          "end_time": 6.284
+        },
+        {
+          "word": "engineer",
+          "start_time": 6.284,
+          "end_time": 6.598
+        },
+        {
+          "word": "watched",
+          "start_time": 6.598,
+          "end_time": 6.912
+        },
+        {
+          "word": "the",
+          "start_time": 6.912,
+          "end_time": 7.226
+        },
+        {
+          "word": "data",
+          "start_time": 7.226,
+          "end_time": 7.541
+        },
+        {
+          "word": "and",
+          "start_time": 7.541,
+          "end_time": 7.855
+        },
+        {
+          "word": "said",
+          "start_time": 7.855,
+          "end_time": 8.169
+        },
+        {
+          "word": "it",
+          "start_time": 8.169,
+          "end_time": 8.483
+        },
+        {
+          "word": "was",
+          "start_time": 8.483,
+          "end_time": 8.797
+        },
+        {
+          "word": "better",
+          "start_time": 8.797,
+          "end_time": 9.112
+        },
+        {
+          "word": "than",
+          "start_time": 9.112,
+          "end_time": 9.426
+        },
+        {
+          "word": "radar.",
+          "start_time": 9.426,
+          "end_time": 9.74
+        }
+      ],
+      "engine": "lemo",
+      "visual_data": {
+        "filmDir": "C:/Users/ASUS/OneDrive/Desktop/video-studio/docs/demo/pigeon_v2/lemo_scene_2"
+      },
+      "sfx_cue": "whoosh",
+      "beats": [
+        {
+          "trigger_word": "centrifuge",
+          "visual_action": "camera_shift"
+        },
+        {
+          "trigger_word": "radar",
+          "visual_action": "highlight_callout",
+          "callout": "BETTER THAN RADAR",
+          "sfx_cue": "pulse"
+        }
+      ],
+      "voice_direction": {
+        "delivery": "calm",
+        "emphasis_words": [
+          "months",
+          "radar"
+        ]
+      },
+      "duration_seconds": 10.333,
+      "lemo_style": "vintage-collage"
+    },
+    {
+      "scene_id": 3,
+      "narration_text": "And then the government shut it down. Not because it failed. The official letter said something much stranger.",
+      "on_screen_text": "THEN WHY KILL IT?",
+      "director_notes": {
+        "mood": "tense",
+        "visual_style": "Manim paper timeline: red strip, 1943 check, 1944 stamp slam, closing WHY?",
+        "camera_movement": "static punch",
+        "pacing": "fast",
+        "color_palette": "near-black, redaction red"
+      },
+      "word_timings": [
+        {
+          "word": "And",
+          "start_time": 0,
+          "end_time": 0.399
+        },
+        {
+          "word": "then",
+          "start_time": 0.399,
+          "end_time": 0.798
+        },
+        {
+          "word": "the",
+          "start_time": 0.798,
+          "end_time": 1.197
+        },
+        {
+          "word": "government",
+          "start_time": 1.197,
+          "end_time": 1.596
+        },
+        {
+          "word": "shut",
+          "start_time": 1.596,
+          "end_time": 1.994
+        },
+        {
+          "word": "it",
+          "start_time": 1.994,
+          "end_time": 2.393
+        },
+        {
+          "word": "down.",
+          "start_time": 2.393,
+          "end_time": 2.792
+        },
+        {
+          "word": "Not",
+          "start_time": 2.792,
+          "end_time": 3.191
+        },
+        {
+          "word": "because",
+          "start_time": 3.191,
+          "end_time": 3.59
+        },
+        {
+          "word": "it",
+          "start_time": 3.59,
+          "end_time": 3.989
+        },
+        {
+          "word": "failed.",
+          "start_time": 3.989,
+          "end_time": 4.388
+        },
+        {
+          "word": "The",
+          "start_time": 4.388,
+          "end_time": 4.787
+        },
+        {
+          "word": "official",
+          "start_time": 4.787,
+          "end_time": 5.186
+        },
+        {
+          "word": "letter",
+          "start_time": 5.186,
+          "end_time": 5.584
+        },
+        {
+          "word": "said",
+          "start_time": 5.584,
+          "end_time": 5.983
+        },
+        {
+          "word": "something",
+          "start_time": 5.983,
+          "end_time": 6.382
+        },
+        {
+          "word": "much",
+          "start_time": 6.382,
+          "end_time": 6.781
+        },
+        {
+          "word": "stranger.",
+          "start_time": 6.781,
+          "end_time": 7.18
+        }
+      ],
+      "engine": "manim",
+      "visual_type": "timeline_reveal",
+      "visual_data": {
+        "leftYear": "1943",
+        "rightYear": "1944",
+        "leftTitle": "IT WORKED",
+        "leftDesc": "The birds passed every test the Navy ran.",
+        "rightTitle": "SHUT DOWN",
+        "rightDesc": "Not because it failed. So why?"
+      },
+      "sfx_cue": "impact",
+      "beats": [
+        {
+          "trigger_word": "shut",
+          "visual_action": "split_reveal",
+          "sfx_cue": "whoosh"
+        },
+        {
+          "trigger_word": "stranger",
+          "visual_action": "zoom_punch",
+          "sfx_cue": "impact"
+        }
+      ],
+      "voice_direction": {
+        "delivery": "dramatic",
+        "emphasis_words": [
+          "shut",
+          "failed",
+          "stranger"
+        ]
+      },
+      "duration_seconds": 7.633
+    }
+  ],
+  "has_silent_fallback": false
+}

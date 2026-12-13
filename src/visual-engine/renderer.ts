@@ -78,7 +78,10 @@ export function resolveSceneEngine(scene: RenderableScene): VisualEngine {
     return scene.engine;
   }
   const vt = (scene.visual_type ?? '').toLowerCase();
-  if (vt === 'bar_chart' || vt === 'line_graph' || vt === 'equation_reveal') {
+  if (vt === 'bar_chart' ||
+    vt === 'line_graph' ||
+    vt === 'equation_reveal' ||
+    vt === 'timeline_reveal') {
     return 'manim';
   }
   if (
@@ -88,7 +91,8 @@ export function resolveSceneEngine(scene: RenderableScene): VisualEngine {
     vt === 'glb_showcase' ||
     vt === 'film_city' ||
     vt === 'clay_reveal' ||
-    vt === 'particle_field'
+    vt === 'particle_field' ||
+    vt === 'paper_document'
   ) {
     return 'blender';
   }

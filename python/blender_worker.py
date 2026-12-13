@@ -373,6 +373,142 @@ def build_particle_field(frame_end: int):
     return hub
 
 
+
+def _image_material(name, image_path, roughness=0.88, with_alpha=False, emission=0.0):
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(str(image_path))
+    tex.interpolation = "Cubic"
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = roughness
+    if emission > 0 and "Emission Color" in bsdf.inputs:
+        nt.links.new(tex.outputs["Color"], bsdf.inputs["Emission Color"])
+        bsdf.inputs["Emission Strength"].default_value = emission
+    if with_alpha:
+        nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
+        for attr, val in (("surface_render_method", "BLENDED"), ("blend_method", "BLEND")):
+            try:
+                setattr(mat, attr, val)
+            except Exception:
+                pass
+    return mat
+
+
+def build_paper_document(frame_end: int, vd: dict, target_empty):
+    """Archival paper document on a dark desk: taped contract sheet, slam-down rubber stamp,
+    slow camera push-in with depth of field. Textures come from the HTML engine (build_assets.mjs)."""
+    scene = bpy.context.scene
+    contract_img = vd.get("contractImage")
+    stamp_img = vd.get("stampImage")
+    if not contract_img or not Path(contract_img).exists():
+        raise RuntimeError("paper_document needs visual_data.contractImage (PNG).")
+
+    # swap the default metallic studio for a dark desk + warm practical light
+    for obj in list(bpy.data.objects):
+        if obj.name in ("KeyLight", "RimLight", "FillLight"):
+            bpy.data.objects.remove(obj, do_unlink=True)
+    desk = bpy.data.objects["StudioFloor"]
+    desk.location.z = -0.03
+    desk.data.materials.clear()
+    desk.data.materials.append(make_material("DeskMat", (0.035, 0.026, 0.02), metallic=0.0, roughness=0.55))
+
+    def add_light(name, kind, loc, energy, color, size=3.0, spot_deg=None):
+        ldata = bpy.data.lights.new(name=name, type=kind)
+        ldata.energy = energy
+        ldata.color = color
+        if kind == "AREA":
+            ldata.size = size
+        if kind == "SPOT":
+            ldata.spot_size = math.radians(spot_deg or 55)
+            ldata.spot_blend = 0.9
+        lobj = bpy.data.objects.new(name, ldata)
+        bpy.context.collection.objects.link(lobj)
+        lobj.location = loc
+        c = lobj.constraints.new("TRACK_TO")
+        c.target = target_empty
+        c.track_axis = "TRACK_NEGATIVE_Z"
+        c.up_axis = "UP_Y"
+        return lobj
+
+    add_light("DeskLamp", "SPOT", (-2.6, -2.4, 3.6), 1500, (1.0, 0.78, 0.52), spot_deg=60)
+    add_light("CoolFill", "AREA", (3.5, 2.5, 2.5), 90, (0.55, 0.7, 1.0), size=4.0)
+
+    w, h = 3.0, 3.88
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=36, y_subdivisions=46, size=1.0, location=(0, 0, 0.0))
+    paper = bpy.context.active_object
+    paper.name = "ContractPaper"
+    paper.scale = (w, h, 1.0)
+    bpy.ops.object.transform_apply(scale=True)
+    for v in paper.data.vertices:
+        nx, ny = v.co.x / w, v.co.y / h
+        curl = max(0.0, (nx + ny) - 0.55) ** 2 * 0.55
+        v.co.z = 0.012 * math.sin(nx * 7.0 + ny * 3.0) + curl
+    paper.rotation_euler = (0, 0, math.radians(-3.5))
+    paper.data.materials.append(_image_material("ContractMat", contract_img))
+    bpy.ops.object.shade_smooth()
+
+    # a second sheet peeking out from underneath, for depth
+    bpy.ops.mesh.primitive_plane_add(size=1.0, location=(0.35, -0.2, -0.012))
+    under = bpy.context.active_object
+    under.scale = (w * 0.98, h * 0.98, 1.0)
+    under.rotation_euler = (0, 0, math.radians(5.5))
+    under.data.materials.append(make_material("UnderMat", (0.62, 0.56, 0.44), roughness=0.9))
+
+    # tape strips on the top corners
+    tape_mat = make_material("TapeMat", (0.86, 0.78, 0.55), roughness=0.4)
+    for sx in (-1, 1):
+        bpy.ops.mesh.primitive_plane_add(size=1.0, location=(sx * (w / 2 - 0.12), h / 2 - 0.1, 0.02))
+        tape = bpy.context.active_object
+        tape.scale = (0.62, 0.2, 1.0)
+        tape.rotation_euler = (0, 0, math.radians(38 * sx))
+        tape.data.materials.append(tape_mat)
+
+    # target drifts down the page as the camera pushes in
+    target_empty.location = (0.0, 0.55, 0.0)
+    target_empty.keyframe_insert("location", frame=1)
+    target_empty.location = (0.1, -0.9, 0.0)
+    target_empty.keyframe_insert("location", frame=frame_end)
+
+    # rubber stamp that slams down on a word cue
+    if stamp_img and Path(stamp_img).exists():
+        fps_stamp = float(vd.get("stampAt") or 8.1)
+        f0 = max(2, min(frame_end - 6, round(fps_stamp * FPS)))
+        bpy.ops.mesh.primitive_plane_add(size=1.0, location=(0.15, -1.05, 0.5))
+        stamp = bpy.context.active_object
+        stamp.name = "PigeonStamp"
+        stamp.scale = (2.5, 1.083, 1.0)
+        stamp.rotation_euler = (0, 0, math.radians(-9))
+        stamp.data.materials.append(_image_material("StampMat", stamp_img, roughness=0.6, with_alpha=True))
+        stamp.hide_render = True
+        stamp.keyframe_insert("hide_render", frame=1)
+        key = [
+            (f0 - 1, 0.55, 1.55, True),
+            (f0, 0.04, 1.0, False),
+            (f0 + 2, 0.022, 1.06, False),
+            (f0 + 5, 0.013, 1.0, False),
+        ]
+        for frame, z, sc, hidden in key:
+            stamp.location.z = z
+            stamp.scale = (2.5 * sc, 1.083 * sc, 1.0)
+            stamp.hide_render = hidden
+            stamp.keyframe_insert("location", index=2, frame=frame)
+            stamp.keyframe_insert("scale", frame=frame)
+            stamp.keyframe_insert("hide_render", frame=frame)
+        # thump: tiny camera-target jolt on impact (on top of the drift keys set above)
+        def drift(f):
+            t = (f - 1) / max(1, frame_end - 1)
+            return (0.0 + 0.1 * t, 0.55 + (-0.9 - 0.55) * t, 0.0)
+        for frame, dx, dy in ((f0 - 1, 0.0, 0.0), (f0, 0.035, -0.06), (f0 + 5, 0.0, 0.0)):
+            bx, by, bz = drift(frame)
+            target_empty.location = (bx + dx, by + dy, bz)
+            target_empty.keyframe_insert("location", frame=frame)
+
+    return paper
+
+
 def build_glb_showcase(glb_path: str):
     path_obj = Path(glb_path)
     if not path_obj.exists():
@@ -398,8 +534,8 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="blender_render_") as tmp_dir:
         frames_dir = Path(tmp_dir) / "frames"
         frames_dir.mkdir(parents=True, exist_ok=True)
-        bg_rgb = (0.004, 0.008, 0.018) if visual_type == "film_city" else (0.012, 0.018, 0.032)
-        bg_str = 0.25 if visual_type == "film_city" else 0.75
+        bg_rgb = (0.004, 0.008, 0.018) if visual_type in ("film_city", "paper_document") else (0.012, 0.018, 0.032)
+        bg_str = 0.25 if visual_type in ("film_city", "paper_document") else 0.75
         scene, target_empty = setup_studio_scene(frame_end, frames_dir, bg_rgb=bg_rgb, bg_strength=bg_str)
 
         focus_obj = None
@@ -413,13 +549,15 @@ def main() -> int:
             focus_obj = build_clay_reveal(frame_end)
         elif visual_type == "particle_field":
             focus_obj = build_particle_field(frame_end)
+        elif visual_type == "paper_document":
+            focus_obj = build_paper_document(frame_end, vd, target_empty)
         elif visual_type == "glb_showcase" and vd.get("glbPath"):
             focus_obj = build_glb_showcase(str(vd["glbPath"]))
         else:
             focus_obj = build_core_orbit(frame_end)
 
         cam_data = bpy.data.cameras.new("HeroCam")
-        cam_data.lens = 34 if visual_type == "film_city" else 42
+        cam_data.lens = 34 if visual_type == "film_city" else (50 if visual_type == "paper_document" else 42)
         if focus_obj is not None:
             cam_data.dof.use_dof = True
             cam_data.dof.focus_object = focus_obj
@@ -439,6 +577,8 @@ def main() -> int:
             add_handheld_camera_keyframes(cam_obj, (0.6, -6.5, 3.6), (-0.4, 14.5, 1.4), frame_end, amp=0.22)
         elif visual_type == "clay_reveal":
             add_handheld_camera_keyframes(cam_obj, (6.2, -6.4, 3.2), (2.4, -5.4, 1.8), frame_end, amp=0.08)
+        elif visual_type == "paper_document":
+            add_handheld_camera_keyframes(cam_obj, (1.3, -4.6, 4.4), (0.15, -2.9, 3.3), frame_end, amp=0.025)
         else:
             add_handheld_camera_keyframes(cam_obj, (5.6, -6.0, 2.2), (1.8, -4.6, 1.35), frame_end, amp=0.09)
 

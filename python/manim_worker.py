@@ -15,12 +15,19 @@ from manim import (
     UP,
     WHITE,
     Axes,
+    Circle,
     Create,
     FadeIn,
     FadeOut,
+    GrowFromCenter,
     GrowFromEdge,
     Indicate,
+    Line,
+    LEFT,
+    RIGHT,
+    Rectangle,
     RoundedRectangle,
+    VMobject,
     Scene,
     Text,
     VGroup,
@@ -46,8 +53,104 @@ class StudioManimScene(Scene):
         self.spec = spec
         super().__init__(**kwargs)
 
+
+    def _timeline_reveal(self, vd: dict, duration: float) -> None:
+        """Vox-style paper timeline: cream table, torn colour sheets, red timeline strip,
+        dark label badges, a stamp that slams on the second date and a closing question."""
+        import numpy as np
+
+        CREAM, INK, RED, TEAL, OCHRE = "#ECDFC2", "#221C17", "#B32A1C", "#2F7F7A", "#C65F3A"
+        self.camera.background_color = CREAM
+        clock = {"t": 0.0}
+
+        def play(*anims, run_time=0.5, **kw):
+            self.play(*anims, run_time=run_time, **kw)
+            clock["t"] += run_time
+
+        def hold_until(t_target):
+            if t_target > clock["t"]:
+                self.wait(t_target - clock["t"])
+                clock["t"] = t_target
+
+        def sheet(cx, cy, w, h, color, rot):
+            fringe = Rectangle(width=w + 0.16, height=h + 0.16, fill_color="#FBF6E8", fill_opacity=1, stroke_width=0)
+            body = Rectangle(width=w, height=h, fill_color=color, fill_opacity=1, stroke_width=0)
+            g = VGroup(fringe, body).rotate(rot).move_to([cx, cy, 0])
+            return g
+
+        def badge(text, size=44, fill="#2A2A2A", color=WHITE):
+            label = Text(text, font="Impact", font_size=size, color=color)
+            box = RoundedRectangle(corner_radius=0.18, width=label.width + 0.9, height=label.height + 0.5,
+                                   fill_color=fill, fill_opacity=1, stroke_color="#555555", stroke_width=2)
+            label.move_to(box.get_center())
+            return VGroup(box, label)
+
+        def slip(text, size=30, width_max=5.6):
+            t = Text(text, font="Courier New", font_size=size, color=INK, weight="BOLD")
+            if t.width > width_max:
+                t.scale_to_fit_width(width_max)
+            card = Rectangle(width=t.width + 0.5, height=t.height + 0.4, fill_color="#F6EEDB", fill_opacity=1,
+                             stroke_color="#CDBF9D", stroke_width=2)
+            t.move_to(card.get_center())
+            return VGroup(card, t)
+
+        left_sheet = sheet(-3.55, 0.85, 6.3, 4.1, TEAL, -0.03)
+        right_sheet = sheet(3.55, 0.85, 6.3, 4.1, OCHRE, 0.03)
+        y_line = -2.0
+        strip = Line([-6.7, y_line, 0], [6.7, y_line, 0], color=RED, stroke_width=18)
+        t43 = Text(str(vd.get("leftYear") or "1943"), font="Courier New", font_size=34, color=INK, weight="BOLD").move_to([-3.55, y_line - 0.55, 0])
+        t44 = Text(str(vd.get("rightYear") or "1944"), font="Courier New", font_size=34, color=INK, weight="BOLD").move_to([3.55, y_line - 0.55, 0])
+        dot43 = Circle(radius=0.2, fill_color=CREAM, fill_opacity=1, stroke_color=INK, stroke_width=6).move_to([-3.55, y_line, 0])
+        dot44 = Circle(radius=0.2, fill_color=RED, fill_opacity=1, stroke_color=INK, stroke_width=6).move_to([3.55, y_line, 0])
+
+        play(FadeIn(left_sheet, shift=RIGHT * 0.6), FadeIn(right_sheet, shift=LEFT * 0.6), run_time=0.45)
+        play(Create(strip), run_time=0.7)
+        play(FadeIn(dot43), FadeIn(t43), run_time=0.3)
+
+        # 1943: it worked
+        left_title = badge(str(vd.get("leftTitle") or "IT WORKED"), 62)
+        left_title.move_to([-3.55, 1.65, 0])
+        check_ring = Circle(radius=0.55, fill_color="#2E9E5B", fill_opacity=1, stroke_color=WHITE, stroke_width=6)
+        check = VMobject(color=WHITE, stroke_width=14)
+        check.set_points_as_corners([[-0.25, 0.02, 0], [-0.07, -0.2, 0], [0.28, 0.24, 0]])
+        check_icon = VGroup(check_ring, check).move_to([-3.55, 0.3, 0])
+        desc_l = slip(str(vd.get("leftDesc") or "The birds passed every test the Navy ran."), 24, 5.4).move_to([-3.55, -0.75, 0])
+        play(GrowFromCenter(left_title), run_time=0.35)
+        play(FadeIn(check_icon, scale=0.4), FadeIn(desc_l, shift=UP * 0.2), run_time=0.4)
+
+        # 1944: shut down (slams on the word "shut")
+        hold_until(1.55)
+        play(FadeIn(dot44), FadeIn(t44), run_time=0.2)
+        stamp_txt = Text(str(vd.get("rightTitle") or "SHUT DOWN"), font="Impact", font_size=92, color=RED)
+        stamp_box = Rectangle(width=stamp_txt.width + 0.7, height=stamp_txt.height + 0.55, stroke_color=RED, stroke_width=12, fill_color=CREAM, fill_opacity=0.55)
+        stamp = VGroup(stamp_box, stamp_txt).rotate(-0.14).move_to([3.55, 1.25, 0]).scale(2.4)
+        stamp.set_opacity(0)
+        self.add(stamp)
+        stamp.set_opacity(1)
+        play(stamp.animate.scale(1 / 2.4), run_time=0.16, rate_func=lambda x: x * x)
+        play(stamp.animate.scale(1.06), run_time=0.07)
+        play(stamp.animate.scale(1 / 1.06), run_time=0.07)
+        desc_r = slip(str(vd.get("rightDesc") or "Not because it failed. So why?"), 24, 5.4).move_to([3.55, -0.75, 0])
+        play(FadeIn(desc_r, shift=UP * 0.2), run_time=0.4)
+
+        # "Not because it failed."
+        hold_until(2.8)
+        stmt = Text("NOT BECAUSE IT FAILED.", font="Courier New", font_size=46, color=INK, weight="BOLD").move_to([-1.4, -3.45, 0])
+        play(Write(stmt), run_time=1.0)
+        hold_until(6.3)
+        why = Text("WHY?", font="Impact", font_size=84, color=RED).move_to([5.3, -3.2, 0]).scale(2.2)
+        why.set_opacity(1)
+        self.add(why)
+        play(why.animate.scale(1 / 2.2), run_time=0.22, rate_func=lambda x: x * x)
+        remaining = max(0.0, duration - clock["t"])
+        if remaining > 0.6:
+            play(Indicate(why, scale_factor=1.12, color=RED), run_time=min(0.8, remaining - 0.1))
+
     def construct(self) -> None:
         self.camera.background_color = "#070a10"
+        if str(self.spec.get("visual_type") or "").lower() == "timeline_reveal":
+            self._timeline_reveal(self.spec.get("visual_data") or {}, float(self.spec.get("duration_seconds") or 4.0))
+            return
         visual_type = str(self.spec.get("visual_type") or "bar_chart").lower()
         vd = self.spec.get("visual_data") or {}
         title_str = str(vd.get("heading") or self.spec.get("on_screen_text") or "DATA ANALYSIS")
