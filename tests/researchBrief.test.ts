@@ -186,7 +186,7 @@ describe('research task without an API key', () => {
     const outputPath = path.join(dir, 'research_data.json');
     await fs.writeJson(outputPath, { ...sampleData(), generatedAt: '2025-01-01T00:00:00Z', source: { mode: 'browser' } });
     const task = createResearchTask('dyatlov pass', { outputPath, hasApiKey: false, now: NOW });
-    const result = (await task.execute(new Map() as never)) as ResearchData;
+    const result = (await task.execute()) as ResearchData;
     expect(result.source?.mode).toBe('browser');
   });
 
@@ -194,8 +194,8 @@ describe('research task without an API key', () => {
     const dir = tmp();
     const outputPath = path.join(dir, 'research_data.json');
     const optional = createResearchTask('new topic', { outputPath, hasApiKey: false, optional: true, now: NOW });
-    expect(await optional.execute(new Map() as never)).toBeNull();
+    expect(await optional.execute()).toBeNull();
     const required = createResearchTask('new topic', { outputPath, hasApiKey: false, now: NOW });
-    await expect(required.execute(new Map() as never)).rejects.toThrow(/npm run setup.*--browser/s);
+    await expect(required.execute()).rejects.toThrow(/npm run setup.*--browser/s);
   });
 });
