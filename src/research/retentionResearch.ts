@@ -20,9 +20,20 @@ export interface RetentionBrief {
   openLoopTemplates: string[];
 }
 
-async function fetchYoutubeAutocomplete(query: string): Promise<string[]> {
+/**
+ * YouTube search autocomplete (no API key, no quota). `region` (e.g. IN, US)
+ * and `language` (e.g. en) localise the suggestions when given.
+ */
+export async function fetchYoutubeAutocomplete(
+  query: string,
+  region?: string,
+  language?: string,
+): Promise<string[]> {
   try {
-    const url = `https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&q=${encodeURIComponent(query)}`;
+    const params = new URLSearchParams({ client: 'firefox', ds: 'yt', q: query });
+    if (region) params.set('gl', region);
+    if (language) params.set('hl', language);
+    const url = `https://suggestqueries.google.com/complete/search?${params.toString()}`;
     const res = await fetch(url, {
       headers: { 'User-Agent': 'Mozilla/5.0' },
       signal: AbortSignal.timeout(5000),

@@ -11,6 +11,10 @@ Before writing Scene 1, inspect `data/research_data.json` (and `retentionBrief` 
 - `query`, `scores` (`demandScore`, `competitionScore`, `trendScore`, `gapScore`).
 - `trends.topRisingQueries` + `retentionBrief.autocompleteHooks` + `retentionBrief.webFactsSummary`.
 - `topVideos` outlier titles (`viewToSubRatio`) — note what curiosity gaps winners exploited and where comments/angles left gaps.
+- `outliers` (small channels with views far above their subscriber count) and `recentTopVideos` (what is getting views in the last `settings.recentWindowDays` days) — these are the angles that work for a channel Veriova's size right now.
+- `scores.recencyScore` and `scores.outlierScore`, plus `trendsByRegion` to see whether interest comes from India, the US or both.
+- `repeatCheck` — if `isRepeat` is true, the channel already covered something close (see `matches`). Pick a clearly different angle or tell the user before writing.
+- If the scene plan already has `research_summary`, it is the same research in short form; keep it as is.
 
 ---
 

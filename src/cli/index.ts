@@ -11,6 +11,7 @@ import { createThumbnailTask } from '../publishing/thumbnailTask.js';
 import { createYouTubeUploadTask } from '../publishing/youtubeService.js';
 import { createResearchTask } from '../research/researchTask.js';
 import { createScriptTask } from '../scripting/scriptTask.js';
+import { parseRegions, planRunResearch, registerResearchCommands } from './researchCommands.js';
 import { logger } from '../utils/logger.js';
 import { runPreflightChecks } from '../utils/preflight.js';
 import { setupGracefulShutdown } from '../utils/shutdown.js';
@@ -109,13 +110,14 @@ interface RunCommandOptions {
   allowSilent?: boolean;
   previewSeconds?: string;
   skipResearch?: boolean;
+  regions?: string;
 }
 
 program
   .command('run')
   .description('Run the full video production DAG pipeline (dry-run upload by default)')
   .option('-s, --script <filePath>', 'Path to a validated scene_plan.json file')
-  .option('-t, --topic <query>', 'Research topic query (required with --demo)')
+  .option('-t, --topic <query>', 'Research topic query (required with --demo; with --script defaults to the script topic)')
   .option('--video-id <id>', 'Explicit output video ID under data/')
   .option('--demo', 'Allow built-in demo script when --script is omitted', false)
   .option('--publish', 'Upload rendered video & thumbnail to YouTube as Private draft', false)
@@ -123,6 +125,7 @@ program
   .option('--allow-silent', 'Allow silent audio fallback if TTS fails (blocks upload)', false)
   .option('--preview-seconds <n>', 'Render only the first N seconds (skips upload)')
   .option('--skip-research', 'Skip YouTube/Trends research when --script is supplied', false)
+  .option('--regions <codes>', 'Research regions, e.g. IN,US (default from config/research.json)')
   .action(async (opts: RunCommandOptions) => {
     if (!opts.script && !opts.demo) {
       logger.error(
@@ -140,12 +143,25 @@ program
     }
 
     const videoId = opts.videoId ?? `vid_${Date.now()}`;
-    const shouldRunResearch = Boolean(opts.topic) && !opts.skipResearch;
+    const research = await planRunResearch(opts);
+    const shouldRunResearch = research.query !== null;
     const shouldPublish = Boolean(opts.publish) && previewSeconds === undefined;
+
+    let regions;
+    try {
+      regions = opts.regions ? parseRegions(opts.regions) : undefined;
+    } catch (error) {
+      logger.error(error instanceof Error ? error.message : String(error));
+      process.exitCode = 1;
+      return;
+    }
 
     const orchestrator = new DAGOrchestrator();
     if (shouldRunResearch) {
-      orchestrator.addTask(createResearchTask(opts.topic!));
+      // With --script, research only adds context: a failure falls back to saved research or none.
+      orchestrator.addTask(
+        createResearchTask(research.query!, { optional: research.optional, regions }),
+      );
     }
 
     orchestrator.addTask(
@@ -201,5 +217,7 @@ program
       process.exitCode = 1;
     }
   });
+
+registerResearchCommands(program);
 
 await program.parseAsync(process.argv);

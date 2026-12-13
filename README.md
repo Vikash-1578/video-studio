@@ -4,7 +4,7 @@ Code-driven cinematic documentary video engine powered by a local DAG orchestrat
 
 ## Architecture
 
-1. **Research (`src/research/`)**: Parallel YouTube Data API v3 + direct Google Trends fetch with retry/backoff and 1-hour cache.
+1. **Research (`src/research/`)**: YouTube Data API v3 + Google Trends, split by country (India and US by default), with an all-time and a recent window, small-channel outlier detection, a repeat check against the channel's past topics, and topic suggestions. Retry/backoff and a 1-hour cache. See [Research](#research).
 2. **Scripting (`skills/scriptwriter.md`, `src/scripting/scriptTask.ts`, `schemas/contracts.ts`)**: Strict Zod-validated `ScenePlanSchema` supporting typed visual layouts (`date_timeline`, `archival_blueprint`, `radar_map`, `split_comparison`, `node_flow`, `title_card`, `atmospheric_outro`), `camera_movement`, `word_timings`, and per-scene `sfx_cue` (`whoosh`, `impact`, `pulse`, `blip`, `none`).
 3. **4-Layer Local Voice Stack (`python/`, `src/audio/`)**:
    - **Layer 1 (`python/tts_worker.py`)**: `g2p_en` CMUDict mapping + `uccharan` Hinglish normalization + local CUDA `VoxCPM2` (model unloaded from VRAM on exit).
@@ -51,6 +51,39 @@ npm run cli -- run --script path/to/scene_plan.json --publish --category 27
 # One-time OAuth2 refresh token helper
 npm run get-token
 ```
+
+## Research
+
+```powershell
+# Research one topic (India + US, all-time and last 90 days)
+npm run cli -- research --topic "Voynich manuscript"
+
+# Rank topic ideas for the channel niche
+npm run cli -- research --suggest
+npm run cli -- research --suggest --limit 15 --deep 3          # full research on the top 3
+npm run cli -- research --suggest --seed "ancient mystery" "cold war secrets"
+npm run cli -- research --topic "Tunguska event" --regions IN,US,GB --recent-days 30
+
+# Topics the channel already made (used by the repeat check)
+npm run cli -- topics list
+npm run cli -- topics add "Voynich manuscript" --keywords "voynich" --date 2026-12-20
+```
+
+What a topic research run gives you (`data/research_data.json`):
+
+- **Two time windows.** `topVideos` is the most viewed of all time. `recentTopVideos` is the most viewed inside the recent window (`recent_window_days`, 90 by default). The recency score is based on views per day in that window, so a topic that is hot right now scores higher than one that peaked years ago.
+- **Small-channel winners.** `outliers` lists videos with far more views than their channel has subscribers (3x and 10,000 views by default). They show where a small channel like Veriova can win, and they raise the outlier score.
+- **Regions.** YouTube is searched with `regionCode` and `relevanceLanguage` for each region, and Trends with `geo`. Results are merged, each video keeps the regions it showed up in, and `trendsByRegion` keeps the per-country Trends data. If one region fails, the other still counts and the gap is written to `dataGaps`.
+- **Repeat check.** The topic is compared with `config/topic_history.json`. A close match is flagged in `repeatCheck` and the gap score is cut (to 30% for a near copy, 60% for a strong match, 85% for a related one).
+- **Gap score (0 to 10).** `demand x 0.3 + (10 - competition) x 0.2 + trend x 0.15 + recency x 0.15 + outliers x 0.2`, multiplied by the repeat penalty. Scores from before this change used a different formula, so don't compare old and new numbers directly.
+
+`research --suggest` starts from the seed phrases in `config/research.json` (or the channel's `sub_niches` if there are none). It collects ideas from YouTube autocomplete for each region, Google Trends rising searches, and the titles of small-channel winners, then ranks them. Topics the channel already covered are left out and listed separately. Results go to `data/topic_suggestions.json`.
+
+Autocomplete needs no API key and no quota, so `--suggest` still works without `YOUTUBE_API_KEY`; it just skips the outlier part and says so. YouTube `search.list` costs 100 quota units per call. A topic research run with 2 regions makes 4 searches (about 400 units plus a few for video and channel details). `--suggest` makes 4 searches for each of the first `max_youtube_seeds` seeds, and `--deep N` adds one full research run per topic. The default daily quota is 10,000 units.
+
+When you run with `--script`, research is optional extra context. It uses `--topic`, or the script's own `topic` if you leave `--topic` out. If research fails, the run carries on with the last saved research for that topic, or without research. When the saved research is about the same topic as the script, a short `research_summary` (gap score, regions, outliers, rising searches, repeat check) is added to the scene plan. Research about a different topic is never attached. `--skip-research` turns this off.
+
+Settings live in `config/research.json` (regions, recent window, outlier thresholds, suggestion seeds and limits) and `config/topic_history.json` (covered topics).
 
 ## Checks
 
