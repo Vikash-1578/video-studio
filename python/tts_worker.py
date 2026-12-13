@@ -1,4 +1,5 @@
 import argparse
+import gc
 import json
 import os
 import re
@@ -177,6 +178,12 @@ def main() -> int:
                 anchor_text = used_text
 
             print(f"[{index}/{len(items)}] Layer 1 VoxCPM2 generated: {out_path}")
+
+            # Free the KV cache / activations of this line before the next one.
+            # On 8 GB laptop GPUs memory otherwise fragments and line 3+ hits CUDA OOM.
+            gc.collect()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
 
         return 0
     except Exception as exc:
