@@ -1,0 +1,50 @@
+{
+  "video_id": "vox-smoke-test",
+  "topic": "Vox collage look test",
+  "metadata": {
+    "titles": [
+      "Vox Collage Look Test",
+      "Paper Collage Renderer Check",
+      "Style Gate Before Full Render"
+    ],
+    "description": "Single-scene smoke test for the vox_collage renderer. Not for upload.",
+    "tags": ["test"],
+    "thumbnail_prompt": "not used"
+  },
+  "scenes": [
+    {
+      "scene_id": 1,
+      "narration_text": "Seventy two seconds. Then nothing, ever again.",
+      "on_screen_text": "SEVENTY TWO SECONDS",
+      "director_notes": {
+        "mood": "stillness",
+        "visual_style": "paper collage, torn card on cream stock, one gold accent",
+        "camera_movement": "locked",
+        "pacing": "slow",
+        "color_palette": "cream paper, ink, gold"
+      },
+      "word_timings": [],
+      "duration_seconds": 5,
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_cream",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "Seventy two seconds",
+        "credit": "Big Ear Radio Observatory, 1977 - public domain",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "pulse",
+      "voice_direction": {
+        "delivery": "suspense",
+        "rate_wpm": 105,
+        "emphasis_words": ["seventy two", "nothing"],
+        "pause_after_ms": 700
+      }
+    }
+  ]
+}

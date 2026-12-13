@@ -1,0 +1,1332 @@
+{
+  "video_id": "veriova-wow-signal",
+  "topic": "The Wow! Signal and the 2024-2026 reinterpretation",
+  "metadata": {
+    "titles": [
+      "The 72-Second Signal That Took 49 Years To Explain",
+      "Six Characters On A Printout Nobody Could Explain",
+      "The Signal Everyone Called Aliens Was Something Stranger"
+    ],
+    "description": "In 1977 a radio telescope in Ohio recorded a signal so strong that the volunteer reviewing the printout circled it in red and wrote one word beside it. It lasted exactly 72 seconds, sat on the hydrogen line, and has never been detected again despite fifty years of searching.\n\nThis is what the record actually says: how Big Ear worked, why 72 seconds is the number that matters, why the comet explanation was proposed and then ruled out, and what the Arecibo Wow! team found when they went back through the archive instead of the sky.\n\nSources are in the pinned comment.",
+    "tags": [
+      "wow signal",
+      "1420 mhz",
+      "hydrogen line",
+      "big ear telescope",
+      "radio astronomy",
+      "unexplained",
+      "seti",
+      "arecibo",
+      "magnetar",
+      "space mystery",
+      "unsolved",
+      "documentary"
+    ],
+    "thumbnail_prompt": "Aged green computer printout filling the frame, six characters 6EQUJ5 circled hard in red ballpoint, the word Wow written in the margin, raking light, heavy negative space, one gold accent, no faces"
+  },
+  "retention_blueprint": {
+    "hook_strategy": "Open on the physical object - red pen on a printout - before any date, place or name. The mystery is in frame inside 10 seconds.",
+    "open_loops": [
+      "What do the six characters mean?",
+      "Why does 72 seconds matter so much?",
+      "Why has it never repeated?",
+      "What did they find in the archive that the sky never showed?"
+    ],
+    "target_cut_cadence_sec": 3.0,
+    "research_sources": [
+      "https://arxiv.org/pdf/2408.08513",
+      "https://phl.upr.edu/wow/summary",
+      "https://www.scientificamerican.com/article/the-wow-signal-seti-mystery-might-at-last-be-solved/",
+      "https://www.seti.org/news/the-wow-signal-a-lingering-mystery-or-a-natural-phenomenon/"
+    ]
+  },
+  "scenes": [
+    {
+      "scene_id": 1,
+      "narration_text": "On a stack of green computer paper, somebody circled six characters in red pen and wrote one word in the margin. That word became the name of the most studied radio signal in history.",
+      "on_screen_text": "ONE WORD IN RED",
+      "director_notes": {
+        "mood": "dread",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "subtle",
+        "pacing": "slow",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "html",
+      "visual_type": "kinetic_quote",
+      "visual_data": {
+        "quote": "Wow!",
+        "attribution": "Jerry Ehman, 15 August 1977"
+      },
+      "sfx_cue": "impact",
+      "voice_direction": {
+        "delivery": "suspense",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "six characters",
+          "one word"
+        ],
+        "pause_after_ms": 500
+      }
+    },
+    {
+      "scene_id": 2,
+      "narration_text": "The six characters were six E Q U J five. Not a message. A measurement. Each character is the signal's strength in one chunk of time, written in a code that runs zero through nine, then A through Z.",
+      "on_screen_text": "6EQUJ5",
+      "director_notes": {
+        "mood": "analytical",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "normal",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_cream",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "6EQUJ5",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "blip",
+      "voice_direction": {
+        "delivery": "analytical",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "six E Q U J five",
+          "measurement"
+        ],
+        "pause_after_ms": 300
+      }
+    },
+    {
+      "scene_id": 3,
+      "narration_text": "U is the thirtieth step on that scale. Nothing in the telescope's normal day came close. The background sky wrote ones and twos. This wrote a letter.",
+      "on_screen_text": "THE SKY WROTE TWOS",
+      "director_notes": {
+        "mood": "shock",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "slow",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_newsprint",
+        "heroAnchor": "left",
+        "heroScale": 0.7,
+        "caption": "U = thirty",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "impact",
+      "voice_direction": {
+        "delivery": "dramatic",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "thirtieth",
+          "letter"
+        ],
+        "pause_after_ms": 500
+      }
+    },
+    {
+      "scene_id": 4,
+      "narration_text": "The telescope was called Big Ear. A flat metal field the size of three football pitches, sitting in a farm in Ohio, run by Ohio State University.",
+      "on_screen_text": "BIG EAR, OHIO",
+      "director_notes": {
+        "mood": "setting",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "normal",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_kraft",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "Big Ear",
+        "credit": "Big Ear Radio Observatory / NAAPO - public domain",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "whoosh",
+      "voice_direction": {
+        "delivery": "calm",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "Big Ear",
+          "Ohio"
+        ],
+        "pause_after_ms": 300
+      }
+    },
+    {
+      "scene_id": 5,
+      "narration_text": "Big Ear could not turn. It stared straight up and let the planet's own rotation drag the sky across its view. Anything out there crossed the beam, was seen, and was gone.",
+      "on_screen_text": "IT COULD NOT TURN",
+      "director_notes": {
+        "mood": "technical",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "normal",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_cream",
+        "heroAnchor": "right",
+        "heroScale": 0.7,
+        "caption": "The sky moved, not the dish",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "pulse",
+      "voice_direction": {
+        "delivery": "analytical",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "could not turn",
+          "gone"
+        ],
+        "pause_after_ms": 300
+      }
+    },
+    {
+      "scene_id": 6,
+      "narration_text": "That design decides everything that follows. A point in the sky took seventy two seconds to cross the beam. So a real signal out there had to rise, peak, and fade in exactly seventy two seconds.",
+      "on_screen_text": "SEVENTY TWO SECONDS",
+      "director_notes": {
+        "mood": "revelation",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "slow",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_cream",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "72 seconds",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "impact",
+      "voice_direction": {
+        "delivery": "dramatic",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "seventy two seconds",
+          "exactly"
+        ],
+        "pause_after_ms": 500
+      }
+    },
+    {
+      "scene_id": 7,
+      "narration_text": "Ehman was careful in a way that is easy to miss. He never claimed it was aliens. He wrote one word because the number surprised him, and then spent years trying to find a boring explanation for it. He never found one, and he never stopped looking.",
+      "on_screen_text": "HE NEVER CLAIMED ALIENS",
+      "director_notes": {
+        "mood": "human",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "normal",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_newsprint",
+        "heroAnchor": "left",
+        "heroScale": 0.7,
+        "caption": "He went looking for a boring answer",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "whoosh",
+      "voice_direction": {
+        "delivery": "calm",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "never claimed",
+          "boring explanation"
+        ],
+        "pause_after_ms": 300
+      }
+    },
+    {
+      "scene_id": 8,
+      "narration_text": "The signal rose, peaked, and faded in exactly seventy two seconds.",
+      "on_screen_text": "EXACTLY",
+      "director_notes": {
+        "mood": "chill",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "subtle",
+        "pacing": "slow",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "html",
+      "visual_type": "kinetic_quote",
+      "visual_data": {
+        "quote": "72 seconds. Rise, peak, fade.",
+        "attribution": "Big Ear beam transit time"
+      },
+      "sfx_cue": "pulse",
+      "voice_direction": {
+        "delivery": "suspense",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "exactly"
+        ],
+        "pause_after_ms": 300
+      }
+    },
+    {
+      "scene_id": 9,
+      "narration_text": "Jerry Ehman was not watching live. He was a volunteer, going through printouts at his kitchen table days later. He found it on paper, after it was already gone.",
+      "on_screen_text": "FOUND DAYS LATER",
+      "director_notes": {
+        "mood": "human",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "normal",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_newsprint",
+        "heroAnchor": "lower-left",
+        "heroScale": 0.7,
+        "caption": "A volunteer, at a kitchen table",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "whoosh",
+      "voice_direction": {
+        "delivery": "calm",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "volunteer",
+          "already gone"
+        ],
+        "pause_after_ms": 300
+      }
+    },
+    {
+      "scene_id": 10,
+      "narration_text": "Then the frequency. The signal sat almost exactly on fourteen twenty megahertz. That is the hydrogen line, the note that the most common atom in the universe hums at.",
+      "on_screen_text": "1420 MEGAHERTZ",
+      "director_notes": {
+        "mood": "technical",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "normal",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_cream",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "1420 MHz",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "blip",
+      "voice_direction": {
+        "delivery": "analytical",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "fourteen twenty",
+          "hydrogen line"
+        ],
+        "pause_after_ms": 300
+      }
+    },
+    {
+      "scene_id": 11,
+      "narration_text": "There is a name for that stretch of the spectrum. The water hole. Between the hydrogen line and the frequency of the hydroxyl molecule sits a quiet band, and hydrogen plus hydroxyl makes water. The idea was poetic and practical at once: a quiet place where water seekers might meet.",
+      "on_screen_text": "THE WATER HOLE",
+      "director_notes": {
+        "mood": "intrigue",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "normal",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_kraft",
+        "heroAnchor": "right",
+        "heroScale": 0.7,
+        "caption": "The water hole",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "pulse",
+      "voice_direction": {
+        "delivery": "inspiring",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "water hole",
+          "quiet place"
+        ],
+        "pause_after_ms": 300
+      }
+    },
+    {
+      "scene_id": 12,
+      "narration_text": "Astronomers had argued for years that this is exactly where you would listen. Hydrogen is everywhere, so every technological species would know that number. It is the one frequency anyone in the galaxy could guess.",
+      "on_screen_text": "WHERE YOU WOULD LISTEN",
+      "director_notes": {
+        "mood": "intrigue",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "normal",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_kraft",
+        "heroAnchor": "left",
+        "heroScale": 0.7,
+        "caption": "The one number anyone could guess",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "pulse",
+      "voice_direction": {
+        "delivery": "inspiring",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "exactly where",
+          "anyone"
+        ],
+        "pause_after_ms": 300
+      }
+    },
+    {
+      "scene_id": 13,
+      "narration_text": "So the signal was strong, it was narrow, it sat on the one frequency we had agreed to watch, and it behaved precisely like something beyond our atmosphere. And it never came back.",
+      "on_screen_text": "IT NEVER CAME BACK",
+      "director_notes": {
+        "mood": "dread",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "slow",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "ink",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "Never again",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "impact",
+      "voice_direction": {
+        "delivery": "suspense",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "never came back"
+        ],
+        "pause_after_ms": 500
+      }
+    },
+    {
+      "scene_id": 14,
+      "narration_text": "Ehman himself pointed the telescope back at that patch of sky more than fifty times. Nothing. Other teams tried with bigger instruments for decades. Nothing.",
+      "on_screen_text": "FIFTY ATTEMPTS. NOTHING.",
+      "director_notes": {
+        "mood": "frustration",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "normal",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_newsprint",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "50+ attempts",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "pulse",
+      "voice_direction": {
+        "delivery": "analytical",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "more than fifty",
+          "nothing"
+        ],
+        "pause_after_ms": 300
+      }
+    },
+    {
+      "scene_id": 15,
+      "narration_text": "The obvious answers died quickly. A satellite would drift and repeat. An aircraft would be broad and messy. Earth transmitters are banned from that band precisely because astronomers are listening to it.",
+      "on_screen_text": "THE EASY ANSWERS DIED",
+      "director_notes": {
+        "mood": "analytical",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "subtle",
+        "pacing": "normal",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "html",
+      "visual_type": "split_comparison",
+      "visual_data": {
+        "leftTitle": "RULED OUT",
+        "leftDesc": "Satellite, aircraft, ground transmitter",
+        "leftBadge": "All fail",
+        "rightTitle": "UNEXPLAINED",
+        "rightDesc": "Narrowband, hydrogen line, 72s",
+        "rightBadge": "Still open"
+      },
+      "sfx_cue": "blip",
+      "voice_direction": {
+        "delivery": "analytical",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "banned",
+          "precisely"
+        ],
+        "pause_after_ms": 300
+      }
+    },
+    {
+      "scene_id": 16,
+      "narration_text": "The direction pointed into Sagittarius, toward the crowded centre of our galaxy. Rich with stars. And with nothing that obviously explains a one time burst.",
+      "on_screen_text": "INTO SAGITTARIUS",
+      "director_notes": {
+        "mood": "mystery",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "normal",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_cream",
+        "heroAnchor": "right",
+        "heroScale": 0.7,
+        "caption": "Sagittarius",
+        "credit": "Sky region near Chi Sagittarii",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "whoosh",
+      "voice_direction": {
+        "delivery": "calm",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "Sagittarius",
+          "one time"
+        ],
+        "pause_after_ms": 300
+      }
+    },
+    {
+      "scene_id": 17,
+      "narration_text": "For forty years the file stayed open. Then in twenty seventeen a professor named Antonio Paris proposed something testable. Comets.",
+      "on_screen_text": "THEN: COMETS",
+      "director_notes": {
+        "mood": "turn",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "normal",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_kraft",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "Comets",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "whoosh",
+      "voice_direction": {
+        "delivery": "analytical",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "testable",
+          "comets"
+        ],
+        "pause_after_ms": 300
+      }
+    },
+    {
+      "scene_id": 18,
+      "narration_text": "Every comet drags a vast cloud of hydrogen around itself. Paris found two comets, two six six P Christensen and P two thousand eight Y two Gibbs, that were in roughly the right part of the sky in that summer of nineteen seventy seven.",
+      "on_screen_text": "TWO COMETS",
+      "director_notes": {
+        "mood": "analytical",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "normal",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_newsprint",
+        "heroAnchor": "left",
+        "heroScale": 0.7,
+        "caption": "266P / Christensen",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "blip",
+      "voice_direction": {
+        "delivery": "analytical",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "hydrogen",
+          "right part of the sky"
+        ],
+        "pause_after_ms": 300
+      }
+    },
+    {
+      "scene_id": 19,
+      "narration_text": "It was a clean idea and it got attention. It also got tested. A follow up study in twenty twenty measured those comets and found they could not produce anything close. The comet answer was dead.",
+      "on_screen_text": "TESTED. DEAD.",
+      "director_notes": {
+        "mood": "deflation",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "subtle",
+        "pacing": "normal",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "html",
+      "visual_type": "split_comparison",
+      "visual_data": {
+        "leftTitle": "PROPOSED 2017",
+        "leftDesc": "Comet hydrogen clouds",
+        "leftBadge": "Testable",
+        "rightTitle": "DISPROVEN 2020",
+        "rightDesc": "Output far too weak",
+        "rightBadge": "Ruled out"
+      },
+      "sfx_cue": "impact",
+      "voice_direction": {
+        "delivery": "analytical",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "could not",
+          "dead"
+        ],
+        "pause_after_ms": 500
+      }
+    },
+    {
+      "scene_id": 20,
+      "narration_text": "Which left the file open again, until a team went back to look not at the sky, but at the paperwork.",
+      "on_screen_text": "BACK TO THE PAPERWORK",
+      "director_notes": {
+        "mood": "turn",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "slow",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_cream",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "Not the sky. The paperwork.",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "pulse",
+      "voice_direction": {
+        "delivery": "suspense",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "paperwork"
+        ],
+        "pause_after_ms": 300
+      }
+    },
+    {
+      "scene_id": 21,
+      "narration_text": "Abel Mendez leads the Planetary Habitability Laboratory in Puerto Rico. His team started the Arecibo Wow project, digging through archived observations from the Arecibo telescope for anything that looked like the original.",
+      "on_screen_text": "THE ARECIBO WOW PROJECT",
+      "director_notes": {
+        "mood": "investigation",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "normal",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_kraft",
+        "heroAnchor": "lower-right",
+        "heroScale": 0.7,
+        "caption": "Arecibo Wow!",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "whoosh",
+      "voice_direction": {
+        "delivery": "analytical",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "Arecibo Wow project",
+          "archived"
+        ],
+        "pause_after_ms": 300
+      }
+    },
+    {
+      "scene_id": 22,
+      "narration_text": "They found them. In observations taken between February and May of twenty twenty, there were narrowband signals sitting near the hydrogen line, shaped like the Wow signal. In several different places.",
+      "on_screen_text": "THEY FOUND MORE",
+      "director_notes": {
+        "mood": "revelation",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "slow",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_cream",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "Several. Not one.",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "impact",
+      "voice_direction": {
+        "delivery": "dramatic",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "found them",
+          "several different places"
+        ],
+        "pause_after_ms": 500
+      }
+    },
+    {
+      "scene_id": 23,
+      "narration_text": "With one difference that changes the story. These were about a hundred times weaker. And they were easy to identify. They were small, cold clouds of hydrogen gas inside our own galaxy.",
+      "on_screen_text": "A HUNDRED TIMES WEAKER",
+      "director_notes": {
+        "mood": "clarity",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "normal",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_newsprint",
+        "heroAnchor": "left",
+        "heroScale": 0.7,
+        "caption": "Cold hydrogen clouds",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "pulse",
+      "voice_direction": {
+        "delivery": "analytical",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "hundred times weaker",
+          "cold clouds"
+        ],
+        "pause_after_ms": 300
+      }
+    },
+    {
+      "scene_id": 24,
+      "narration_text": "So the team asked the obvious question. What if the Wow signal was one of these ordinary clouds, caught on the one night something enormous lit it up?",
+      "on_screen_text": "WHAT IF IT WAS LIT UP?",
+      "director_notes": {
+        "mood": "insight",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "subtle",
+        "pacing": "slow",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "html",
+      "visual_type": "kinetic_quote",
+      "visual_data": {
+        "quote": "An ordinary cloud. One extraordinary night.",
+        "attribution": "Arecibo Wow!, 2024"
+      },
+      "sfx_cue": "impact",
+      "voice_direction": {
+        "delivery": "suspense",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "lit it up"
+        ],
+        "pause_after_ms": 500
+      }
+    },
+    {
+      "scene_id": 25,
+      "narration_text": "A magnetar is not a metaphor. It is the collapsed core of a dead star, a few kilometres across, with a magnetic field so violent it would scramble the atoms in your body from the distance of the Moon. When one of these flares, the energy does not stay local.",
+      "on_screen_text": "NOT A METAPHOR",
+      "director_notes": {
+        "mood": "awe",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "slow",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "ink",
+        "heroAnchor": "left",
+        "heroScale": 0.7,
+        "caption": "A few kilometres across",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "impact",
+      "voice_direction": {
+        "delivery": "dramatic",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "not a metaphor",
+          "does not stay local"
+        ],
+        "pause_after_ms": 500
+      }
+    },
+    {
+      "scene_id": 26,
+      "narration_text": "Their proposal, published in twenty twenty four, is that a burst of radiation from a magnetar, a star so magnetic it bends the physics around it, struck a cold hydrogen cloud and made it flare.",
+      "on_screen_text": "A MAGNETAR FLARE",
+      "director_notes": {
+        "mood": "awe",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "slow",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "ink",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "Magnetar",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "impact",
+      "voice_direction": {
+        "delivery": "dramatic",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "magnetar",
+          "flare"
+        ],
+        "pause_after_ms": 500
+      }
+    },
+    {
+      "scene_id": 27,
+      "narration_text": "Not a transmission. A trigger. The cloud itself briefly screamed on the hydrogen line, far brighter than it ever normally could, for as long as the flare lasted.",
+      "on_screen_text": "NOT A MESSAGE. A TRIGGER.",
+      "director_notes": {
+        "mood": "revelation",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "slow",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_cream",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "The cloud screamed",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "pulse",
+      "voice_direction": {
+        "delivery": "dramatic",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "not a transmission",
+          "trigger"
+        ],
+        "pause_after_ms": 300
+      }
+    },
+    {
+      "scene_id": 28,
+      "narration_text": "The team were careful about it. The first version had not been peer reviewed, and one of the co authors publicly called the idea a bit speculative. That honesty matters, because the next part is where it gets stronger.",
+      "on_screen_text": "THEY SAID: SPECULATIVE",
+      "director_notes": {
+        "mood": "fairness",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "normal",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_newsprint",
+        "heroAnchor": "right",
+        "heroScale": 0.7,
+        "caption": "“A bit speculative”",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "blip",
+      "voice_direction": {
+        "delivery": "analytical",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "peer reviewed",
+          "speculative"
+        ],
+        "pause_after_ms": 300
+      }
+    },
+    {
+      "scene_id": 29,
+      "narration_text": "In twenty twenty five the same team went further. They re-derived the signal's parameters from the original records and published what they call the most precise assessment of it to date. The Wow signal is better measured now than it was in the year it was found.",
+      "on_screen_text": "BETTER MEASURED NOW",
+      "director_notes": {
+        "mood": "weight",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "normal",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_cream",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "Measured better in 2025 than 1977",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "blip",
+      "voice_direction": {
+        "delivery": "analytical",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "most precise",
+          "better measured now"
+        ],
+        "pause_after_ms": 300
+      }
+    },
+    {
+      "scene_id": 30,
+      "narration_text": "Going back through the Big Ear archive, they found a sign error, an inversion in how the old data had been handled. Correcting it lined up every hydrogen cloud in that archive with modern surveys of the sky.",
+      "on_screen_text": "A SIGN ERROR",
+      "director_notes": {
+        "mood": "revelation",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "slow",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_kraft",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "One inverted sign",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "impact",
+      "voice_direction": {
+        "delivery": "dramatic",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "sign error",
+          "lined up"
+        ],
+        "pause_after_ms": 500
+      }
+    },
+    {
+      "scene_id": 31,
+      "narration_text": "And notice what the natural explanation handles that the alien one never could. A civilisation that transmits once, for seventy two seconds, on the obvious frequency, and then goes silent for fifty years, makes no sense. A cloud lit up by a passing flare makes perfect sense. It only happens once because the flare only happens once.",
+      "on_screen_text": "ONLY HAPPENS ONCE",
+      "director_notes": {
+        "mood": "insight",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "subtle",
+        "pacing": "slow",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "html",
+      "visual_type": "kinetic_quote",
+      "visual_data": {
+        "quote": "It only happens once because the flare only happens once.",
+        "attribution": "The argument that does the work"
+      },
+      "sfx_cue": "impact",
+      "voice_direction": {
+        "delivery": "dramatic",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "makes no sense",
+          "only happens once"
+        ],
+        "pause_after_ms": 500
+      }
+    },
+    {
+      "scene_id": 32,
+      "narration_text": "Forty nine year old measurements, suddenly agreeing with instruments built decades later. That is the kind of result that is hard to get by accident.",
+      "on_screen_text": "FORTY NINE YEARS LATER",
+      "director_notes": {
+        "mood": "weight",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "slow",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_cream",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "1977 agrees with today",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "pulse",
+      "voice_direction": {
+        "delivery": "dramatic",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "hard to get by accident"
+        ],
+        "pause_after_ms": 300
+      }
+    },
+    {
+      "scene_id": 33,
+      "narration_text": "The last thing worth saying is about where the answer came from. Not a new telescope. Not a bigger dish. A team reading old paper carefully enough to find a sign pointing the wrong way. The archive turned out to be the instrument.",
+      "on_screen_text": "THE ARCHIVE WAS THE INSTRUMENT",
+      "director_notes": {
+        "mood": "closing",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "normal",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_kraft",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "The archive was the instrument",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "pulse",
+      "voice_direction": {
+        "delivery": "inspiring",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "old paper",
+          "the instrument"
+        ],
+        "pause_after_ms": 300
+      }
+    },
+    {
+      "scene_id": 34,
+      "narration_text": "By twenty twenty six the team were describing something more specific. Not just a bright cloud. Possibly the first ever recorded case of hydrogen line superradiance, a burst of coherent emission, in a real astrophysical setting.",
+      "on_screen_text": "SUPERRADIANCE",
+      "director_notes": {
+        "mood": "awe",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "slow",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "ink",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "Superradiance",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "impact",
+      "voice_direction": {
+        "delivery": "dramatic",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "first ever recorded",
+          "superradiance"
+        ],
+        "pause_after_ms": 500
+      }
+    },
+    {
+      "scene_id": 35,
+      "narration_text": "Which leaves the strangest version of this story. The Wow signal may not be aliens. It may be the first time humans accidentally recorded a kind of natural event nobody had ever seen.",
+      "on_screen_text": "STRANGER THAN ALIENS",
+      "director_notes": {
+        "mood": "revelation",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "slow",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_cream",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "Stranger than aliens",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "impact",
+      "voice_direction": {
+        "delivery": "dramatic",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "first time",
+          "nobody had ever seen"
+        ],
+        "pause_after_ms": 500
+      }
+    },
+    {
+      "scene_id": 36,
+      "narration_text": "And it is still not finished. The explanation is a hypothesis, not a verdict. The signal has still never repeated. The file is still open.",
+      "on_screen_text": "STILL OPEN",
+      "director_notes": {
+        "mood": "unresolved",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "locked",
+        "pacing": "slow",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "ink",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "Still open",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 2.5,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "pulse",
+      "voice_direction": {
+        "delivery": "suspense",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "hypothesis",
+          "still never repeated"
+        ],
+        "pause_after_ms": 300
+      }
+    },
+    {
+      "scene_id": 37,
+      "narration_text": "Everything that made that signal look artificial, the strength, the narrowness, the exact frequency, is now the same evidence pointing at something natural and brand new. Same six characters. Opposite meaning.",
+      "on_screen_text": "SAME SIX CHARACTERS",
+      "director_notes": {
+        "mood": "closing",
+        "visual_style": "Vox paper collage: one hero, heavy negative space, cream/newsprint/kraft stock, single gold accent",
+        "camera_movement": "subtle",
+        "pacing": "slow",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "html",
+      "visual_type": "atmospheric_outro",
+      "visual_data": {
+        "heading": "Same six characters. Opposite meaning.",
+        "footer": "Veriova",
+        "cta": "Which explanation do you find harder to accept?"
+      },
+      "sfx_cue": "impact",
+      "voice_direction": {
+        "delivery": "suspense",
+        "rate_wpm": 128,
+        "emphasis_words": [
+          "same evidence",
+          "opposite meaning"
+        ],
+        "pause_after_ms": 500
+      }
+    }
+  ]
+}

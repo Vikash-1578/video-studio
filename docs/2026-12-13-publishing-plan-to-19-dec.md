@@ -11,18 +11,23 @@ in that lane (weird science / anomaly with a high-IQ hook) instead of jumping
 between formats. The Wow! Signal is the same shape: a number, a documented record,
 and a genuinely fresh 2024-2026 development that almost no other video has.
 
+## Where the scripts live
+
+Authored scene plans live in `plans/`, not `data/`. `data/` is gitignored because
+it holds render output, so anything written there never reaches the repo.
+
 ## Ready to render
 
 | Folder | What | Length |
 |---|---|---|
-| `data/veriova-wow-signal/` | Long-form, 37 scenes | ~10-11 min |
-| `data/wow-reel-1-six-characters/` | Short / Reel | ~30s |
-| `data/wow-reel-2-seventy-two/` | Short / Reel | ~30s |
-| `data/wow-reel-3-telescope/` | Short / Reel | ~24s |
-| `data/wow-reel-4-frequency/` | Short / Reel | ~28s |
-| `data/wow-reel-5-comets/` | Short / Reel | ~31s |
-| `data/wow-reel-6-sign-error/` | Short / Reel | ~32s |
-| `data/vox-smoke-test/` | One scene, look check only | 5s |
+| `plans/veriova-wow-signal/` | Long-form, 37 scenes | ~10-11 min |
+| `plans/wow-reel-1-six-characters/` | Short / Reel | ~30s |
+| `plans/wow-reel-2-seventy-two/` | Short / Reel | ~30s |
+| `plans/wow-reel-3-telescope/` | Short / Reel | ~24s |
+| `plans/wow-reel-4-frequency/` | Short / Reel | ~28s |
+| `plans/wow-reel-5-comets/` | Short / Reel | ~31s |
+| `plans/wow-reel-6-sign-error/` | Short / Reel | ~32s |
+| `plans/vox-smoke-test/` | One scene, look check only | 5s |
 
 The six shorts are **not** cut from the long video. The channel already has a
 1-view Short that was a raw mid-video clip; these are standalone scripts with

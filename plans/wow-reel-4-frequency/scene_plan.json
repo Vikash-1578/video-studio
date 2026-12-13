@@ -1,0 +1,124 @@
+{
+  "video_id": "wow-reel-4-frequency",
+  "topic": "Wow! Signal - standalone short",
+  "metadata": {
+    "titles": [
+      "The One Frequency Anyone In The Galaxy Could Guess",
+      "Why Astronomers Watch 1420 Megahertz",
+      "The Number We Agreed To Listen On"
+    ],
+    "description": "Full breakdown of the Wow! Signal on the channel.\n\nSources in the pinned comment.",
+    "tags": [
+      "wow signal",
+      "radio astronomy",
+      "unexplained",
+      "space mystery",
+      "1977",
+      "seti",
+      "unsolved",
+      "shorts"
+    ],
+    "thumbnail_prompt": "Aged green printout, six characters circled in red, heavy negative space, one gold accent"
+  },
+  "scenes": [
+    {
+      "scene_id": 1,
+      "narration_text": "There is one radio frequency that any technological species in the galaxy would independently know about. In nineteen seventy seven something screamed on it.",
+      "on_screen_text": "ONE FREQUENCY",
+      "director_notes": {
+        "mood": "suspense",
+        "visual_style": "Vox paper collage, vertical safe: hero centred, captions clear of top and bottom thirds",
+        "camera_movement": "locked",
+        "pacing": "fast",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_cream",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "1420 MHz",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 1.6,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "impact",
+      "voice_direction": {
+        "delivery": "suspense",
+        "rate_wpm": 135,
+        "emphasis_words": [],
+        "pause_after_ms": 250
+      }
+    },
+    {
+      "scene_id": 2,
+      "narration_text": "Hydrogen is the most common atom in the universe, and it hums at fourteen twenty megahertz. You do not need to share a language to know that number.",
+      "on_screen_text": "HYDROGEN HUMS",
+      "director_notes": {
+        "mood": "suspense",
+        "visual_style": "Vox paper collage, vertical safe: hero centred, captions clear of top and bottom thirds",
+        "camera_movement": "locked",
+        "pacing": "fast",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_cream",
+        "heroAnchor": "left",
+        "heroScale": 0.7,
+        "caption": "The most common atom",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 1.6,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "pulse",
+      "voice_direction": {
+        "delivery": "suspense",
+        "rate_wpm": 135,
+        "emphasis_words": [],
+        "pause_after_ms": 250
+      }
+    },
+    {
+      "scene_id": 3,
+      "narration_text": "Then a signal arrived on it, lasted seventy two seconds, and never returned.",
+      "on_screen_text": "THEN IT ARRIVED",
+      "director_notes": {
+        "mood": "suspense",
+        "visual_style": "Vox paper collage, vertical safe: hero centred, captions clear of top and bottom thirds",
+        "camera_movement": "locked",
+        "pacing": "fast",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "ink",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "Then it arrived",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 1.6,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "impact",
+      "voice_direction": {
+        "delivery": "suspense",
+        "rate_wpm": 135,
+        "emphasis_words": [],
+        "pause_after_ms": 250
+      }
+    }
+  ]
+}
