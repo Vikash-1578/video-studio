@@ -219,13 +219,18 @@ export function seedsFromProfile(profile: ChannelProfile): string[] {
 export async function suggestTopics(options: SuggestOptions = {}): Promise<TopicSuggestionReport> {
   const cfg = loadResearchConfig();
   const now = options.now ?? Date.now();
-  let seeds = options.seeds ?? cfg.suggest.seeds;
-  if (seeds.length === 0) {
+  let seeds = options.seeds;
+  if (!seeds) {
+    let profile: ChannelProfile | null = null;
     try {
-      seeds = seedsFromProfile(loadChannelProfile());
+      profile = loadChannelProfile();
     } catch {
-      seeds = [];
+      profile = null;
     }
+    // The channel's own winners (from onboarding) go first, so they get the YouTube searches.
+    const winners = profile?.insights?.seed_topics ?? [];
+    const base = cfg.suggest.seeds.length > 0 ? cfg.suggest.seeds : profile ? seedsFromProfile(profile) : [];
+    seeds = [...new Set([...winners, ...base])];
   }
   if (seeds.length === 0) {
     throw new Error('No seed topics: add "suggest.seeds" to config/research.json or pass --seed.');

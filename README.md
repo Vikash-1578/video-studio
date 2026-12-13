@@ -28,7 +28,26 @@ Copy-Item .env.example .env
 .\python\setup.ps1          # torch cu128 + python/requirements-audio.txt + audio_doctor
 npm run audio:doctor          # PASS/FAIL for VoxCPM2, DeepFilterNet, earshot, Whisper, ffmpeg
 npm run audio:test            # end-to-end: 2 test lines -> data/_audio_smoke_test/
+npm run setup                 # asks for the YouTube API key (optional) and your channel link
 ```
+
+`npm run setup` checks the YouTube Data API key with one cheap call and saves it to `.env` (gitignored). Skipping it is fine: research then runs in browser mode. It then asks for your channel link (or any video link from the channel) and builds the channel profile. Coding agents that cannot answer prompts use `npm run setup -- --key <KEY> --channel <link>` or `--skip`. Claude Code, Codex and Antigravity read `AGENTS.md` (and `CLAUDE.md` / `GEMINI.md`), which walks them through this.
+
+## Channel onboarding
+
+```powershell
+npm run cli -- channel onboard --url https://www.youtube.com/@yourchannel --update-profile
+npm run cli -- channel ingest data/channel_onboarding/<folder>/results.json   # browser mode only
+npm run cli -- channel show
+```
+
+With a key, the channel and its last 50 uploads are read through the API (about 4 quota units). Without a key, or with `--browser`, it writes a brief for the coding agent to fill in the browser; the latest 15 uploads are pre-filled from the public RSS feed when the channel id is known. Either way it saves `config/channel_insights.json`:
+
+- **Purpose, niche and audience**: from the channel description, recurring title words and `config/channel.json`'s sub-niches.
+- **Best and weakest long videos**, each against the channel's median, plus cadence and title patterns (questions, numbers, length).
+- **What to upload next** and a **growth plan** built from those numbers.
+
+The channel profile loads it, so the research brief shows the channel's own best performers, `research --suggest` starts from its winning topics, and its long videos are added to the topic history for the repeat check (`--no-history` to skip). `--update-profile` writes only the channel id and handle into `config/channel.json`. Public data cannot show watch time, click-through rate or audience split; check those in YouTube Studio.
 
 ## CLI Usage
 
@@ -80,6 +99,27 @@ What a topic research run gives you (`data/research_data.json`):
 `research --suggest` starts from the seed phrases in `config/research.json` (or the channel's `sub_niches` if there are none). It collects ideas from YouTube autocomplete for each region, Google Trends rising searches, and the titles of small-channel winners, then ranks them. Topics the channel already covered are left out and listed separately. Results go to `data/topic_suggestions.json`.
 
 Autocomplete needs no API key and no quota, so `--suggest` still works without `YOUTUBE_API_KEY`; it just skips the outlier part and says so. YouTube `search.list` costs 100 quota units per call. A topic research run with 2 regions makes 4 searches (about 400 units plus a few for video and channel details). `--suggest` makes 4 searches for each of the first `max_youtube_seeds` seeds, and `--deep N` adds one full research run per topic. The default daily quota is 10,000 units.
+
+### Browser research (no API key)
+
+```powershell
+npm run cli -- research --topic "Tunguska event" --browser          # automatic when no key is set
+npm run cli -- research ingest data/browser_research/<folder>/results.json
+```
+
+Research writes `BRIEF.md` (a checklist with every search URL by region and window, the Trends pages, and which comments to collect), `results.json` (the template) and `results.schema.json`. The coding agent fills it in the browser, reading values by meaning and writing `null` for anything a page does not show; it never downloads videos. `research ingest` validates each field and names any bad one, checks counts and dates against public RSS feeds, fetches public captions, scores the topic exactly like API research and records the source and completeness (full, partial or thin). If anything is missing it writes `followup.md` to fill before running ingest again. Filled results are cached for 3 days.
+
+Keyless sources are used in both modes: YouTube autocomplete, channel RSS feeds, public captions and Wikipedia.
+
+### Depth, cache and quota
+
+- `--depth quick|standard|deep` (default in `config/research.json`): quick reads the recent window only with 10 results and no transcripts or comments; standard reads both windows with 20 results, 3 transcripts and 3 videos of comments; deep reads 50 results, 8 and 8.
+- Results are cached by type (`cache_hours` in `config/research.json`: searches 24 hours, channels 7 days, transcripts 30 days). `--refresh` or `--no-cache` ignores the cache.
+- Before an API run the CLI prints its quota estimate. It warns past 80% of the daily 10,000 units and refuses a run over `quota.max_units_per_run` (1,500) or over what is left today (resets at midnight Pacific time). `npm run cli -- research quota` shows today's use. Video, channel and comment lookups cost 1 unit each, batched 50 ids at a time, and reuse the ids from the search.
+
+### Gap analysis and the research brief
+
+Each run reads titles, descriptions, transcripts and top comments of the leading videos and lists what they leave out: questions viewers keep asking, angles nobody covers and claims that need checking. Everything a script needs goes into one brief, `data/research_brief.md` (and `.json`): verdict and scores, data quality, sourced facts, gaps and viewer questions, small-channel winners, hook angles, titles to avoid, channel fit and retention patterns. The script agent must read it in full before writing (`skills/scriptwriter.md`), and the script step logs where it is.
 
 When you run with `--script`, research is optional extra context. It uses `--topic`, or the script's own `topic` if you leave `--topic` out. If research fails, the run carries on with the last saved research for that topic, or without research. When the saved research is about the same topic as the script, a short `research_summary` (gap score, regions, outliers, rising searches, repeat check) is added to the scene plan. Research about a different topic is never attached. `--skip-research` turns this off.
 
