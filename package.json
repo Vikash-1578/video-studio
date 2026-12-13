@@ -9,7 +9,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "audio:test": "tsx src/cli/audioSmokeTest.ts",
-    "audio:doctor": "node -e \"const p=require('fs').existsSync('python/venv/Scripts/python.exe')?'python/venv/Scripts/python.exe':'python/venv/bin/python';require('child_process').execFileSync(p,['python/audio_doctor.py','--deep'],{stdio:'inherit'})\""
+    "audio:doctor": "node -e \"const p=require('fs').existsSync('python/venv/Scripts/python.exe')?'python/venv/Scripts/python.exe':'python/venv/bin/python';require('child_process').execFileSync(p,['python/audio_doctor.py','--deep'],{stdio:'inherit'})\"",
+    "lemo:setup": "node scripts/setup-lemo.mjs",
+    "study": "tsx src/cli/study.ts"
   },
   "repository": {
     "type": "git",

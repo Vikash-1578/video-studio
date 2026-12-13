@@ -1,8 +1,9 @@
+import os from 'node:os';
 import path from 'node:path';
 import fs from 'fs-extra';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { validateScenePlan } from '../schemas/contracts.js';
-import { resolveLemoOpuscarDir } from '../src/visual-engine/lemoAdapter.js';
+import { findLemoOpuscarDir, resolveLemoOpuscarDir } from '../src/visual-engine/lemoAdapter.js';
 import {
   resolveBlenderBinary,
   resolveSceneEngine,
@@ -156,6 +157,42 @@ describe('Unified Documentary Visual Router', () => {
     expect(await fs.pathExists(path.resolve('python', 'blender_worker.py'))).toBe(true);
     const blenderBin = await resolveBlenderBinary();
     expect(blenderBin.toLowerCase()).toContain('blender');
+  });
+});
+
+// Lemo-Opuscar is an optional local install (npm run lemo:setup), so its
+// real-checkout test only runs where it is installed.
+const installedLemoDir = await findLemoOpuscarDir();
+
+describe('Lemo-Opuscar discovery', () => {
+  const savedPath = process.env.LEMO_OPUSCAR_PATH;
+  const savedDir = process.env.LEMO_OPUSCAR_DIR;
+  afterEach(() => {
+    if (savedPath === undefined) delete process.env.LEMO_OPUSCAR_PATH;
+    else process.env.LEMO_OPUSCAR_PATH = savedPath;
+    if (savedDir === undefined) delete process.env.LEMO_OPUSCAR_DIR;
+    else process.env.LEMO_OPUSCAR_DIR = savedDir;
+  });
+
+  it('uses LEMO_OPUSCAR_PATH when it points at a checkout', async () => {
+    const fake = await fs.mkdtemp(path.join(os.tmpdir(), 'lemo-'));
+    await fs.outputFile(path.join(fake, 'core', 'render', 'video.mjs'), '// stub\n');
+    process.env.LEMO_OPUSCAR_PATH = fake;
+    delete process.env.LEMO_OPUSCAR_DIR;
+    expect(await resolveLemoOpuscarDir()).toBe(path.resolve(fake));
+    await fs.remove(fake);
+  });
+
+  it('still honours the older LEMO_OPUSCAR_DIR name', async () => {
+    const fake = await fs.mkdtemp(path.join(os.tmpdir(), 'lemo-'));
+    await fs.outputFile(path.join(fake, 'core', 'render', 'video.mjs'), '// stub\n');
+    delete process.env.LEMO_OPUSCAR_PATH;
+    process.env.LEMO_OPUSCAR_DIR = fake;
+    expect(await findLemoOpuscarDir()).toBe(path.resolve(fake));
+    await fs.remove(fake);
+  });
+
+  it.skipIf(!installedLemoDir)('finds the installed Lemo-Opuscar renderer', async () => {
     const lemoDir = await resolveLemoOpuscarDir();
     expect(await fs.pathExists(path.join(lemoDir, 'core', 'render', 'video.mjs'))).toBe(true);
   });

@@ -23,3 +23,6 @@ data/**/output/
 *.wav
 !public/assets/sfx/**/*.wav
 *.mov
+
+# rendering add-ons
+vendor/
