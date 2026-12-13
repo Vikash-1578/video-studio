@@ -189,6 +189,8 @@ export const GRADE_FILTERS: Record<ColorGrade, string> = {
   cool_newsroom: 'eq=contrast=1.06:saturation=0.88,colorbalance=rs=-0.02:bs=0.03:rh=-0.01:bh=0.02',
   neutral_print: 'eq=contrast=1.03:saturation=0.95',
   faded_sepia: "eq=contrast=0.96:saturation=0.78,colorbalance=rm=0.04:bm=-0.04,curves=all='0/0.04 1/0.97'",
+  // Ghost Editor's "cinematic" look: contrast 1.06, saturation 0.82, brightness 0.97.
+  film_doc: 'eq=contrast=1.06:saturation=0.82:brightness=-0.015',
 };
 
 /**

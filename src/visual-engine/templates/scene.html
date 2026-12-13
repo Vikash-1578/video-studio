@@ -597,6 +597,60 @@
         text-shadow: none;
         transform: scale(1.12);
       }
+
+      /* Caption treatments adapted from Ghost Editor (MIT): see THIRD_PARTY_NOTICES.md */
+      body.cap-editorial #caption-box,
+      body.cap-serif #caption-box,
+      body.cap-wipe #caption-box,
+      body.cap-land #caption-box {
+        background: transparent;
+        border: none;
+        box-shadow: none;
+      }
+      body.cap-editorial #caption-box { font-size: 44px; font-weight: 600; text-transform: lowercase; }
+      body.cap-editorial .cap-word { color: var(--ink, #f8fafc); opacity: 1; }
+      body.cap-editorial .cap-word.past { opacity: 0.45; }
+      body.cap-editorial .cap-word.future { visibility: hidden; }
+      body.cap-editorial .cap-word.active { color: var(--ink, #f8fafc); text-shadow: none; }
+      body.cap-serif #caption-box { font-size: 40px; font-weight: 700; }
+      body.cap-serif .cap-word { color: var(--ink, #f8fafc); opacity: 0.75; }
+      body.cap-serif .cap-word.active { opacity: 1; color: var(--ink, #f8fafc); text-shadow: none; }
+      body.cap-serif .cap-word.kw {
+        font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+        font-style: italic;
+        font-weight: 600;
+        font-size: 1.18em;
+        opacity: 1;
+        color: var(--accent, #d4a72c);
+        text-shadow: 0 0 22px rgba(var(--accent-rgb, 212, 167, 44), 0.55);
+      }
+      body.cap-wipe #caption-box { font-size: 40px; font-weight: 800; }
+      body.cap-wipe .cap-word {
+        color: var(--ink, #f8fafc);
+        padding: 0 6px;
+        background-image: linear-gradient(var(--accent, #d4a72c), var(--accent, #d4a72c));
+        background-repeat: no-repeat;
+        background-position: 0 88%;
+        background-size: 0% 42%;
+      }
+      body.cap-wipe .cap-word.active { color: var(--ink, #f8fafc); text-shadow: none; }
+      body.cap-land #caption-box { font-size: 38px; font-weight: 500; line-height: 1.15; }
+      body.cap-land .cap-word { color: var(--ink, #f8fafc); }
+      body.cap-land .cap-word.future { visibility: hidden; }
+      body.cap-land .cap-word.active { color: var(--ink, #f8fafc); text-shadow: none; }
+      body.cap-land .cap-heavy {
+        display: block;
+        margin-top: 4px;
+        font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+        font-weight: 700;
+        font-size: 84px;
+        line-height: 1;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--ink, #f8fafc);
+      }
+      body.cap-land .cap-heavy.future { visibility: hidden; }
+      body.cap-land #caption-wrap { bottom: 84px; }
     </style>
   </head>
   <body>
@@ -776,12 +830,78 @@
         const rel = Math.min(0.999, Math.max(0, (timeSeconds - seg.startSec) / segDur));
         const activeIdx = Math.floor(rel * seg.words.length);
 
-        box.innerHTML = seg.words
-          .map(
-            (w, idx) =>
-              `<span class="cap-word${idx === activeIdx ? ' active' : ''}">${escapeHtml(w)}</span>`,
-          )
-          .join('');
+        const mode = document.body.dataset.cap || '';
+        if (!mode) {
+          box.innerHTML = seg.words
+            .map(
+              (w, idx) =>
+                `<span class="cap-word${idx === activeIdx ? ' active' : ''}">${escapeHtml(w)}</span>`,
+            )
+            .join('');
+          return;
+        }
+        renderStyledCaption(box, mode, seg.words, activeIdx, rel * seg.words.length - activeIdx);
+      }
+
+      /** The line's keyword: its longest word (ties go to the later one), if it is long enough to carry weight. */
+      function captionKeywordIndex(words) {
+        let best = -1;
+        let bestLen = 4;
+        words.forEach((w, i) => {
+          const len = String(w).replace(/[^\p{L}\p{N}]/gu, '').length;
+          if (len >= bestLen) {
+            best = i;
+            bestLen = len;
+          }
+        });
+        return best;
+      }
+
+      /**
+       * Caption treatments adapted from Ghost Editor (MIT). Every value comes
+       * from the time passed in, so any frame can be seeked to directly.
+       * wordProgress is 0..1 through the active word.
+       */
+      function renderStyledCaption(box, mode, words, activeIdx, wordProgress) {
+        const wp = Math.min(1, Math.max(0, wordProgress));
+        const kw = captionKeywordIndex(words);
+        const state = (idx) => (idx < activeIdx ? 'past' : idx === activeIdx ? 'active' : 'future');
+        let html = '';
+        if (mode === 'editorial') {
+          html = words
+            .map((w, idx) => {
+              const st = state(idx);
+              // Blur-in over the first third of the word, like Ghost Editor's editorial captions.
+              const blur = st === 'active' ? (1 - Math.min(1, wp * 3)) * 8 : 0;
+              const style = blur > 0.05 ? ` style="filter: blur(${blur.toFixed(2)}px)"` : '';
+              return `<span class="cap-word ${st}"${style}>${escapeHtml(w)}</span>`;
+            })
+            .join('');
+        } else if (mode === 'serif') {
+          html = words
+            .map((w, idx) => {
+              const cls = `cap-word ${state(idx)}${idx === kw ? ' kw' : ''}`;
+              return `<span class="${cls}">${escapeHtml(w)}</span>`;
+            })
+            .join('');
+        } else if (mode === 'wipe') {
+          html = words
+            .map((w, idx) => {
+              const st = state(idx);
+              const size = st === 'past' ? 0 : st === 'active' ? Math.min(1, wp * 1.6) * 100 : 0;
+              return `<span class="cap-word ${st}" style="background-size: ${size.toFixed(1)}% 42%">${escapeHtml(w)}</span>`;
+            })
+            .join('');
+        } else if (mode === 'land') {
+          // Kinetic doc: each word appears in one frame, already in its final place; one heavy word under the line.
+          const line = words
+            .map((w, idx) => (idx === kw ? '' : `<span class="cap-word ${state(idx)}">${escapeHtml(w)}</span>`))
+            .join('');
+          const heavy =
+            kw >= 0 ? `<span class="cap-heavy ${kw <= activeIdx ? 'shown' : 'future'}">${escapeHtml(words[kw])}</span>` : '';
+          html = `<span class="cap-line">${line}</span>${heavy}`;
+        }
+        box.innerHTML = html;
       }
 
       function buildVisualMarkup(mode, data) {
@@ -1006,9 +1126,20 @@
         if (cine.surface === 'paper_newsprint') body.classList.add('paper-newsprint');
         if (cine.surface === 'paper_kraft') body.classList.add('paper-kraft');
         const capClass =
-          { bar: 'cap-bar', lower_third: 'cap-lower', paper_strip: 'cap-strip', word_pop: 'cap-pop' }[cine.caption] ||
-          'cap-bar';
+          {
+            bar: 'cap-bar',
+            lower_third: 'cap-lower',
+            paper_strip: 'cap-strip',
+            word_pop: 'cap-pop',
+            editorial_blur: 'cap-editorial',
+            serif_keyword: 'cap-serif',
+            highlight_wipe: 'cap-wipe',
+            word_land: 'cap-land',
+          }[cine.caption] || 'cap-bar';
         body.classList.add(capClass);
+        const styledModes = { 'cap-editorial': 'editorial', 'cap-serif': 'serif', 'cap-wipe': 'wipe', 'cap-land': 'land' };
+        if (styledModes[capClass]) body.dataset.cap = styledModes[capClass];
+        body.style.setProperty('--accent-rgb', hexToRgb(cine.accent || '#d4a72c'));
         body.style.setProperty('--accent', cine.accent || '#d4a72c');
         if (isPaper) buildPaperScraps(cine);
       }
@@ -1146,7 +1277,25 @@
         });
 
         // Cinematic: every value is computed from t, so any frame can be seeked to directly.
-        const revealDur = Math.min(0.9, Math.max(0.45, totalDuration * 0.18));
+        const cinePacing = (cine && cine.pacing) || { beat: 0, punch: 0, reveal_scale: 1 };
+        const revealDur =
+          Math.min(0.9, Math.max(0.45, totalDuration * 0.18)) * Math.min(1.6, Math.max(0.5, Number(cinePacing.reveal_scale) || 1));
+        const rigEl = document.getElementById('camera-rig');
+        /**
+         * Ghost Editor's Kinetic doc rule, "something new every ~1.25 s": a
+         * 2-frame punch-in that steps the frame in, then back out on the next
+         * beat. Never in the last 0.3 s, so the cut out stays clean.
+         */
+        function punchAt(t) {
+          const beat = Number(cinePacing.beat) || 0;
+          const punch = Number(cinePacing.punch) || 0;
+          if (beat <= 0 || punch <= 0 || t > totalDuration - 0.3) return 1;
+          const k = Math.floor(t / beat);
+          if (k < 1) return 1;
+          const level = (n) => (n % 2 === 1 ? punch : 0);
+          const ramp = Math.min(1, (t - k * beat) / (2 / 30));
+          return 1 + level(k - 1) + (level(k) - level(k - 1)) * ramp;
+        }
         const depthLayers = [
           { el: document.getElementById('paper-back'), k: 0.35 },
           { el: document.getElementById('paper-mid'), k: 0.7 },
@@ -1161,7 +1310,7 @@
           let jx = 0;
           let jy = 0;
           let jr = 0;
-          if (cine.hand_jitter) {
+          if (cine.jitter || cine.hand_jitter) {
             const step = seededRng((Number(cine.seed) || 1) + Math.floor(t * 12) * 7919);
             jx = (step() - 0.5) * 1.4;
             jy = (step() - 0.5) * 1.4;
@@ -1176,6 +1325,10 @@
             const jit = el === heroLayer ? 1 : 0;
             el.style.transform = `translate(${(baseX + cam.x * kk + jx * jit).toFixed(2)}px, ${(cam.y * kk + jy * jit).toFixed(2)}px) rotate(${(jr * jit).toFixed(3)}deg) scale(${sc.toFixed(4)})`;
           });
+          if (rigEl) {
+            const pk = punchAt(t);
+            rigEl.style.transform = pk === 1 ? '' : `scale(${pk.toFixed(4)})`;
+          }
           if (heroLayer) {
             const rp = reveal === 'fade_rise' ? 1 : Math.min(1, t / revealDur);
             const eased = 1 - Math.pow(1 - rp, 3);

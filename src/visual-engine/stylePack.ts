@@ -2,8 +2,8 @@ import path from 'node:path';
 import fs from 'fs-extra';
 import {
   CameraMoveSchema,
-  CaptionTreatmentSchema,
   ColorGradeSchema,
+  PacingSchema,
   PaperTextureSchema,
   RevealStyleSchema,
   SceneTransitionSchema,
@@ -17,8 +17,10 @@ import {
   type SceneTransition,
   type StyleHistory,
   type StylePack,
+  type StyleProfile,
 } from '../../schemas/contracts.js';
 import { logger } from '../utils/logger.js';
+import { PACING_PROFILES, pacingDirectives } from './ghostEditorStyles.js';
 
 /**
  * Variety system.
@@ -104,26 +106,48 @@ export interface PickStylePackOptions {
   history?: StyleHistory;
   avoidLast?: number;
   surfaces?: PaperSurface[];
+  /**
+   * A studied reference profile (see referenceStudy.ts). It narrows the option
+   * pools to what the reference does; the originality rules still apply, so
+   * two videos from one profile still look different from each other.
+   */
+  profile?: StyleProfile;
 }
 
-function buildCandidate(rng: () => number, surfaces: PaperSurface[], seed: number): StylePack {
+function buildCandidate(
+  rng: () => number,
+  surfaces: PaperSurface[],
+  seed: number,
+  profile?: StyleProfile,
+): StylePack {
   const surface = pick(rng, surfaces);
+  const pacing = profile?.pacing ?? pick(rng, PacingSchema.options);
+  const pacingProfile = PACING_PROFILES[pacing];
+  const transitionPool = (profile?.transitions ?? pacingProfile.transitions).filter((t) =>
+    SceneTransitionSchema.options.includes(t),
+  );
   // A plain cut always stays available; Vox-style edits still use plenty of them.
-  const moving = SceneTransitionSchema.options.filter((t) => t !== 'cut');
-  const transitions: SceneTransition[] = ['cut', ...pickSubset(rng, moving, 2, 4)];
+  const moving = transitionPool.filter((t) => t !== 'cut');
+  const transitions: SceneTransition[] = [
+    'cut',
+    ...pickSubset(rng, moving, Math.min(1, moving.length), Math.min(4, moving.length)),
+  ];
+  const cameraPool = profile?.cameras ?? CameraMoveSchema.options;
   const pack: Omit<StylePack, 'id'> = {
     seed,
     surface,
     texture: pick(rng, PaperTextureSchema.options),
     texture_opacity: round(0.28 + rng() * 0.22),
-    grade: pick(rng, ColorGradeSchema.options),
+    grade: pick(rng, profile?.grades ?? ColorGradeSchema.options),
     grain: round(4 + rng() * 6, 1),
     vignette: rng() < 0.6,
     accent: pick(rng, GOLD_ACCENTS),
-    caption: pick(rng, CaptionTreatmentSchema.options),
+    caption: pick(rng, profile?.captions ?? pacingProfile.captions),
     transitions,
+    pacing,
+    ...(profile ? { profile: profile.name } : {}),
     reveals: pickSubset(rng, RevealStyleSchema.options, 3, 4),
-    cameras: pickSubset(rng, CameraMoveSchema.options, 2, 3),
+    cameras: pickSubset(rng, cameraPool, 2, Math.min(3, cameraPool.length)),
     parallax: round(0.3 + rng() * 0.6),
     hand_jitter: surface !== 'ink' && rng() < 0.7,
   };
@@ -137,11 +161,15 @@ export function stylePackSignature(pack: Omit<StylePack, 'id' | 'seed'>): string
     pack.texture,
     pack.grade,
     pack.caption,
+    pack.pacing,
     [...pack.transitions].sort().join('+'),
     [...pack.reveals].sort().join('+'),
     [...pack.cameras].sort().join('+'),
   ].join('|');
 }
+
+/** Number of features stylePackDistance compares. */
+export const MAX_PACK_DISTANCE = 8;
 
 /** How many visible features differ between two packs (0 = same look). */
 export function stylePackDistance(a: StylePack, b: StylePack): number {
@@ -151,6 +179,7 @@ export function stylePackDistance(a: StylePack, b: StylePack): number {
   if (a.texture !== b.texture) d += 1;
   if (a.grade !== b.grade) d += 1;
   if (a.caption !== b.caption) d += 1;
+  if (a.pacing !== b.pacing) d += 1;
   if (!sameSet(a.transitions, b.transitions)) d += 1;
   if (!sameSet(a.reveals, b.reveals)) d += 1;
   if (!sameSet(a.cameras, b.cameras)) d += 1;
@@ -178,7 +207,7 @@ export function pickStylePack(options: PickStylePackOptions): StylePack {
   let best: StylePack | null = null;
   let bestScore = -Infinity;
   for (let attempt = 0; attempt < 64; attempt += 1) {
-    const candidate = buildCandidate(rng, surfaces, seed);
+    const candidate = buildCandidate(rng, surfaces, seed, options.profile);
     if (recent.some((p) => p.id === candidate.id)) continue;
     if (
       last &&
@@ -190,16 +219,16 @@ export function pickStylePack(options: PickStylePackOptions): StylePack {
     }
     const minDistance = recent.length
       ? Math.min(...recent.map((p) => stylePackDistance(candidate, p)))
-      : 7;
+      : MAX_PACK_DISTANCE;
     if (minDistance > bestScore) {
       best = candidate;
       bestScore = minDistance;
-      if (minDistance >= 7) break;
+      if (minDistance >= MAX_PACK_DISTANCE) break;
     }
   }
 
   // Only reachable with a tiny option space; still return a valid pack.
-  return StylePackSchema.parse(best ?? buildCandidate(rng, surfaces, seed));
+  return StylePackSchema.parse(best ?? buildCandidate(rng, surfaces, seed, options.profile));
 }
 
 // --- per scene ------------------------------------------------------------
@@ -260,6 +289,7 @@ export function buildSceneDirectives(pack: StylePack, style: SceneStyle) {
     surface: pack.surface,
     accent: pack.accent,
     caption: pack.caption,
+    pacing: pacingDirectives(pack.pacing),
     parallax: pack.parallax,
     jitter: pack.hand_jitter,
     seed: (pack.seed + style.scene_id * 7919) >>> 0,
