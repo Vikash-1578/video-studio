@@ -382,6 +382,90 @@ def build_glb_showcase(glb_path: str):
     return imported[0] if imported else None
 
 
+def encode_frames(ffmpeg_bin: str, frames_dir: Path, out_mp4: Path, start_number: int = 1) -> None:
+    proc = subprocess.run(
+        [
+            ffmpeg_bin,
+            "-y",
+            "-framerate",
+            str(FPS),
+            "-start_number",
+            str(start_number),
+            "-i",
+            str(frames_dir / "frame_%04d.png"),
+            "-an",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "medium",
+            "-crf",
+            "18",
+            "-pix_fmt",
+            "yuv420p",
+            "-movflags",
+            "+faststart",
+            str(out_mp4),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"FFmpeg encode failed for Blender output: {proc.stderr.strip()}")
+
+
+def render_blend_template(spec: dict, frame_end: int, frames_dir: Path) -> int:
+    """Render a saved .blend template (see python/blender_save_template.py).
+
+    The template keeps its own camera, lights, materials and animation. This only:
+      - fits its animation to the scene length (Blender time remapping),
+      - puts the scene's words into text objects named TEXT_*,
+      - sets 1920x1080 at 30 fps and PNG frames for the encoder.
+    """
+    template_path = Path(str(spec.get("blend_template_path") or "")).resolve()
+    if not template_path.is_file():
+        raise RuntimeError(f"Blender template not found: {template_path}")
+    bpy.ops.wm.open_mainfile(filepath=str(template_path))
+    scene = bpy.context.scene
+    if scene.camera is None:
+        raise RuntimeError(f"Template {template_path.name} has no active camera. Set one before saving it.")
+
+    template_len = max(1, scene.frame_end - scene.frame_start + 1)
+    start = scene.frame_start
+    # Stretch or squeeze the template's animation to the scene length.
+    # frame_map_old/new accept 1..900, so express the ratio on a 100 base.
+    ratio = frame_end / template_len
+    old = 100
+    new = max(1, min(900, round(old * ratio)))
+    if new == 900 or new == 1:
+        old = max(1, min(900, round(new / ratio)))
+    scene.render.frame_map_old = old
+    scene.render.frame_map_new = new
+    mapped_start = max(0, round(start * new / old))
+    scene.frame_start = mapped_start
+    scene.frame_end = mapped_start + frame_end - 1
+
+    scene.render.resolution_x = 1920
+    scene.render.resolution_y = 1080
+    scene.render.resolution_percentage = 100
+    scene.render.fps = FPS
+    scene.render.fps_base = 1.0
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.filepath = str(frames_dir / "frame_")
+
+    vd = spec.get("visual_data") or {}
+    texts = dict(vd.get("blendTexts") or {})
+    main_text = spec.get("on_screen_text")
+    for obj in bpy.data.objects:
+        if obj.type != "FONT" or not obj.name.upper().startswith("TEXT_"):
+            continue
+        key = obj.name[len("TEXT_"):]
+        if key in texts:
+            obj.data.body = str(texts[key])
+        elif key.upper() == "MAIN" and main_text:
+            obj.data.body = str(main_text)
+    return scene.frame_start
+
+
 def main() -> int:
     args = parse_args()
     spec = json.loads(Path(args.spec).resolve().read_text(encoding="utf-8"))
@@ -398,6 +482,13 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="blender_render_") as tmp_dir:
         frames_dir = Path(tmp_dir) / "frames"
         frames_dir.mkdir(parents=True, exist_ok=True)
+        if visual_type == "blend_template":
+            first_frame = render_blend_template(spec, frame_end, frames_dir)
+            bpy.ops.render.render(animation=True)
+            encode_frames(ffmpeg_bin, frames_dir, out_mp4, start_number=first_frame)
+            print(f"Blender template clip ready: {out_mp4}")
+            return 0
+
         bg_rgb = (0.004, 0.008, 0.018) if visual_type == "film_city" else (0.012, 0.018, 0.032)
         bg_str = 0.25 if visual_type == "film_city" else 0.75
         scene, target_empty = setup_studio_scene(frame_end, frames_dir, bg_rgb=bg_rgb, bg_strength=bg_str)
@@ -443,33 +534,7 @@ def main() -> int:
             add_handheld_camera_keyframes(cam_obj, (5.6, -6.0, 2.2), (1.8, -4.6, 1.35), frame_end, amp=0.09)
 
         bpy.ops.render.render(animation=True)
-
-        proc = subprocess.run(
-            [
-                ffmpeg_bin,
-                "-y",
-                "-framerate",
-                str(FPS),
-                "-i",
-                str(frames_dir / "frame_%04d.png"),
-                "-an",
-                "-c:v",
-                "libx264",
-                "-preset",
-                "medium",
-                "-crf",
-                "18",
-                "-pix_fmt",
-                "yuv420p",
-                "-movflags",
-                "+faststart",
-                str(out_mp4),
-            ],
-            capture_output=True,
-            text=True,
-        )
-        if proc.returncode != 0:
-            raise RuntimeError(f"FFmpeg encode failed for Blender output: {proc.stderr.strip()}")
+        encode_frames(ffmpeg_bin, frames_dir, out_mp4)
 
     print(f"Blender 3D clip ready: {out_mp4}")
     return 0

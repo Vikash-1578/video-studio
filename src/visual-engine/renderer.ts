@@ -9,6 +9,8 @@ import fs from 'fs-extra';
 import Handlebars from 'handlebars';
 import puppeteer, { type Browser, type Page } from 'puppeteer';
 import type { Scene, ScenePlan, SceneStyle, StylePack, VisualEngine } from '../../schemas/contracts.js';
+import { resolveBlendTemplate } from './blenderTemplates.js';
+import { loadStyleProfile } from './referenceStudy.js';
 import { logger } from '../utils/logger.js';
 import {
   applySceneTransitions,
@@ -71,6 +73,12 @@ export interface RenderVideoOptions {
    * plain single-pass render.
    */
   cinematic?: boolean;
+  /**
+   * Name of a style profile made with `npm run study` (data/style_profiles).
+   * Narrows the style pack to that reference's editing. Defaults to the
+   * STYLE_PROFILE environment variable.
+   */
+  styleProfile?: string;
 }
 
 export function isCinematicEnabled(options: RenderVideoOptions = {}): boolean {
@@ -114,7 +122,8 @@ export function resolveSceneEngine(scene: RenderableScene): VisualEngine {
     vt === 'glb_showcase' ||
     vt === 'film_city' ||
     vt === 'clay_reveal' ||
-    vt === 'particle_field'
+    vt === 'particle_field' ||
+    vt === 'blend_template'
   ) {
     return 'blender';
   }
@@ -582,7 +591,8 @@ export async function renderVideo(
   let sceneStyles: SceneStyle[] = [];
   if (cinematic) {
     const history = await readStyleHistory();
-    pack = pickStylePack({ videoId, history });
+    const profile = await loadStyleProfile(options.styleProfile ?? process.env.STYLE_PROFILE);
+    pack = pickStylePack({ videoId, history, profile });
     sceneStyles = planSceneStyles(
       pack,
       jobs.map((j) => ({ scene_id: j.scene.scene_id, duration: j.duration })),
@@ -627,7 +637,12 @@ export async function renderVideo(
       );
     } else if (engine === 'blender') {
       const specPath = path.join(clipsDir, `blender_spec_${scene.scene_id}.json`);
-      await fs.writeJson(specPath, { ...scene, duration_seconds: duration }, { spaces: 2 });
+      const blenderSpec: Record<string, unknown> = { ...scene, duration_seconds: duration };
+      if ((scene.visual_type ?? '').toLowerCase() === 'blend_template') {
+        const vd = (scene.visual_data ?? {}) as Record<string, unknown>;
+        blenderSpec.blend_template_path = await resolveBlendTemplate(String(vd.blendTemplate ?? ''));
+      }
+      await fs.writeJson(specPath, blenderSpec, { spaces: 2 });
       const blenderBin = await resolveBlenderBinary();
       logger.info({ videoId, sceneId: scene.scene_id, engine: 'blender', duration }, 'Rendering scene with Blender 3D...');
       await runSpawnProcess(
