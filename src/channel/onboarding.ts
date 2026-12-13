@@ -11,6 +11,7 @@ import {
 } from '../research/keylessYouTube.js';
 import { addCoveredTopic, tokenizeTopic, TOPIC_HISTORY_PATH } from '../research/topicHistory.js';
 import type { ChannelProfile } from './profile.js';
+import { isCountryCode, normalizeCountries, rpmTier, targetCountries } from './audience.js';
 
 /**
  * Channel onboarding: read a channel (YouTube API, or a browser agent filling
@@ -68,7 +69,9 @@ export interface ChannelInsights {
   /** stated: the owner's one-line niche, when given; its terms lead keywords. */
   niche: { stated: string | null; keywords: string[]; matched_sub_niches: string[] };
   /** The upload slot the plan uses, and where its time zone came from. */
-  upload_slot: { timezone: string; long_form_local_time: string; shorts_local_time: string; source: 'chosen' | 'channel country' | 'profile' } | null;
+  upload_slot: { timezone: string; long_form_local_time: string; shorts_local_time: string; source: 'chosen' | 'target audience' | 'channel country' | 'profile' } | null;
+  /** Countries the channel aims at (research regions and upload time follow them). */
+  target_countries: string[];
   audience: string;
   stats: {
     long_count: number;
@@ -296,9 +299,11 @@ type UploadSlot = NonNullable<ChannelInsights['upload_slot']>;
  * The slot the plan should use: the zone the user chose, else the channel
  * country's zone (keeping the profile's local times), else the profile's.
  */
-export function resolveUploadSlot(slot: PublishSlot | undefined, country: string | null): UploadSlot | null {
+export function resolveUploadSlot(slot: PublishSlot | undefined, country: string | null, targets: string[] = []): UploadSlot | null {
   const times = { long_form_local_time: slot?.long_form_local_time ?? '18:00', shorts_local_time: slot?.shorts_local_time ?? '12:00' };
   if (slot?.chosen_by_user) return { timezone: slot.timezone, ...times, source: 'chosen' };
+  const audienceZone = timezoneForCountry(targets[0]);
+  if (audienceZone) return { timezone: audienceZone, ...times, source: 'target audience' };
   const home = timezoneForCountry(country);
   if (home) return { timezone: home, ...times, source: 'channel country' };
   return slot ? { timezone: slot.timezone, ...times, source: 'profile' } : null;
@@ -324,12 +329,16 @@ export function convertLocalTime(hhmm: string, fromZone: string, toZone: string,
   return new Intl.DateTimeFormat('en-GB', { timeZone: toZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(instant));
 }
 
-function describeSlot(slot: UploadSlot, country: string | null, now: number): string {
+function describeSlot(slot: UploadSlot, country: string | null, now: number, targets: string[] = []): string {
   const at = `${slot.long_form_local_time} ${slot.timezone}`;
+  const home = timezoneForCountry(country);
+  const where = home && home !== slot.timezone ? `; that is ${convertLocalTime(slot.long_form_local_time, slot.timezone, home, now)} ${home} where you are` : '';
+  if (slot.source === 'target audience') {
+    return `${at}, evening for your target viewers in ${targets[0]}${where}; to change it, run npm run setup -- --timezone <zone>`;
+  }
   if (slot.source === 'channel country') {
     return `${at}, from your channel's country ${country}; to aim at viewers in another zone, run npm run setup -- --timezone <zone>`;
   }
-  const home = timezoneForCountry(country);
   if (slot.source === 'chosen' && home && home !== slot.timezone) {
     return `you chose ${at}, which is ${convertLocalTime(slot.long_form_local_time, slot.timezone, home, now)} ${home}`;
   }
@@ -413,8 +422,14 @@ export function analyzeChannel(snapshot: ChannelSnapshot, options: AnalyzeOption
           : snapshot.subscriberCount < 100_000
             ? 'a mid-size channel (10K-100K subscribers)'
             : 'a large channel (100K+ subscribers)';
-  const region = snapshot.country ?? profile?.audience_region ?? null;
-  const audience = `${tier}${region ? `, set to ${region}` : ''}${profile?.language ? `, ${profile.language} language` : ''}. Public stats cannot show age, country split or watch time; YouTube Studio has those.`;
+  const homeCountry = snapshot.country ?? null;
+  const audienceTargets = profile?.target_countries?.length || profile?.audience_region ? targetCountries(profile) : [];
+  const targetsText = audienceTargets.length
+    ? `, made for viewers in ${audienceTargets.join(', ')} (${audienceTargets.map((c) => `${c} ${rpmTier(c)} RPM`).join(', ')})${homeCountry && !audienceTargets.includes(homeCountry) ? `; the channel's own country ${homeCountry} is only where you are` : ''}`
+    : homeCountry
+      ? `, set to ${homeCountry}`
+      : '';
+  const audience = `${tier}${targetsText}${profile?.language ? `, ${profile.language} language` : ''}. Public stats cannot show age, country split or watch time; YouTube Studio has those.`;
 
   const bestTitles = byViews.slice(0, 3).map((u) => u.title);
   const allTitles = long.map((u) => u.title);
@@ -453,9 +468,10 @@ export function analyzeChannel(snapshot: ChannelSnapshot, options: AnalyzeOption
       `Double down on what works: "${best[0].title}" got ${formatViews(best[0].views)} views, ${best[0].vs_median}x your long-video median. Make the next two or three long videos in that lane before testing new ones.`,
     );
   }
-  const uploadSlot = resolveUploadSlot(profile?.publish_slot, snapshot.country ?? null);
+  const targets = profile?.target_countries?.length || profile?.audience_region ? targetCountries(profile) : [];
+  const uploadSlot = resolveUploadSlot(profile?.publish_slot, snapshot.country ?? null, targets);
   plan.push(
-    `Cadence: you post about ${longPerWeek} long video(s) a week over the last 90 days. Pick a fixed day and time${uploadSlot ? ` (${describeSlot(uploadSlot, snapshot.country ?? null, now)})` : ''} and hold it, so the algorithm and your viewers learn when to expect you.`,
+    `Cadence: you post about ${longPerWeek} long video(s) a week over the last 90 days. Pick a fixed day and time${uploadSlot ? ` (${describeSlot(uploadSlot, snapshot.country ?? null, now, targets)})` : ''} and hold it, so the algorithm and your viewers learn when to expect you.`,
   );
   if (worst[0]) {
     plan.push(
@@ -495,6 +511,7 @@ export function analyzeChannel(snapshot: ChannelSnapshot, options: AnalyzeOption
     purpose,
     niche: { stated, keywords, matched_sub_niches: matched },
     upload_slot: uploadSlot,
+    target_countries: targets,
     audience,
     stats: {
       long_count: long.length,
@@ -899,6 +916,8 @@ export interface ProfileUpdate {
   niche?: string | null;
   /** A time zone the user picked (IANA, e.g. Asia/Kolkata); kept on later runs. */
   timezone?: string | null;
+  /** Countries the channel makes videos for, first one most important (e.g. US, GB, CA, AU). */
+  targets?: string[] | null;
 }
 
 /**
@@ -910,7 +929,17 @@ export async function updateProfileFromOnboarding(profilePath: string, update: P
   if (update.timezone && !isValidTimezone(update.timezone)) {
     throw new Error(`"${update.timezone}" is not a time zone. Use a name like Asia/Kolkata or America/New_York.`);
   }
+  const targets = update.targets?.length ? normalizeCountries(update.targets) : null;
+  const bad = targets?.filter((c) => !isCountryCode(c)) ?? [];
+  if (bad.length) throw new Error(`"${bad.join(', ')}" is not a two-letter country code. Use codes like US, GB, CA, AU.`);
   const profile = (await fs.readJson(profilePath)) as Record<string, unknown>;
+  if (targets) {
+    profile.target_countries = targets;
+    profile.audience_region = targets[0];
+  } else if (!Array.isArray(profile.target_countries) || profile.target_countries.length === 0) {
+    const defaults = targetCountries(profile as Partial<ChannelProfile>);
+    if (defaults.length) profile.target_countries = defaults;
+  }
   if (update.channelId) profile.channel_id = update.channelId;
   if (update.handle) profile.handle = update.handle;
   if (update.niche?.trim()) profile.niche_statement = update.niche.trim();
@@ -920,8 +949,10 @@ export async function updateProfileFromOnboarding(profilePath: string, update: P
     slot.timezone = update.timezone;
     slot.chosen_by_user = true;
   } else if (!slot.chosen_by_user) {
-    const home = timezoneForCountry(update.country);
-    if (home) slot.timezone = home;
+    // The target audience's zone first; the channel's country only when no audience is set.
+    const audience = Array.isArray(profile.target_countries) ? timezoneForCountry(String(profile.target_countries[0] ?? '')) : null;
+    const zone = audience ?? timezoneForCountry(update.country);
+    if (zone) slot.timezone = zone;
   }
   if (slot.timezone) profile.publish_slot = slot;
   await fs.writeJson(profilePath, profile, { spaces: 2 });
@@ -965,7 +996,7 @@ export function renderChannelInsights(i: ChannelInsights): string {
   if (i.niche.stated) lines.push(`Niche (your words): ${i.niche.stated}`);
   if (i.niche.keywords.length) lines.push(`Niche words: ${i.niche.keywords.join(', ')}`);
   if (i.upload_slot) {
-    const from = i.upload_slot.source === 'chosen' ? 'you chose it' : i.upload_slot.source === 'channel country' ? "from the channel's country" : 'from config/channel.json';
+    const from = i.upload_slot.source === 'chosen' ? 'you chose it' : i.upload_slot.source === 'target audience' ? `evening for your viewers in ${i.target_countries?.[0] ?? 'your target country'}` : i.upload_slot.source === 'channel country' ? "from the channel's country" : 'from config/channel.json';
     lines.push(`Upload slot: long videos ${i.upload_slot.long_form_local_time}, Shorts ${i.upload_slot.shorts_local_time}, ${i.upload_slot.timezone} (${from}).`);
   }
   lines.push(`Median views: long ${i.stats.median_views_long ?? 'n/a'}, Shorts ${i.stats.median_views_shorts ?? 'n/a'}. Long videos per week: ${i.stats.long_per_week}.`);

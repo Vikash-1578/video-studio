@@ -18,6 +18,7 @@ import { runPreflightChecks } from '../utils/preflight.js';
 import { setupGracefulShutdown } from '../utils/shutdown.js';
 import type { PipelineState } from '../utils/stateManager.js';
 import { createVisualTask } from '../visual-engine/visualTask.js';
+import { profileTargets } from '../channel/audience.js';
 
 setupGracefulShutdown();
 
@@ -126,7 +127,7 @@ program
   .option('--allow-silent', 'Allow silent audio fallback if TTS fails (blocks upload)', false)
   .option('--preview-seconds <n>', 'Render only the first N seconds (skips upload)')
   .option('--skip-research', 'Skip YouTube/Trends research when --script is supplied', false)
-  .option('--regions <codes>', 'Research regions, e.g. IN,US (default from config/research.json)')
+  .option('--regions <codes>', 'Research regions, e.g. US,GB (default: the target countries in config/channel.json)')
   .action(async (opts: RunCommandOptions) => {
     if (!opts.script && !opts.demo) {
       logger.error(
@@ -161,7 +162,7 @@ program
     if (shouldRunResearch) {
       // With --script, research only adds context: a failure falls back to saved research or none.
       orchestrator.addTask(
-        createResearchTask(research.query!, { optional: research.optional, regions }),
+        createResearchTask(research.query!, { optional: research.optional, regions, ...(regions ? {} : { targets: profileTargets() }) }),
       );
     }
 

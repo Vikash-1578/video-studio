@@ -2,6 +2,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import fs from 'fs-extra';
+import { HIGH_RPM_ENGLISH, normalizeCountries } from '../channel/audience.js';
 import {
   looksLikeGoogleApiKey,
   maskKey,
@@ -20,7 +21,8 @@ import {
  *   npm run setup -- --skip            no key, use browser research
  *   npm run setup -- --check           only check the saved key
  *   npm run setup -- --channel <link>  also read the channel and build its profile
- *   (add --niche "facts, history, mystery" and --timezone Asia/Kolkata to skip those questions)
+ *   (add --niche "facts, history, mystery" and --targets US,GB,CA,AU to skip those questions;
+ *    --timezone <zone> overrides the upload time zone, which otherwise follows the first target country)
  */
 
 export const KEY_HELP = [
@@ -76,10 +78,12 @@ export interface SetupOptions {
   channel?: string;
   /** What the channel makes videos about, in one line (asked in a terminal when not given). */
   niche?: string;
-  /** Upload time zone (IANA); default is the channel country's. */
+  /** Upload time zone (IANA); default is the first target country's. */
   timezone?: string;
+  /** Countries the videos are made for, e.g. US, GB (asked in a terminal when not given). */
+  targets?: string[];
   /** Runs channel onboarding (injected in tests). */
-  onboard?: (link: string, extra: { niche?: string; timezone?: string }) => Promise<void>;
+  onboard?: (link: string, extra: OnboardExtra) => Promise<void>;
 }
 
 export interface SetupResult {
@@ -136,7 +140,18 @@ async function saveKey(envPath: string, key: string): Promise<void> {
   await fs.writeFile(envPath, upsertEnvValue(text, 'YOUTUBE_API_KEY', key));
 }
 
-async function defaultOnboard(link: string, extra: { niche?: string; timezone?: string }): Promise<void> {
+export interface OnboardExtra {
+  niche?: string;
+  timezone?: string;
+  targets?: string[];
+}
+
+/** "us, gb" or "US GB" -> ['US', 'GB']. */
+export function parseCountryList(value: string): string[] {
+  return normalizeCountries(value.split(/[\s,;]+/));
+}
+
+async function defaultOnboard(link: string, extra: OnboardExtra): Promise<void> {
   const { runChannelOnboard } = await import('./channelCommands.js');
   await runChannelOnboard(link, { updateProfile: true, ...extra });
 }
@@ -163,6 +178,15 @@ export async function runSetup(options: SetupOptions = {}): Promise<SetupResult>
       await ask('In one line, what does your channel make videos about? (e.g. facts, history, mystery, science mysteries; Enter to skip): ')
     ).trim();
   }
+  let targets = options.targets?.length ? normalizeCountries(options.targets) : undefined;
+  if (link && !targets && isTTY) {
+    const answer = (
+      await ask(
+        `Which countries do you want viewers from? Your channel's country is only where you live. Enter for ${HIGH_RPM_ENGLISH.join(', ')} (English markets with high ad pay), or type codes like US,GB: `,
+      )
+    ).trim();
+    if (answer) targets = parseCountryList(answer);
+  }
   if (!link) {
     out('Channel profile: run  npm run setup -- --channel <your channel or video link>  any time (or: npm run cli -- channel onboard --url <link>).');
     return result;
@@ -170,9 +194,10 @@ export async function runSetup(options: SetupOptions = {}): Promise<SetupResult>
   out('');
   out('Setting up the channel profile...');
   try {
-    const extra: { niche?: string; timezone?: string } = {};
+    const extra: OnboardExtra = {};
     if (niche) extra.niche = niche;
     if (options.timezone) extra.timezone = options.timezone;
+    if (targets?.length) extra.targets = targets;
     await onboard(link, extra);
   } catch (error) {
     out(`Channel onboarding did not finish: ${error instanceof Error ? error.message : String(error)}`);
@@ -256,7 +281,7 @@ async function runKeyStep(options: SetupOptions): Promise<SetupResult> {
   return { status: 'saved', check, envPath };
 }
 
-function parseArgs(argv: string[]): SetupOptions {
+export function parseSetupArgs(argv: string[]): SetupOptions {
   const options: SetupOptions = {};
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -271,9 +296,11 @@ function parseArgs(argv: string[]): SetupOptions {
     else if (arg.startsWith('--niche=')) options.niche = arg.slice('--niche='.length);
     else if (arg === '--timezone') options.timezone = argv[++i];
     else if (arg.startsWith('--timezone=')) options.timezone = arg.slice('--timezone='.length);
+    else if (arg === '--targets') options.targets = parseCountryList(argv[++i] ?? '');
+    else if (arg.startsWith('--targets=')) options.targets = parseCountryList(arg.slice('--targets='.length));
     else if (arg === '--help' || arg === '-h') {
       process.stdout.write(
-        'Usage: npm run setup [-- --key <KEY> | --skip | --check] [--force] [--channel <channel or video link>] [--niche "<one line>"] [--timezone <zone, e.g. Asia/Kolkata>]\n\n' + KEY_HELP + '\n',
+        'Usage: npm run setup [-- --key <KEY> | --skip | --check] [--force] [--channel <channel or video link>] [--niche "<one line>"] [--targets <codes, e.g. US,GB,CA,AU>] [--timezone <zone, e.g. America/New_York>]\n\n' + KEY_HELP + '\n',
       );
       process.exit(0);
     }
@@ -283,7 +310,7 @@ function parseArgs(argv: string[]): SetupOptions {
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
-  runSetup(parseArgs(process.argv.slice(2)))
+  runSetup(parseSetupArgs(process.argv.slice(2)))
     .then((result) => {
       if (result.status === 'not_saved') process.exitCode = 1;
     })

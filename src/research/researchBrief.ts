@@ -2,6 +2,7 @@ import path from 'node:path';
 import fs from 'fs-extra';
 import { loadChannelProfile, type ChannelProfile } from '../channel/profile.js';
 import { nicheTermsFromStatement } from '../channel/onboarding.js';
+import { RPM_NOTE, rpmTier, targetCountries } from '../channel/audience.js';
 import type { ResearchData } from './researchTask.js';
 import { tokenizeTopic } from './topicHistory.js';
 import { viewsPerDay, type TopVideo } from './youtubeService.js';
@@ -59,6 +60,11 @@ export interface ResearchBrief {
     best_performers?: string[];
     /** From channel onboarding: what the channel should make next. */
     next_ideas?: string[];
+    /** Countries the videos are made for, first one most important. */
+    target_countries?: string[];
+    /** Rough ad-pay (RPM) tier per target country, e.g. "US: high". */
+    rpm?: string[];
+    rpm_note?: string;
   } | null;
   retention: { hook_beat_sec: number; body_beat_sec: number; pattern_interrupt_sec: number; delivery: string } | null;
 }
@@ -95,10 +101,14 @@ export function buildChannelFit(topic: string, profile: ChannelProfile | null): 
   const matched = [...stated, ...(profile.sub_niches ?? [])].filter((niche) =>
     tokenizeTopic(niche).some((t) => topicTokens.has(t)),
   );
+  const targets = profile.target_countries?.length || profile.audience_region ? targetCountries(profile) : [];
   return {
     channel: profile.name,
     promise: profile.promise,
     matched_sub_niches: matched,
+    ...(targets.length
+      ? { target_countries: targets, rpm: targets.map((c) => `${c}: ${rpmTier(c)}`), rpm_note: RPM_NOTE }
+      : {}),
     note:
       matched.length > 0
         ? `Fits the channel's ${matched.join(', ')} lane. Keep the channel promise in the first minute.`
@@ -287,6 +297,10 @@ export function renderResearchBriefMarkdown(brief: ResearchBrief): string {
   }
   if (brief.channel_fit) {
     push('', '## Channel fit', `- ${brief.channel_fit.channel}: ${brief.channel_fit.note}`, `- Promise: ${brief.channel_fit.promise}`);
+    if (brief.channel_fit.target_countries?.length) {
+      push(`- Made for viewers in ${brief.channel_fit.target_countries.join(', ')}. Rough ad pay (RPM) by country: ${brief.channel_fit.rpm?.join(', ')}.`);
+      if (brief.channel_fit.rpm_note) push(`- ${brief.channel_fit.rpm_note}`);
+    }
     if (brief.channel_fit.best_performers?.length) {
       push('- The channel\'s own best long videos (match their pull, not their topic):');
       for (const b of brief.channel_fit.best_performers) push(`  - ${b}`);

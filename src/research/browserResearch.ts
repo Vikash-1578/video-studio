@@ -159,6 +159,8 @@ export interface BrowserResearchPlan {
 
 export interface BrowserBriefOptions {
   regions?: RegionSetting[];
+  /** The channel's target countries; they pick the regions when no regions are given. */
+  targets?: string[];
   recentWindowDays?: number;
   depth?: ResearchDepth;
   now?: number;
@@ -539,6 +541,8 @@ export function computeCompleteness(
 
 export interface IngestOptions {
   regions?: RegionSetting[];
+  /** The channel's target countries; they pick the regions when no regions are given. */
+  targets?: string[];
   recentWindowDays?: number;
   depth?: ResearchDepth;
   now?: number;

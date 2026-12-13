@@ -11,6 +11,7 @@ import { hasYouTubeApiKey } from './youtubeKey.js';
 import { buildRetentionBrief, type RetentionBrief } from './retentionResearch.js';
 import { checkTopicRepeat, loadTopicHistory, type RepeatCheck, type TopicHistory } from './topicHistory.js';
 import { fetchRegionalTrends, type RegionalTrends, type TrendSummary } from './trendsService.js';
+import { regionsForTargets } from '../channel/audience.js';
 import {
   MissingYouTubeKeyError,
   countCachedSearches,
@@ -107,6 +108,8 @@ export interface ResearchTaskOptions {
   cacheTtlMs?: number;
   skipTrends?: boolean;
   regions?: RegionSetting[];
+  /** The channel's target countries; they pick the regions when --regions is not given. */
+  targets?: string[];
   recentWindowDays?: number;
   outputPath?: string;
   history?: TopicHistory;
@@ -232,14 +235,16 @@ function regionKey(list: RegionSetting[] | undefined): string {
     .join(',');
 }
 
-export function resolveSettings(options: Pick<ResearchTaskOptions, 'regions' | 'recentWindowDays' | 'depth'>): ResearchSettings {
+export function resolveSettings(options: Pick<ResearchTaskOptions, 'regions' | 'targets' | 'recentWindowDays' | 'depth'>): ResearchSettings {
   const cfg = loadResearchConfig();
+  const depth = options.depth ?? cfg.depth;
+  const fromTargets = options.targets?.length ? regionsForTargets(options.targets, depth, cfg.regions[0]?.language ?? 'en') : null;
   return {
-    regions: options.regions ?? cfg.regions,
+    regions: options.regions ?? fromTargets ?? cfg.regions,
     recentWindowDays: options.recentWindowDays ?? cfg.recent_window_days,
     outlierMinRatio: cfg.outlier.min_ratio,
     outlierMinViews: cfg.outlier.min_views,
-    depth: options.depth ?? cfg.depth,
+    depth,
   };
 }
 

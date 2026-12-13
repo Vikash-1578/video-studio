@@ -21,6 +21,8 @@ export interface ChannelProfile {
   category_id: string;
   default_hashtags: string[];
   banned_description_patterns: string[];
+  /** Countries the channel makes videos for (e.g. US, GB, CA, AU). The channel's own country is only where the creator lives. */
+  target_countries?: string[];
   /** What the channel makes videos about, in the owner's own words (asked at setup). */
   niche_statement?: string;
   /** Set by `channel onboard --update-profile`. */

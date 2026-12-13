@@ -1,6 +1,7 @@
 import path from 'node:path';
 import fs from 'fs-extra';
 import { loadChannelProfile, type ChannelProfile } from '../channel/profile.js';
+import { regionsForTargets, targetCountries } from '../channel/audience.js';
 import { nicheTermsFromStatement } from '../channel/onboarding.js';
 import { logger } from '../utils/logger.js';
 import { loadResearchConfig } from './researchConfig.js';
@@ -66,6 +67,8 @@ export interface SuggestDeps {
 export interface SuggestOptions {
   seeds?: string[];
   regions?: RegionSetting[];
+  /** The channel's target countries; ideas are searched there when no regions are given. */
+  targets?: string[];
   recentWindowDays?: number;
   limit?: number;
   maxYoutubeSeeds?: number;
@@ -222,13 +225,15 @@ export async function suggestTopics(options: SuggestOptions = {}): Promise<Topic
   const cfg = loadResearchConfig();
   const now = options.now ?? Date.now();
   let seeds = options.seeds;
-  if (!seeds) {
-    let profile: ChannelProfile | null = null;
+  let profile: ChannelProfile | null = null;
+  if (!seeds || (!options.regions && !options.targets)) {
     try {
       profile = loadChannelProfile();
     } catch {
       profile = null;
     }
+  }
+  if (!seeds) {
     // The channel's own winners (from onboarding) go first, so they get the YouTube searches.
     // Then the niche in the owner's own words (asked at setup).
     const winners = profile?.insights?.seed_topics ?? [];
@@ -239,7 +244,9 @@ export async function suggestTopics(options: SuggestOptions = {}): Promise<Topic
   if (seeds.length === 0) {
     throw new Error('No seed topics: add "suggest.seeds" to config/research.json or pass --seed.');
   }
-  const regions = options.regions ?? cfg.regions;
+  // Ideas are searched where the viewers are: the target countries (2 of them) unless --regions is given.
+  const targets = options.targets ?? (profile?.target_countries?.length ? targetCountries(profile) : []);
+  const regions = options.regions ?? (targets.length ? regionsForTargets(targets, 'standard', cfg.regions[0]?.language ?? 'en') : cfg.regions);
   const geos = regions.map((r) => r.code);
   const recentWindowDays = options.recentWindowDays ?? cfg.recent_window_days;
   const limit = options.limit ?? cfg.suggest.limit;

@@ -17,6 +17,7 @@ import { addCoveredTopic, loadTopicHistory } from '../research/topicHistory.js';
 import { suggestTopics, writeTopicSuggestions, type TopicSuggestionReport } from '../research/topicSuggest.js';
 import type { RegionSetting } from '../research/youtubeService.js';
 import { logger } from '../utils/logger.js';
+import { profileTargets } from '../channel/audience.js';
 
 /** Parses "IN,US" into region settings, keeping each region's language from config/research.json (default en). */
 export function parseRegions(value: string): RegionSetting[] {
@@ -171,7 +172,7 @@ export function registerResearchCommands(program: Command): void {
     .option('--limit <n>', 'How many suggestions to show (default from config/research.json)')
     .option('--deep <n>', 'Run full research on the top N suggestions (uses YouTube quota)', '0')
     .option('--seed <phrase...>', 'Seed phrases for --suggest (default from config/research.json)')
-    .option('--regions <codes>', 'Comma-separated country codes, e.g. IN,US (default from config)')
+    .option('--regions <codes>', 'Comma-separated country codes, e.g. US,GB (default: the target countries in config/channel.json)')
     .option('--recent-days <n>', 'Size of the "recent" window in days (default from config)')
     .option('--no-cache', 'Ignore cached research and cached searches')
     .option('--browser', 'Research in the browser without the YouTube API (writes a brief for the coding agent)', false)
@@ -180,6 +181,8 @@ export function registerResearchCommands(program: Command): void {
     .action(async (opts: ResearchCommandOptions) => {
       try {
         const regions = opts.regions ? parseRegions(opts.regions) : undefined;
+        // Without --regions, research runs in the channel's target countries (config/channel.json).
+        const targets = regions ? undefined : profileTargets();
         const recentWindowDays = toPositiveInt(opts.recentDays, '--recent-days') || undefined;
         const depth = parseDepth(opts.depth);
         const hasKey = hasYouTubeApiKey();
@@ -188,6 +191,7 @@ export function registerResearchCommands(program: Command): void {
           const report = await suggestTopics({
             seeds: opts.seed,
             regions,
+            targets,
             recentWindowDays,
             limit: toPositiveInt(opts.limit, '--limit') || undefined,
             deep: toPositiveInt(opts.deep, '--deep'),
@@ -209,10 +213,10 @@ export function registerResearchCommands(program: Command): void {
         }
         const mode = chooseResearchMode({ browser: opts.browser, hasKey });
         if (mode === 'browser') {
-          const out = await createBrowserResearchBrief(opts.topic, { regions, recentWindowDays, depth });
+          const out = await createBrowserResearchBrief(opts.topic, { regions, targets, recentWindowDays, depth });
           if (out.cachedResults && !opts.refresh && opts.cache !== false) {
             process.stdout.write('Fresh browser results for this topic are cached; scoring them again (pass --refresh to browse again).\n');
-            printIngest(await ingestBrowserResearch(out.cachedResults, { regions, recentWindowDays, depth, followupDir: out.dir }));
+            printIngest(await ingestBrowserResearch(out.cachedResults, { regions, targets, recentWindowDays, depth, followupDir: out.dir }));
             return;
           }
           printBrowserBrief(out, opts.browser ? 'asked for' : 'no YouTube API key is set; run npm run setup to add one');
@@ -220,10 +224,11 @@ export function registerResearchCommands(program: Command): void {
         }
 
         const tracker = quotaTrackerFromConfig();
-        const check = tracker.check(estimateRunUnits(opts.topic, { regions, recentWindowDays, depth, noCache: opts.cache === false }));
+        const check = tracker.check(estimateRunUnits(opts.topic, { regions, targets, recentWindowDays, depth, noCache: opts.cache === false }));
         process.stdout.write(`${check.message}\n`);
         const data = (await createResearchTask(opts.topic, {
           regions,
+          targets,
           recentWindowDays,
           depth,
           tracker,
@@ -240,7 +245,7 @@ export function registerResearchCommands(program: Command): void {
   research
     .command('ingest <results>')
     .description('Score browser research from a filled results.json (see research --browser)')
-    .option('--regions <codes>', 'Comma-separated country codes, e.g. IN,US (default from config)')
+    .option('--regions <codes>', 'Comma-separated country codes, e.g. US,GB (default: the target countries in config/channel.json)')
     .option('--recent-days <n>', 'Size of the "recent" window in days (default from config)')
     .option('--depth <level>', 'quick, standard or deep (default from config/research.json)')
     .option('--no-enrich', 'Skip the RSS and caption checks')
@@ -249,6 +254,7 @@ export function registerResearchCommands(program: Command): void {
         printIngest(
           await ingestBrowserResearch(results, {
             regions: opts.regions ? parseRegions(opts.regions) : undefined,
+            targets: opts.regions ? undefined : profileTargets(),
             recentWindowDays: toPositiveInt(opts.recentDays, '--recent-days') || undefined,
             depth: parseDepth(opts.depth),
             enrich: opts.enrich !== false,
