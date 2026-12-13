@@ -16,10 +16,13 @@ export interface ChannelProfile {
     max_background_seconds: number;
   };
   shorts: { min_seconds: number; max_seconds: number; hook_by_seconds: number };
-  publish_slot: { timezone: string; long_form_local_time: string; shorts_local_time: string };
+  /** chosen_by_user: the zone was picked with --timezone; otherwise onboarding follows the channel's country. */
+  publish_slot: { timezone: string; long_form_local_time: string; shorts_local_time: string; chosen_by_user?: boolean };
   category_id: string;
   default_hashtags: string[];
   banned_description_patterns: string[];
+  /** What the channel makes videos about, in the owner's own words (asked at setup). */
+  niche_statement?: string;
   /** Set by `channel onboard --update-profile`. */
   channel_id?: string;
   handle?: string;

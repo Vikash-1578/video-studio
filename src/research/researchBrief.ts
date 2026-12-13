@@ -1,6 +1,7 @@
 import path from 'node:path';
 import fs from 'fs-extra';
 import { loadChannelProfile, type ChannelProfile } from '../channel/profile.js';
+import { nicheTermsFromStatement } from '../channel/onboarding.js';
 import type { ResearchData } from './researchTask.js';
 import { tokenizeTopic } from './topicHistory.js';
 import { viewsPerDay, type TopVideo } from './youtubeService.js';
@@ -90,7 +91,8 @@ function fmt(n: number | null | undefined): string {
 export function buildChannelFit(topic: string, profile: ChannelProfile | null): ResearchBrief['channel_fit'] {
   if (!profile) return null;
   const topicTokens = new Set(tokenizeTopic(topic));
-  const matched = (profile.sub_niches ?? []).filter((niche) =>
+  const stated = profile.niche_statement ? nicheTermsFromStatement(profile.niche_statement) : [];
+  const matched = [...stated, ...(profile.sub_niches ?? [])].filter((niche) =>
     tokenizeTopic(niche).some((t) => topicTokens.has(t)),
   );
   return {

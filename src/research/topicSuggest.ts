@@ -1,6 +1,7 @@
 import path from 'node:path';
 import fs from 'fs-extra';
 import { loadChannelProfile, type ChannelProfile } from '../channel/profile.js';
+import { nicheTermsFromStatement } from '../channel/onboarding.js';
 import { logger } from '../utils/logger.js';
 import { loadResearchConfig } from './researchConfig.js';
 import { runResearch, type ResearchData, type ResearchTaskOptions } from './researchTask.js';
@@ -207,7 +208,8 @@ function summariseFailures(label: string, failures: string[], total: number): st
 
 /** Seeds for suggestions: the profile's sub-niches plus, after onboarding, the channel's winning topics. */
 export function seedsFromProfile(profile: ChannelProfile): string[] {
-  return [...new Set([...(profile.sub_niches ?? []), ...(profile.insights?.seed_topics ?? [])])];
+  const stated = profile.niche_statement ? nicheTermsFromStatement(profile.niche_statement) : [];
+  return [...new Set([...stated, ...(profile.sub_niches ?? []), ...(profile.insights?.seed_topics ?? [])])];
 }
 
 /**
@@ -228,9 +230,11 @@ export async function suggestTopics(options: SuggestOptions = {}): Promise<Topic
       profile = null;
     }
     // The channel's own winners (from onboarding) go first, so they get the YouTube searches.
+    // Then the niche in the owner's own words (asked at setup).
     const winners = profile?.insights?.seed_topics ?? [];
+    const stated = profile?.niche_statement ? nicheTermsFromStatement(profile.niche_statement) : [];
     const base = cfg.suggest.seeds.length > 0 ? cfg.suggest.seeds : profile ? seedsFromProfile(profile) : [];
-    seeds = [...new Set([...winners, ...base])];
+    seeds = [...new Set([...winners, ...stated, ...base])];
   }
   if (seeds.length === 0) {
     throw new Error('No seed topics: add "suggest.seeds" to config/research.json or pass --seed.');

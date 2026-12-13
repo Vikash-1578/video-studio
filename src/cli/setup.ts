@@ -20,6 +20,7 @@ import {
  *   npm run setup -- --skip            no key, use browser research
  *   npm run setup -- --check           only check the saved key
  *   npm run setup -- --channel <link>  also read the channel and build its profile
+ *   (add --niche "facts, history, mystery" and --timezone Asia/Kolkata to skip those questions)
  */
 
 export const KEY_HELP = [
@@ -73,8 +74,12 @@ export interface SetupOptions {
   ask?: (question: string, secret?: boolean) => Promise<string>;
   /** Channel or video link to onboard after the key step. */
   channel?: string;
+  /** What the channel makes videos about, in one line (asked in a terminal when not given). */
+  niche?: string;
+  /** Upload time zone (IANA); default is the channel country's. */
+  timezone?: string;
   /** Runs channel onboarding (injected in tests). */
-  onboard?: (link: string) => Promise<void>;
+  onboard?: (link: string, extra: { niche?: string; timezone?: string }) => Promise<void>;
 }
 
 export interface SetupResult {
@@ -131,9 +136,9 @@ async function saveKey(envPath: string, key: string): Promise<void> {
   await fs.writeFile(envPath, upsertEnvValue(text, 'YOUTUBE_API_KEY', key));
 }
 
-async function defaultOnboard(link: string): Promise<void> {
+async function defaultOnboard(link: string, extra: { niche?: string; timezone?: string }): Promise<void> {
   const { runChannelOnboard } = await import('./channelCommands.js');
-  await runChannelOnboard(link, { updateProfile: true });
+  await runChannelOnboard(link, { updateProfile: true, ...extra });
 }
 
 /**
@@ -147,10 +152,16 @@ export async function runSetup(options: SetupOptions = {}): Promise<SetupResult>
   const out = options.out ?? ((line: string) => process.stdout.write(`${line}\n`));
   const isTTY = options.isTTY ?? Boolean(process.stdin.isTTY && process.stdout.isTTY);
   const onboard = options.onboard ?? defaultOnboard;
+  const ask = options.ask ?? defaultAsk;
   let link = options.channel?.trim();
   if (!link && isTTY) {
-    const ask = options.ask ?? defaultAsk;
     link = (await ask('Paste your YouTube channel link or any video link from it, to set up your channel profile (Enter to skip): ')).trim();
+  }
+  let niche = options.niche?.trim();
+  if (link && !niche && isTTY) {
+    niche = (
+      await ask('In one line, what does your channel make videos about? (e.g. facts, history, mystery, science mysteries; Enter to skip): ')
+    ).trim();
   }
   if (!link) {
     out('Channel profile: run  npm run setup -- --channel <your channel or video link>  any time (or: npm run cli -- channel onboard --url <link>).');
@@ -159,7 +170,10 @@ export async function runSetup(options: SetupOptions = {}): Promise<SetupResult>
   out('');
   out('Setting up the channel profile...');
   try {
-    await onboard(link);
+    const extra: { niche?: string; timezone?: string } = {};
+    if (niche) extra.niche = niche;
+    if (options.timezone) extra.timezone = options.timezone;
+    await onboard(link, extra);
   } catch (error) {
     out(`Channel onboarding did not finish: ${error instanceof Error ? error.message : String(error)}`);
     out('The key step above is saved. Try again with: npm run cli -- channel onboard --url <link>');
@@ -253,9 +267,13 @@ function parseArgs(argv: string[]): SetupOptions {
     else if (arg.startsWith('--key=')) options.key = arg.slice('--key='.length);
     else if (arg === '--channel') options.channel = argv[++i];
     else if (arg.startsWith('--channel=')) options.channel = arg.slice('--channel='.length);
+    else if (arg === '--niche') options.niche = argv[++i];
+    else if (arg.startsWith('--niche=')) options.niche = arg.slice('--niche='.length);
+    else if (arg === '--timezone') options.timezone = argv[++i];
+    else if (arg.startsWith('--timezone=')) options.timezone = arg.slice('--timezone='.length);
     else if (arg === '--help' || arg === '-h') {
       process.stdout.write(
-        'Usage: npm run setup [-- --key <KEY> | --skip | --check] [--force] [--channel <channel or video link>]\n\n' + KEY_HELP + '\n',
+        'Usage: npm run setup [-- --key <KEY> | --skip | --check] [--force] [--channel <channel or video link>] [--niche "<one line>"] [--timezone <zone, e.g. Asia/Kolkata>]\n\n' + KEY_HELP + '\n',
       );
       process.exit(0);
     }

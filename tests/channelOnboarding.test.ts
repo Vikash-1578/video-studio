@@ -11,6 +11,9 @@ import {
   parseChannelResults,
   parseIsoDuration,
   saveChannelInsights,
+  nicheTermsFromStatement,
+  timezoneForCountry,
+  updateProfileFromOnboarding,
   updateProfileIdentity,
   type ChannelApiClient,
   type ChannelSnapshot,
@@ -223,5 +226,76 @@ describe('using the channel insights', () => {
     expect(added).toBe(5); // long videos only
     expect(loadTopicHistory(historyPath).topics.map((t) => t.title)).toContain('Why Did the Mary Celeste Crew Vanish?');
     expect(await addUploadsToHistory(snapshot(), { historyPath })).toBe(0);
+  });
+});
+
+describe('niche words and upload slot (live run feedback)', () => {
+  function veriovaLive(): ChannelSnapshot {
+    const s = snapshot();
+    s.country = 'IN';
+    s.uploads = [
+      { videoId: 'l1aaaaaaaaa', title: 'The 1960 Equation That Predicted Nov 13, 2026', publishedAt: day(40), viewCount: 30, durationSec: 700, isShort: false },
+      { videoId: 'l2aaaaaaaaa', title: 'Flannan Isles: What the 1901 Report Says Happened to 3 Keepers', publishedAt: day(30), viewCount: 9, durationSec: 700, isShort: false },
+      { videoId: 'l3aaaaaaaaa', title: 'Roopkund: The Skeleton Lake Where People Died 1,000 Years Apart', publishedAt: day(20), viewCount: 6, durationSec: 700, isShort: false },
+      { videoId: 'l4aaaaaaaaa', title: 'Dyatlov Pass: The Case That Still Has No Answer', publishedAt: day(10), viewCount: 5, durationSec: 700, isShort: false },
+    ];
+    return s;
+  }
+  const profile = {
+    name: 'Veriova',
+    promise: 'Strange history',
+    sub_niches: ['unsolved and solved mysteries', 'weird science and anomalies'],
+    publish_slot: { timezone: 'America/New_York', long_form_local_time: '18:00', shorts_local_time: '12:00' },
+  } as never;
+
+  it('drops numbers and filler words from the niche words and keeps real topics', () => {
+    const insights = analyzeChannel(veriovaLive(), { now: NOW, profile });
+    const words = insights.niche.keywords;
+    for (const bad of ['000', '13', '1901', '1960', '2026', 'apart', 'died', 'case']) expect(words).not.toContain(bad);
+    expect(words).toEqual(expect.arrayContaining(['flannan isles', 'roopkund', 'dyatlov pass']));
+  });
+
+  it("puts the user's own niche statement first", () => {
+    const stated = 'facts, history, mystery, science mysteries and all the sub-topics under these';
+    expect(nicheTermsFromStatement(stated)).toEqual(['facts', 'history', 'mystery', 'science mysteries']);
+    const insights = analyzeChannel(veriovaLive(), { now: NOW, profile: { ...(profile as object), niche_statement: stated } as never });
+    expect(insights.niche.stated).toBe(stated);
+    expect(insights.niche.keywords.slice(0, 4)).toEqual(['facts', 'history', 'mystery', 'science mysteries']);
+    expect(seedsFromProfile({ ...(profile as object), niche_statement: stated } as never)).toEqual(
+      expect.arrayContaining(['history', 'science mysteries']),
+    );
+  });
+
+  it("follows the channel's country for the upload time unless the user chose a zone", () => {
+    expect(timezoneForCountry('IN')).toBe('Asia/Kolkata');
+    const auto = analyzeChannel(veriovaLive(), { now: NOW, profile });
+    expect(auto.upload_slot).toMatchObject({ timezone: 'Asia/Kolkata', long_form_local_time: '18:00', source: 'channel country' });
+    expect(auto.growth_plan.join(' ')).toMatch(/18:00 Asia\/Kolkata/);
+    expect(auto.growth_plan.join(' ')).not.toMatch(/America\/New_York/);
+
+    const chosen = analyzeChannel(veriovaLive(), {
+      now: NOW,
+      profile: { ...(profile as object), publish_slot: { timezone: 'America/New_York', long_form_local_time: '18:00', shorts_local_time: '12:00', chosen_by_user: true } } as never,
+    });
+    expect(chosen.upload_slot).toMatchObject({ timezone: 'America/New_York', source: 'chosen' });
+    // 18:00 New York on 13 Dec is 04:30 the next day in India.
+    expect(chosen.growth_plan.join(' ')).toMatch(/04:30 Asia\/Kolkata/);
+  });
+
+  it('saves the niche and the time zone into the profile', async () => {
+    const dir = tmp();
+    const p = path.join(dir, 'channel.json');
+    await fs.writeJson(p, { name: 'Veriova', publish_slot: { timezone: 'America/New_York', long_form_local_time: '18:00', shorts_local_time: '12:00' } });
+    await updateProfileFromOnboarding(p, { channelId: 'UC1', handle: '@veriova', country: 'IN', niche: 'facts, history, mystery' });
+    let saved = await fs.readJson(p);
+    expect(saved).toMatchObject({ channel_id: 'UC1', niche_statement: 'facts, history, mystery', publish_slot: { timezone: 'Asia/Kolkata', long_form_local_time: '18:00' } });
+
+    await updateProfileFromOnboarding(p, { channelId: 'UC1', country: 'IN', timezone: 'America/New_York' });
+    saved = await fs.readJson(p);
+    expect(saved.publish_slot).toMatchObject({ timezone: 'America/New_York', chosen_by_user: true });
+    // A later run without --timezone keeps the user's choice.
+    await updateProfileFromOnboarding(p, { channelId: 'UC1', country: 'IN' });
+    expect((await fs.readJson(p)).publish_slot.timezone).toBe('America/New_York');
+    await expect(updateProfileFromOnboarding(p, { channelId: 'UC1', timezone: 'Mars/Base' })).rejects.toThrow(/time zone/i);
   });
 });

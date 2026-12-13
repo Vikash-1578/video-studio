@@ -29,7 +29,7 @@ Rules:
 ## 2. Channel onboarding
 
 ```bash
-npm run cli -- channel onboard --url <channel, @handle or video link> [--update-profile] [--browser] [--no-history]
+npm run cli -- channel onboard --url <channel, @handle or video link> [--update-profile] [--niche "<one line>"] [--timezone <IANA zone>] [--browser] [--no-history]
 npm run cli -- channel show
 ```
 
@@ -40,7 +40,10 @@ npm run cli -- channel show
 npm run cli -- channel ingest "<path to results.json>"
 ```
 
-It saves `config/channel_insights.json`: purpose, niche, audience, best and weakest videos, cadence, title patterns, what to upload next and a growth plan. The channel profile (`src/channel/profile.ts`) loads it, so research, `research --suggest` and the script brief all use it. The channel's long videos are added to `config/topic_history.json` so research flags repeats. `--update-profile` writes only the channel id and handle into `config/channel.json`.
+It saves `config/channel_insights.json`: purpose, niche, audience, best and weakest videos, cadence, title patterns, what to upload next and a growth plan. The channel profile (`src/channel/profile.ts`) loads it, so research, `research --suggest` and the script brief all use it. The channel's long videos are added to `config/topic_history.json` so research flags repeats. `--update-profile` writes the channel id, handle, the owner's niche line (`niche_statement`) and the upload time zone into `config/channel.json`.
+
+- **Niche**: ask the owner for one line about what the channel makes (`npm run setup` asks it). Its terms lead the niche words, seed `research --suggest` and count for channel fit in the brief. Never write numbers or filler words as niche words.
+- **Upload time zone**: follows the channel's country (`snippet.country`, e.g. IN gives Asia/Kolkata) unless the owner picked one with `--timezone`, which is saved as `publish_slot.chosen_by_user` and kept. Publishing uses this slot, so say which zone and why when you report it.
 
 ## 3. Research
 

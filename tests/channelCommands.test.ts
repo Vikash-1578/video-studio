@@ -160,3 +160,30 @@ describe('setup runs channel onboarding', () => {
     expect(seen).toEqual([]);
   });
 });
+
+describe('setup asks for the niche', () => {
+  it('asks for a one-line niche after the link and passes it with --timezone to onboarding', async () => {
+    const dir = tmp();
+    const calls: Array<{ url: string; extra: unknown }> = [];
+    const answers = ['https://www.youtube.com/@veriova', 'facts, history, mystery, science mysteries'];
+    const questions: string[] = [];
+    await runSetup({
+      skip: true,
+      cwd: dir,
+      isTTY: true,
+      timezone: 'Asia/Kolkata',
+      out: () => {},
+      ask: async (q) => {
+        questions.push(q);
+        return answers.shift() ?? '';
+      },
+      onboard: async (url, extra) => {
+        calls.push({ url, extra });
+      },
+    });
+    expect(questions[1]).toMatch(/one line/i);
+    expect(calls).toEqual([
+      { url: 'https://www.youtube.com/@veriova', extra: { niche: 'facts, history, mystery, science mysteries', timezone: 'Asia/Kolkata' } },
+    ]);
+  });
+});

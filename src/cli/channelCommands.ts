@@ -11,10 +11,11 @@ import {
   ChannelResultsError,
   createChannelBrowserBrief,
   fetchChannelSnapshot,
+  isValidTimezone,
   parseChannelResults,
   renderChannelInsights,
   saveChannelInsights,
-  updateProfileIdentity,
+  updateProfileFromOnboarding,
   verifySnapshotWithRss,
   type ChannelApiClient,
   type ChannelBriefOutput,
@@ -32,8 +33,12 @@ export interface ChannelRunOptions {
   browserDir?: string;
   /** Add the channel's long videos to the topic history (default true). */
   history?: boolean;
-  /** Write the channel id and handle into config/channel.json. */
+  /** Write the channel id, handle, niche and upload time zone into config/channel.json. */
   updateProfile?: boolean;
+  /** What the channel makes videos about, in the owner's words. */
+  niche?: string;
+  /** Upload time zone the owner picked (IANA); otherwise the channel country's is used. */
+  timezone?: string;
   now?: number;
   out?: (line: string) => void;
 }
@@ -61,11 +66,27 @@ function apiClient(): ChannelApiClient {
 async function finish(snapshot: ChannelSnapshot, options: ChannelRunOptions): Promise<ChannelInsights> {
   const out = options.out ?? ((l: string) => process.stdout.write(`${l}\n`));
   const profilePath = options.profilePath ?? CHANNEL_PROFILE_PATH;
+  // Save what we learned first, so the analysis below uses the new niche and time zone.
+  if (options.updateProfile && (await fs.pathExists(profilePath))) {
+    await updateProfileFromOnboarding(profilePath, {
+      channelId: snapshot.channelId,
+      handle: snapshot.handle,
+      country: snapshot.country ?? null,
+      niche: options.niche,
+      timezone: options.timezone,
+    });
+    out(`Saved the channel id, handle${options.niche ? ', niche' : ''} and upload time zone to ${path.relative(process.cwd(), profilePath) || profilePath}.`);
+  }
   let profile;
   try {
     profile = loadChannelProfile(profilePath);
   } catch {
     profile = undefined;
+  }
+  if (profile && !options.updateProfile) {
+    // Without --update-profile, still use what was passed for this run.
+    if (options.niche) profile.niche_statement = options.niche;
+    if (options.timezone) profile.publish_slot = { ...profile.publish_slot, timezone: options.timezone, chosen_by_user: true };
   }
   const insights = analyzeChannel(snapshot, { now: options.now, profile });
   const insightsPath = await saveChannelInsights(insights, options.insightsPath ?? CHANNEL_INSIGHTS_PATH);
@@ -73,10 +94,6 @@ async function finish(snapshot: ChannelSnapshot, options: ChannelRunOptions): Pr
   if (options.history !== false) {
     const added = await addUploadsToHistory(snapshot, { historyPath: options.historyPath ?? TOPIC_HISTORY_PATH });
     out(`Added ${added} long video(s) to the topic history, so research flags topics the channel already covered.`);
-  }
-  if (options.updateProfile && (snapshot.channelId || snapshot.handle)) {
-    await updateProfileIdentity(profilePath, { channelId: snapshot.channelId, handle: snapshot.handle });
-    out(`Saved the channel id and handle to ${path.relative(process.cwd(), profilePath) || profilePath}.`);
   }
 
   out('');
@@ -93,6 +110,9 @@ async function finish(snapshot: ChannelSnapshot, options: ChannelRunOptions): Pr
 export async function runChannelOnboard(input: string, options: OnboardOptions = {}): Promise<OnboardResult> {
   const out = options.out ?? ((l: string) => process.stdout.write(`${l}\n`));
   const hasKey = options.hasKey ?? hasYouTubeApiKey();
+  if (options.timezone && !isValidTimezone(options.timezone)) {
+    throw new Error(`"${options.timezone}" is not a time zone. Use a name like Asia/Kolkata or America/New_York.`);
+  }
 
   if (options.browser || !hasKey) {
     const brief = await createChannelBrowserBrief(input, {
@@ -100,6 +120,10 @@ export async function runChannelOnboard(input: string, options: OnboardOptions =
       now: options.now,
       fetchImpl: options.fetchImpl,
     });
+    const profilePath = options.profilePath ?? CHANNEL_PROFILE_PATH;
+    if (options.updateProfile && (options.niche || options.timezone) && (await fs.pathExists(profilePath))) {
+      await updateProfileFromOnboarding(profilePath, { channelId: null, niche: options.niche, timezone: options.timezone });
+    }
     out(hasKey ? 'Browser mode (asked for with --browser).' : 'No YouTube API key, so the channel is read in the browser.');
     out(`1. Open ${path.relative(process.cwd(), brief.checklistPath) || brief.checklistPath} and follow it in the browser.`);
     out(`2. Fill ${path.relative(process.cwd(), brief.templatePath) || brief.templatePath}${brief.prefilled ? ` (${brief.prefilled} uploads are already filled from RSS)` : ''}.`);
@@ -144,14 +168,18 @@ export function registerChannelCommands(program: Command): void {
     .description('Read the channel (API with a key, browser brief without one) and save config/channel_insights.json')
     .requiredOption('--url <link>', 'Channel link, @handle, or any video link from the channel')
     .option('--browser', 'Use the browser even when a YouTube key is set')
-    .option('--update-profile', 'Write the channel id and handle into config/channel.json')
+    .option('--update-profile', 'Write the channel id, handle, niche and upload time zone into config/channel.json')
+    .option('--niche <text>', 'What the channel makes videos about, in one line (e.g. "facts, history, mystery, science mysteries")')
+    .option('--timezone <zone>', 'Upload time zone, e.g. Asia/Kolkata (default: the channel country\'s)')
     .option('--no-history', 'Do not add the channel\'s videos to the topic history')
     .option('--max-uploads <n>', 'Recent uploads to read with the API', '50')
-    .action(async (opts: { url: string; browser?: boolean; updateProfile?: boolean; history: boolean; maxUploads: string }) => {
+    .action(async (opts: { url: string; browser?: boolean; updateProfile?: boolean; niche?: string; timezone?: string; history: boolean; maxUploads: string }) => {
       try {
         await runChannelOnboard(opts.url, {
           browser: opts.browser,
           updateProfile: opts.updateProfile,
+          niche: opts.niche,
+          timezone: opts.timezone,
           history: opts.history,
           maxUploads: Number(opts.maxUploads) || 50,
         });
@@ -164,12 +192,14 @@ export function registerChannelCommands(program: Command): void {
   channel
     .command('ingest <results>')
     .description('Load the results.json the browser agent filled, then build and save the channel insights')
-    .option('--update-profile', 'Write the channel id and handle into config/channel.json')
+    .option('--update-profile', 'Write the channel id, handle, niche and upload time zone into config/channel.json')
+    .option('--niche <text>', 'What the channel makes videos about, in one line')
+    .option('--timezone <zone>', 'Upload time zone, e.g. Asia/Kolkata (default: the channel country\'s)')
     .option('--no-history', 'Do not add the channel\'s videos to the topic history')
     .option('--no-verify', 'Skip checking counts against the public RSS feed')
-    .action(async (results: string, opts: { updateProfile?: boolean; history: boolean; verify: boolean }) => {
+    .action(async (results: string, opts: { updateProfile?: boolean; niche?: string; timezone?: string; history: boolean; verify: boolean }) => {
       try {
-        await ingestChannelResults(results, { updateProfile: opts.updateProfile, history: opts.history, verifyRss: opts.verify });
+        await ingestChannelResults(results, { updateProfile: opts.updateProfile, niche: opts.niche, timezone: opts.timezone, history: opts.history, verifyRss: opts.verify });
       } catch (error) {
         if (error instanceof ChannelResultsError) {
           process.stderr.write(`${error.message}\nFix those fields in ${results} and run the same command again.\n`);

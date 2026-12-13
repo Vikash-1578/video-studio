@@ -65,7 +65,10 @@ export interface ChannelInsights {
   generated_at: string;
   source: ChannelSnapshot['source'];
   purpose: string;
-  niche: { keywords: string[]; matched_sub_niches: string[] };
+  /** stated: the owner's one-line niche, when given; its terms lead keywords. */
+  niche: { stated: string | null; keywords: string[]; matched_sub_niches: string[] };
+  /** The upload slot the plan uses, and where its time zone came from. */
+  upload_slot: { timezone: string; long_form_local_time: string; shorts_local_time: string; source: 'chosen' | 'channel country' | 'profile' } | null;
   audience: string;
   stats: {
     long_count: number;
@@ -176,6 +179,164 @@ function seedFromTitle(title: string): string {
 }
 
 // ---------------------------------------------------------------------------
+// Niche words and the upload slot
+// ---------------------------------------------------------------------------
+
+/** Title words that say nothing about the topic ("died", "case", "apart"). */
+const FILLER_WORDS = new Set([
+  'about', 'after', 'again', 'ago', 'all', 'almost', 'also', 'apart', 'answer', 'answers', 'around', 'back', 'before',
+  'behind', 'being', 'best', 'between', 'big', 'but', 'can', 'case', 'could', 'day', 'died', 'die', 'dead', 'ever',
+  'every', 'everything', 'fact', 'first', 'found', 'get', 'got', 'happened', 'he', 'her', 'here', 'him', 'his',
+  'just', 'know', 'last', 'left', 'like', 'made', 'make', 'man', 'many', 'may', 'more', 'most', 'much', 'never',
+  'no', 'not', 'nobody', 'now', 'one', 'only', 'other', 'our', 'out', 'over', 'part', 'people', 'person', 'predicted',
+  'report', 'say', 'says', 'said', 'secret', 'she', 'show', 'shows', 'still', 'story', 'than', 'then', 'there', 'thing',
+  'things', 'think', 'time', 'top', 'truth', 'two', 'under', 'until', 'up', 'us', 'very', 'want', 'way', 'we', 'went',
+  'while', 'woman', 'world', 'would', 'year', 'years', 'yet', 'nov', 'dec', 'jan', 'feb', 'mar', 'apr', 'jun', 'jul',
+  'aug', 'sep', 'sept', 'oct', 'shorts', 'short', 'part', 'ep', 'episode',
+]);
+
+const hasDigit = (t: string) => /\d/.test(t);
+const meaningful = (t: string) => t.length > 2 && !hasDigit(t) && !FILLER_WORDS.has(t);
+
+/**
+ * Turns the owner's one-line niche ("facts, history, mystery, science
+ * mysteries and all the sub-topics under these") into topic terms.
+ */
+export function nicheTermsFromStatement(statement: string): string[] {
+  const parts = statement
+    .toLowerCase()
+    .replace(/[“”"']/g, '')
+    .split(/,|;|\/|\||&|\band\b|\bplus\b/)
+    .map((p) =>
+      p
+        .replace(/^\s*(?:videos?|content|shorts?)\s+(?:on|about)\s+/, '')
+        .replace(/^\s*(?:about|on|of)\s+/, '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
+    .filter((p) => p.length > 1)
+    // "all the sub-topics under these", "related stuff", "etc" carry no topic.
+    .filter((p) => !/\b(?:sub-?topics?|these|those|related|etc|everything|stuff|things|similar|more)\b/.test(p));
+  return [...new Set(parts)];
+}
+
+/** The subject a title names before a colon or dash ("Flannan Isles: What ..."). */
+function titleSubject(title: string): string | null {
+  const m = title.match(/^\s*([^:—–|]{3,60}?)\s*(?::|—|–|\s-\s|\|)/);
+  if (!m) return null;
+  const words = m[1]!
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w && w !== 'the' && w !== 'a' && w !== 'an');
+  if (words.length === 0 || words.length > 4 || words.some(hasDigit)) return null;
+  return words.join(' ');
+}
+
+/**
+ * Niche words: the owner's stated terms, then each title's subject, then
+ * topic words that recur across titles. Numbers, years and filler are left out.
+ */
+export function extractNicheKeywords(titles: string[], statedTerms: string[] = [], limit = 10): string[] {
+  const out: string[] = [...statedTerms];
+  const covered = new Set(statedTerms.flatMap((t) => tokenizeTopic(t)));
+  const add = (phrase: string) => {
+    if (out.length >= limit || out.includes(phrase)) return;
+    out.push(phrase);
+    for (const t of tokenizeTopic(phrase)) covered.add(t);
+  };
+  for (const t of titles) {
+    const subject = titleSubject(t);
+    if (subject) add(subject);
+  }
+  const counts = new Map<string, number>();
+  for (const t of titles) for (const tok of tokenizeTopic(t)) if (meaningful(tok)) counts.set(tok, (counts.get(tok) ?? 0) + 1);
+  const recurring = [...counts.entries()]
+    .filter(([tok, n]) => n >= 2 && !covered.has(tok))
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  for (const [tok] of recurring) add(tok);
+  // With only a few videos nothing recurs: fall back to the first real topic word of each title without a subject.
+  for (const t of titles) {
+    if (titleSubject(t)) continue;
+    const tok = tokenizeTopic(t).find((x) => meaningful(x) && !covered.has(x));
+    if (tok) add(tok);
+  }
+  return out.slice(0, limit);
+}
+
+/** Main time zone for a channel's country code (YouTube's snippet.country). */
+const COUNTRY_TIMEZONES: Record<string, string> = {
+  IN: 'Asia/Kolkata', US: 'America/New_York', GB: 'Europe/London', CA: 'America/Toronto', AU: 'Australia/Sydney',
+  NZ: 'Pacific/Auckland', IE: 'Europe/Dublin', DE: 'Europe/Berlin', FR: 'Europe/Paris', ES: 'Europe/Madrid',
+  IT: 'Europe/Rome', NL: 'Europe/Amsterdam', SE: 'Europe/Stockholm', PL: 'Europe/Warsaw', RU: 'Europe/Moscow',
+  TR: 'Europe/Istanbul', AE: 'Asia/Dubai', SA: 'Asia/Riyadh', PK: 'Asia/Karachi', BD: 'Asia/Dhaka', NP: 'Asia/Kathmandu',
+  LK: 'Asia/Colombo', SG: 'Asia/Singapore', MY: 'Asia/Kuala_Lumpur', ID: 'Asia/Jakarta', PH: 'Asia/Manila',
+  TH: 'Asia/Bangkok', VN: 'Asia/Ho_Chi_Minh', JP: 'Asia/Tokyo', KR: 'Asia/Seoul', CN: 'Asia/Shanghai',
+  HK: 'Asia/Hong_Kong', TW: 'Asia/Taipei', BR: 'America/Sao_Paulo', MX: 'America/Mexico_City', AR: 'America/Argentina/Buenos_Aires',
+  CO: 'America/Bogota', ZA: 'Africa/Johannesburg', NG: 'Africa/Lagos', KE: 'Africa/Nairobi', EG: 'Africa/Cairo',
+};
+
+export function timezoneForCountry(country: string | null | undefined): string | null {
+  return country ? (COUNTRY_TIMEZONES[country.toUpperCase()] ?? null) : null;
+}
+
+export function isValidTimezone(zone: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+type PublishSlot = ChannelProfile['publish_slot'];
+type UploadSlot = NonNullable<ChannelInsights['upload_slot']>;
+
+/**
+ * The slot the plan should use: the zone the user chose, else the channel
+ * country's zone (keeping the profile's local times), else the profile's.
+ */
+export function resolveUploadSlot(slot: PublishSlot | undefined, country: string | null): UploadSlot | null {
+  const times = { long_form_local_time: slot?.long_form_local_time ?? '18:00', shorts_local_time: slot?.shorts_local_time ?? '12:00' };
+  if (slot?.chosen_by_user) return { timezone: slot.timezone, ...times, source: 'chosen' };
+  const home = timezoneForCountry(country);
+  if (home) return { timezone: home, ...times, source: 'channel country' };
+  return slot ? { timezone: slot.timezone, ...times, source: 'profile' } : null;
+}
+
+function zoneOffsetMinutes(zone: string, at: number): number {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+      .formatToParts(new Date(at))
+      .map((p) => [p.type, p.value]),
+  );
+  const asUtc = Date.UTC(+parts.year!, +parts.month! - 1, +parts.day!, +parts.hour!, +parts.minute!);
+  return Math.round((asUtc - Math.floor(at / 60000) * 60000) / 60000);
+}
+
+/** "18:00" in one zone, as the same moment's local time in another zone. */
+export function convertLocalTime(hhmm: string, fromZone: string, toZone: string, now = Date.now()): string {
+  const [hh, mm] = hhmm.split(':').map(Number);
+  const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: fromZone }).format(new Date(now));
+  const [y, m, d] = ymd.split('-').map(Number);
+  const guess = Date.UTC(y!, m! - 1, d!, hh!, mm!);
+  const instant = guess - zoneOffsetMinutes(fromZone, guess) * 60000;
+  return new Intl.DateTimeFormat('en-GB', { timeZone: toZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(instant));
+}
+
+function describeSlot(slot: UploadSlot, country: string | null, now: number): string {
+  const at = `${slot.long_form_local_time} ${slot.timezone}`;
+  if (slot.source === 'channel country') {
+    return `${at}, from your channel's country ${country}; to aim at viewers in another zone, run npm run setup -- --timezone <zone>`;
+  }
+  const home = timezoneForCountry(country);
+  if (slot.source === 'chosen' && home && home !== slot.timezone) {
+    return `you chose ${at}, which is ${convertLocalTime(slot.long_form_local_time, slot.timezone, home, now)} ${home}`;
+  }
+  return slot.source === 'chosen' ? `you chose ${at}` : `your profile says ${at}`;
+}
+
+// ---------------------------------------------------------------------------
 // Analysis
 // ---------------------------------------------------------------------------
 
@@ -225,16 +386,14 @@ export function analyzeChannel(snapshot: ChannelSnapshot, options: AnalyzeOption
   else if (medLong !== null) bestFormat = 'long';
   else if (medShorts !== null) bestFormat = 'shorts';
 
-  // Niche: words that recur in long-video titles, plus the profile's lanes they touch.
-  const counts = new Map<string, number>();
-  for (const u of long) for (const t of tokenizeTopic(u.title)) counts.set(t, (counts.get(t) ?? 0) + 1);
-  const keywords = [...counts.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, 10)
-    .map(([t]) => t);
+  // Niche: the owner's own words first, then the subject of each title and real words that recur.
+  const stated = profile?.niche_statement?.trim() || null;
+  const statedTerms = stated ? nicheTermsFromStatement(stated) : [];
+  const keywords = extractNicheKeywords(long.map((u) => u.title), statedTerms);
   const channelTokens = new Set([
     ...snapshot.uploads.flatMap((u) => tokenizeTopic(u.title)),
     ...tokenizeTopic(snapshot.description ?? ''),
+    ...statedTerms.flatMap((t) => tokenizeTopic(t)),
   ]);
   const subNiches = profile?.sub_niches ?? [];
   const matched = subNiches.filter((n) => tokenizeTopic(n).some((t) => channelTokens.has(t)));
@@ -294,8 +453,9 @@ export function analyzeChannel(snapshot: ChannelSnapshot, options: AnalyzeOption
       `Double down on what works: "${best[0].title}" got ${formatViews(best[0].views)} views, ${best[0].vs_median}x your long-video median. Make the next two or three long videos in that lane before testing new ones.`,
     );
   }
+  const uploadSlot = resolveUploadSlot(profile?.publish_slot, snapshot.country ?? null);
   plan.push(
-    `Cadence: you post about ${longPerWeek} long video(s) a week over the last 90 days. Pick a fixed day and time${profile?.publish_slot ? ` (your profile says ${profile.publish_slot.long_form_local_time} ${profile.publish_slot.timezone})` : ''} and hold it, so the algorithm and your viewers learn when to expect you.`,
+    `Cadence: you post about ${longPerWeek} long video(s) a week over the last 90 days. Pick a fixed day and time${uploadSlot ? ` (${describeSlot(uploadSlot, snapshot.country ?? null, now)})` : ''} and hold it, so the algorithm and your viewers learn when to expect you.`,
   );
   if (worst[0]) {
     plan.push(
@@ -333,7 +493,8 @@ export function analyzeChannel(snapshot: ChannelSnapshot, options: AnalyzeOption
     generated_at: new Date(now).toISOString(),
     source: snapshot.source,
     purpose,
-    niche: { keywords, matched_sub_niches: matched },
+    niche: { stated, keywords, matched_sub_niches: matched },
+    upload_slot: uploadSlot,
     audience,
     stats: {
       long_count: long.length,
@@ -729,14 +890,49 @@ export async function saveChannelInsights(insights: ChannelInsights, insightsPat
 }
 
 /** Writes only the channel id and handle into config/channel.json; every other field stays. */
+export interface ProfileUpdate {
+  channelId: string | null;
+  handle?: string | null;
+  /** The channel's country (snippet.country); sets the upload time zone unless the user chose one. */
+  country?: string | null;
+  /** The owner's one-line niche. */
+  niche?: string | null;
+  /** A time zone the user picked (IANA, e.g. Asia/Kolkata); kept on later runs. */
+  timezone?: string | null;
+}
+
+/**
+ * Writes what onboarding learned into config/channel.json: the channel id and
+ * handle, the owner's niche, and the upload time zone (the one the user chose,
+ * else the channel country's).
+ */
+export async function updateProfileFromOnboarding(profilePath: string, update: ProfileUpdate): Promise<void> {
+  if (update.timezone && !isValidTimezone(update.timezone)) {
+    throw new Error(`"${update.timezone}" is not a time zone. Use a name like Asia/Kolkata or America/New_York.`);
+  }
+  const profile = (await fs.readJson(profilePath)) as Record<string, unknown>;
+  if (update.channelId) profile.channel_id = update.channelId;
+  if (update.handle) profile.handle = update.handle;
+  if (update.niche?.trim()) profile.niche_statement = update.niche.trim();
+
+  const slot = { long_form_local_time: '18:00', shorts_local_time: '12:00', ...((profile.publish_slot as Record<string, unknown> | undefined) ?? {}) } as Record<string, unknown>;
+  if (update.timezone) {
+    slot.timezone = update.timezone;
+    slot.chosen_by_user = true;
+  } else if (!slot.chosen_by_user) {
+    const home = timezoneForCountry(update.country);
+    if (home) slot.timezone = home;
+  }
+  if (slot.timezone) profile.publish_slot = slot;
+  await fs.writeJson(profilePath, profile, { spaces: 2 });
+}
+
+/** Writes the channel id and handle into config/channel.json. */
 export async function updateProfileIdentity(
   profilePath: string,
   identity: { channelId: string | null; handle?: string | null },
 ): Promise<void> {
-  const profile = (await fs.readJson(profilePath)) as Record<string, unknown>;
-  if (identity.channelId) profile.channel_id = identity.channelId;
-  if (identity.handle) profile.handle = identity.handle;
-  await fs.writeJson(profilePath, profile, { spaces: 2 });
+  await updateProfileFromOnboarding(profilePath, identity);
 }
 
 /**
@@ -766,7 +962,12 @@ export function renderChannelInsights(i: ChannelInsights): string {
   lines.push(`${i.channel.title}${i.channel.handle ? ` (${i.channel.handle})` : ''}: ${i.channel.subscribers ?? '?'} subscribers, ${i.stats.long_count} long videos and ${i.stats.shorts_count} Shorts read.`);
   lines.push(`Purpose: ${i.purpose}`);
   lines.push(`Audience: ${i.audience}`);
+  if (i.niche.stated) lines.push(`Niche (your words): ${i.niche.stated}`);
   if (i.niche.keywords.length) lines.push(`Niche words: ${i.niche.keywords.join(', ')}`);
+  if (i.upload_slot) {
+    const from = i.upload_slot.source === 'chosen' ? 'you chose it' : i.upload_slot.source === 'channel country' ? "from the channel's country" : 'from config/channel.json';
+    lines.push(`Upload slot: long videos ${i.upload_slot.long_form_local_time}, Shorts ${i.upload_slot.shorts_local_time}, ${i.upload_slot.timezone} (${from}).`);
+  }
   lines.push(`Median views: long ${i.stats.median_views_long ?? 'n/a'}, Shorts ${i.stats.median_views_shorts ?? 'n/a'}. Long videos per week: ${i.stats.long_per_week}.`);
   if (i.best.length) {
     lines.push('Best:');

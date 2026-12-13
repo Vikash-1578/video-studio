@@ -36,18 +36,19 @@ npm run setup                 # asks for the YouTube API key (optional) and your
 ## Channel onboarding
 
 ```powershell
-npm run cli -- channel onboard --url https://www.youtube.com/@yourchannel --update-profile
+npm run cli -- channel onboard --url https://www.youtube.com/@yourchannel --update-profile --niche "facts, history, mystery, science mysteries" [--timezone Asia/Kolkata]
 npm run cli -- channel ingest data/channel_onboarding/<folder>/results.json   # browser mode only
 npm run cli -- channel show
 ```
 
 With a key, the channel and its last 50 uploads are read through the API (about 4 quota units). Without a key, or with `--browser`, it writes a brief for the coding agent to fill in the browser; the latest 15 uploads are pre-filled from the public RSS feed when the channel id is known. Either way it saves `config/channel_insights.json`:
 
-- **Purpose, niche and audience**: from the channel description, recurring title words and `config/channel.json`'s sub-niches.
+- **Purpose, niche and audience**: from the channel description, your own one-line niche (setup asks for it, or pass `--niche`), each title's subject ("Flannan Isles", "Roopkund") and topic words that recur. Numbers, years and filler words are left out.
+- **Upload slot**: the time zone follows the channel's country on YouTube (IN gives Asia/Kolkata) unless you pick one with `--timezone`; your pick is kept on later runs.
 - **Best and weakest long videos**, each against the channel's median, plus cadence and title patterns (questions, numbers, length).
 - **What to upload next** and a **growth plan** built from those numbers.
 
-The channel profile loads it, so the research brief shows the channel's own best performers, `research --suggest` starts from its winning topics, and its long videos are added to the topic history for the repeat check (`--no-history` to skip). `--update-profile` writes only the channel id and handle into `config/channel.json`. Public data cannot show watch time, click-through rate or audience split; check those in YouTube Studio.
+The channel profile loads it, so the research brief shows the channel's own best performers, `research --suggest` starts from its winning topics, and its long videos are added to the topic history for the repeat check (`--no-history` to skip). `--update-profile` writes the channel id, handle, your niche line (`niche_statement`) and the upload time zone into `config/channel.json`; `research --suggest` and the research brief use the niche line too. Public data cannot show watch time, click-through rate or audience split; check those in YouTube Studio.
 
 ## CLI Usage
 
