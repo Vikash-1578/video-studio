@@ -179,6 +179,16 @@ export function createScriptTask(
         };
       }
 
+      const summary = (rawCandidate as { research_summary?: { brief_path?: string } } | null)?.research_summary;
+      if (summary?.brief_path) {
+        logger.info(
+          { briefPath: summary.brief_path },
+          'Research brief for this topic: the script agent must read it in full before writing (see skills/scriptwriter.md).',
+        );
+      } else if (summary) {
+        logger.warn('No research brief matches this research. Run research again so the script agent gets data/research_brief.md.');
+      }
+
       const initialValidation = validateScenePlan(rawCandidate);
       if (!initialValidation.success) {
         logger.error(
