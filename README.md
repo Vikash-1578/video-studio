@@ -76,14 +76,14 @@ npm run get-token
 ## Research
 
 ```powershell
-# Research one topic (India + US, all-time and last 90 days)
+# Research one topic (your target countries, all-time and last 90 days)
 npm run cli -- research --topic "Voynich manuscript"
 
 # Rank topic ideas for the channel niche
 npm run cli -- research --suggest
 npm run cli -- research --suggest --limit 15 --deep 3          # full research on the top 3
 npm run cli -- research --suggest --seed "ancient mystery" "cold war secrets"
-npm run cli -- research --topic "Tunguska event" --regions IN,US,GB --recent-days 30
+npm run cli -- research --topic "Tunguska event" --regions US,GB,CA --recent-days 30
 
 # Topics the channel already made (used by the repeat check)
 npm run cli -- topics list
@@ -94,7 +94,7 @@ What a topic research run gives you (`data/research_data.json`):
 
 - **Two time windows.** `topVideos` is the most viewed of all time. `recentTopVideos` is the most viewed inside the recent window (`recent_window_days`, 90 by default). The recency score is based on views per day in that window, so a topic that is hot right now scores higher than one that peaked years ago.
 - **Small-channel winners.** `outliers` lists videos with far more views than their channel has subscribers (3x and 10,000 views by default). They show where a small channel like Veriova can win, and they raise the outlier score.
-- **Regions.** YouTube is searched with `regionCode` and `relevanceLanguage` for each region, and Trends with `geo`. Results are merged, each video keeps the regions it showed up in, and `trendsByRegion` keeps the per-country Trends data. If one region fails, the other still counts and the gap is written to `dataGaps`.
+- **Regions.** Without `--regions`, research uses the channel's target countries from `config/channel.json` (the first 2 at standard depth, 1 at quick, 4 at deep); the regions in `config/research.json` are only the fallback. YouTube is searched with `regionCode` and `relevanceLanguage` for each region, and Trends with `geo`. Results are merged, each video keeps the regions it showed up in, and `trendsByRegion` keeps the per-country Trends data. If one region fails, the other still counts and the gap is written to `dataGaps`.
 - **Repeat check.** The topic is compared with `config/topic_history.json`. A close match is flagged in `repeatCheck` and the gap score is cut (to 30% for a near copy, 60% for a strong match, 85% for a related one).
 - **Gap score (0 to 10).** `demand x 0.3 + (10 - competition) x 0.2 + trend x 0.15 + recency x 0.15 + outliers x 0.2`, multiplied by the repeat penalty. Scores from before this change used a different formula, so don't compare old and new numbers directly.
 
@@ -126,6 +126,93 @@ Each run reads titles, descriptions, transcripts and top comments of the leading
 When you run with `--script`, research is optional extra context. It uses `--topic`, or the script's own `topic` if you leave `--topic` out. If research fails, the run carries on with the last saved research for that topic, or without research. When the saved research is about the same topic as the script, a short `research_summary` (gap score, regions, outliers, rising searches, repeat check) is added to the scene plan. Research about a different topic is never attached. `--skip-research` turns this off.
 
 Settings live in `config/research.json` (regions, recent window, outlier thresholds, suggestion seeds and limits) and `config/topic_history.json` (covered topics).
+
+## Lemo-Opuscar (optional 3D/WebGL scenes)
+
+Scenes with `engine: "lemo"` are rendered by [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar). It is not bundled (the checkout is about 250 MB), so install it once:
+
+```powershell
+npm run lemo:setup             # clones into vendor\lemo-opuscar and runs npm install there
+npm run lemo:setup -- --update # later: pull the newest version
+```
+
+Or keep your own checkout anywhere and point to it in `.env`:
+
+```
+LEMO_OPUSCAR_PATH=C:\Users\you\lemo-opuscar
+# On a machine or VM without a GPU:
+# LEMO_ANGLE=swiftshader
+```
+
+Video Studio looks for it in this order: `LEMO_OPUSCAR_PATH`, the older `LEMO_OPUSCAR_DIR`, `vendor/lemo-opuscar`, then `~/lemo-opuscar`. If none is found, a lemo scene fails with a clear message and the Lemo test is skipped.
+
+Licence: Lemo-Opuscar's code is MIT; its docs are CC BY-NC 4.0 with an added permission to adapt them for making films, commercial ones included. Films you make are yours and need no credit. If you want to credit it anyway: "Lemo-Opuscar by Lemomo (LemoLab)".
+
+## Cinematic finish and per-video variety
+
+Every render now gets a **style pack**, so two videos in a row never share one template look. The pack is picked from a seed, so re-rendering the same video gives the same result.
+
+- **Paper surface and texture**: cream, newsprint or kraft paper, with a fine, fibre, newsprint or card-stock grain overlaid in ffmpeg.
+- **Colour grade and film grain**: warm archive, cool newsroom, neutral print, faded sepia or film doc, plus a light seeded grain and an optional vignette. No glitch or RGB-split effects.
+- **Transitions between scenes**: plain cut, match cut, paper push (left or up), whip seam, torn-paper wipe and iris. Total length does not change, so narration stays in sync.
+- **Reveals for the hero**: fade-rise, wipe, mask-up, iris, torn edge and split-open.
+- **Camera and depth**: locked, slow push, drift or pan, applied with parallax across back, middle, hero and front paper layers, plus a small hand-made jitter.
+- **Captions**: bar, lower third, paper strip or word pop, plus four looks adapted from Ghost Editor (below), using the pack's gold accent.
+- **Pacing**: steady, editorial, kinetic doc or cinematic doc (below).
+
+How variety is kept:
+
+- A new video's pack differs from the last 5 videos and never repeats the previous video's caption style, grade or texture.
+- Inside a video, no two neighbouring scenes share a transition, reveal or camera move. Scenes too short to carry a transition get a cut.
+- The chosen pack is saved to `data/<videoId>/output/style_pack.json`, and the last 30 packs to `data/style_history.json`. Preview renders (`--preview-seconds`) do not add to the history.
+
+To turn it all off and get the old look: set `CINEMATIC_FINISH=0` in `.env`.
+
+### Pacing and caption styles (adapted from Ghost Editor)
+
+Each pack also picks a pacing, and the caption and transitions follow it. The ideas come from [Ghost Editor](https://github.com/kurbaitaev/ghost-editor) (MIT), rewritten for a faceless channel; see `THIRD_PARTY_NOTICES.md`.
+
+| Pacing | Feels like | Transitions | Captions |
+|---|---|---|---|
+| steady | the original Veriova edit | any | bar, lower third, paper strip, word pop, highlight wipe |
+| editorial | magazine cards, a small punch-in every 2.5 s | cuts and paper moves | editorial blur, highlight wipe, paper strip, lower third |
+| kinetic_doc | hard cuts, something new every 1.25 s | cut, match cut | word land, word pop, bar |
+| cinematic_doc | slow pushes, longer reveals | cut, paper push, iris, torn wipe | serif keyword, lower third, editorial blur |
+
+The four new caption looks:
+
+- **editorial_blur**: lowercase words blur in one by one; spoken words stay dimmed.
+- **serif_keyword**: plain caption, with the line's keyword turned into a gold serif italic.
+- **highlight_wipe**: a marker highlight sweeps behind each word as it's said.
+- **word_land**: words appear on their frame with no fade, with one big keyword under the line.
+
+### Learn an editing style from a reference video
+
+`npm run study` measures how a reference video is edited and saves that as a style profile. The idea comes from [Reanimate](https://github.com/NiazMorshed2007/reanimate) (MIT): study the motion, then rebuild it with your own material.
+
+```powershell
+npm run study -- "D:\refs\calm_explainer.mp4" --name calm_explainer --note "slow and clean"
+```
+
+It reads a video already on your computer (it downloads nothing) and measures cut timing, shot lengths, how many transitions are soft, how much the picture moves, colour and brightness, and roughly how often there's text in the lower third. Only those numbers are saved, to `data/style_profiles/<name>.json`. No frames, footage, characters or logos are kept, and your videos are still built from your own scenes.
+
+To render with it, set `STYLE_PROFILE=calm_explainer` in `.env` (or pass `styleProfile` to `renderVideo`). The profile narrows the pacing, transitions, camera moves, captions and grades, and the style history still makes each video differ from the last.
+
+Only study videos you're allowed to analyse this way: your own uploads, or videos whose terms allow it. If you want Reanimate's own tool for rebuilding one animation at a time, it installs as a Claude Code skill with `npx skills add NiazMorshed2007/reanimate -g`. It needs Bun and hasn't been tested on Windows.
+
+### Blender scene templates (optional, with Blender MCP)
+
+You can design a 3D scene in Blender, by hand or by asking an AI agent through Blender MCP, save it as a template, and the pipeline renders it headless for any scene:
+
+```json
+{ "visual_type": "blend_template", "visual_data": { "blendTemplate": "paper_city", "blendTexts": { "TITLE": "1959" } } }
+```
+
+- Save a template with `python/blender_save_template.py` (it writes `assets/blender_templates/<name>.blend` plus a small JSON note).
+- Text objects named `TEXT_MAIN` get the scene's `on_screen_text`; other `TEXT_<KEY>` objects get `visual_data.blendTexts.<KEY>`.
+- The template's animation is stretched or squeezed to each scene's length, rendered at 1920x1080 and 30 fps.
+
+Blender MCP is only needed while designing. Setup for Claude Code, Codex and Antigravity on Windows is in [`docs/blender-mcp.md`](docs/blender-mcp.md). It's GPL-3.0 and sends anonymous usage data unless you set `DISABLE_TELEMETRY=true`.
 
 ## Checks
 

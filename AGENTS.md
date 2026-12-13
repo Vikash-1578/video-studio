@@ -88,11 +88,15 @@ Keyless sources (YouTube autocomplete, channel RSS, public captions, Wikipedia) 
 
 Read `data/research_brief.md` **in full** before writing a scene plan. It has the verdict and scores, data quality, sourced facts, content gaps and viewer questions, small-channel winners, hook angles, competitor titles to avoid, the channel fit (including the channel's own best videos) and retention patterns. Then follow `skills/scriptwriter.md`, including its retention rules: a curiosity hook in the first line, open loops that pay off, a reveal every 30-45 seconds, stakes and contrast, a payoff that delivers the hook, and no misleading claims.
 
-## 5. Checks
+## 5. Blender MCP (optional)
+
+To design 3D scenes in Blender with an AI agent, follow `docs/blender-mcp.md`. It is optional and the pipeline renders without it, so install nothing from it unless the owner asks.
+
+## 6. Checks
 
 ```bash
 npm run typecheck
 npm test
 ```
 
-`tests/visualRouter.test.ts` needs the Lemo-Opuscar library on disk and fails without it.
+Tests that need Lemo-Opuscar (`npm run lemo:setup`) or ffmpeg on disk are skipped when those are missing.

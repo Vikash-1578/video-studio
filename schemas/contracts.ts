@@ -24,6 +24,8 @@ export const VisualTypeSchema = z.enum([
   'film_city',
   'clay_reveal',
   'particle_field',
+  // A .blend scene saved from Blender (by hand or through Blender MCP), rendered headless.
+  'blend_template',
 ]);
 
 export const BuiltinSfxCueSchema = z.enum(['whoosh', 'impact', 'pulse', 'blip', 'none']);
@@ -165,3 +167,146 @@ export type ScenePlan = z.infer<typeof ScenePlanSchema>;
 export function validateScenePlan(data: unknown) {
   return ScenePlanSchema.safeParse(data);
 }
+
+// ---------------------------------------------------------------------------
+// Cinematic style packs (src/visual-engine/stylePack.ts)
+// Kept at the end of the file so it doesn't collide with ScenePlan edits.
+// ---------------------------------------------------------------------------
+
+export const PaperSurfaceSchema = z.enum(['paper_cream', 'paper_newsprint', 'paper_kraft', 'ink']);
+export const PaperTextureSchema = z.enum(['fine_paper', 'fibre_paper', 'newsprint', 'card_stock']);
+export const ColorGradeSchema = z.enum([
+  'warm_archive',
+  'cool_newsroom',
+  'neutral_print',
+  'faded_sepia',
+  // Ghost Editor's "cinematic" look numbers (lower saturation, a touch of contrast).
+  'film_doc',
+]);
+export const SceneTransitionSchema = z.enum([
+  'cut',
+  'match_cut',
+  'paper_push_left',
+  'paper_push_up',
+  'whip_seam',
+  'torn_wipe',
+  'iris',
+]);
+export const RevealStyleSchema = z.enum(['fade_rise', 'wipe_right', 'mask_up', 'iris', 'torn_edge', 'split_open']);
+export const CaptionTreatmentSchema = z.enum([
+  'bar',
+  'lower_third',
+  'paper_strip',
+  'word_pop',
+  // Ported from Ghost Editor's caption styles (faceless versions):
+  'editorial_blur', // lowercase, each word blurs in, earlier words stay dimmed
+  'serif_keyword', // sans caption, the line's keyword turns into a serif italic in the accent
+  'highlight_wipe', // a marker highlight sweeps behind each word as it is spoken
+  'word_land', // words appear on their frame, in place, no fade; one heavy word under the line
+]);
+/**
+ * How a video moves through time. Ported from Ghost Editor's styles and its
+ * Kinetic doc recipe, minus everything that needs a face on camera.
+ */
+export const PacingSchema = z.enum(['steady', 'editorial', 'kinetic_doc', 'cinematic_doc']);
+export const CameraMoveSchema = z.enum(['locked', 'slow_push', 'drift', 'pan']);
+export const HeroAnchorSchema = z.enum(['center', 'left', 'right']);
+
+/** One look for a whole video, picked per video so consecutive uploads differ. */
+export const StylePackSchema = z.object({
+  id: z.string().min(1),
+  seed: z.number().int().nonnegative(),
+  surface: PaperSurfaceSchema,
+  texture: PaperTextureSchema,
+  texture_opacity: z.number().min(0).max(1),
+  grade: ColorGradeSchema,
+  grain: z.number().min(0).max(20),
+  vignette: z.boolean(),
+  accent: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  caption: CaptionTreatmentSchema,
+  transitions: z.array(SceneTransitionSchema).min(2),
+  /** Older history files have no pacing; they read as "steady". */
+  pacing: PacingSchema.default('steady'),
+  /** Name of the studied reference profile this pack was built from, if any. */
+  profile: z.string().optional(),
+  reveals: z.array(RevealStyleSchema).min(3),
+  cameras: z.array(CameraMoveSchema).min(2),
+  parallax: z.number().min(0).max(1),
+  hand_jitter: z.boolean(),
+});
+
+/** What one scene gets from the pack; never the same transition/reveal/camera twice in a row. */
+export const SceneStyleSchema = z.object({
+  scene_id: z.number().int(),
+  transition_in: SceneTransitionSchema,
+  transition_seconds: z.number().min(0).max(2),
+  reveal: RevealStyleSchema,
+  camera: CameraMoveSchema,
+  hero_anchor: HeroAnchorSchema,
+});
+
+export const StyleHistoryEntrySchema = z.object({
+  video_id: z.string().min(1),
+  created_at: z.string(),
+  pack: StylePackSchema,
+});
+
+export const StyleHistorySchema = z.object({
+  entries: z.array(StyleHistoryEntrySchema),
+});
+
+export type PaperSurface = z.infer<typeof PaperSurfaceSchema>;
+export type PaperTexture = z.infer<typeof PaperTextureSchema>;
+export type ColorGrade = z.infer<typeof ColorGradeSchema>;
+export type SceneTransition = z.infer<typeof SceneTransitionSchema>;
+export type RevealStyle = z.infer<typeof RevealStyleSchema>;
+export type CaptionTreatment = z.infer<typeof CaptionTreatmentSchema>;
+export type Pacing = z.infer<typeof PacingSchema>;
+export type CameraMove = z.infer<typeof CameraMoveSchema>;
+export type HeroAnchor = z.infer<typeof HeroAnchorSchema>;
+export type StylePack = z.infer<typeof StylePackSchema>;
+export type SceneStyle = z.infer<typeof SceneStyleSchema>;
+export type StyleHistoryEntry = z.infer<typeof StyleHistoryEntrySchema>;
+export type StyleHistory = z.infer<typeof StyleHistorySchema>;
+
+/**
+ * What a reference-video study measured, and the option pools it leaves for
+ * the style pack. Technique only: numbers about cuts, pacing, motion and
+ * colour. No frames, footage, text or assets from the reference are kept.
+ */
+export const ReferenceMeasurementsSchema = z.object({
+  duration_seconds: z.number().nonnegative(),
+  fps: z.number().positive(),
+  shots: z.number().int().nonnegative(),
+  cuts_per_minute: z.number().nonnegative(),
+  median_shot_seconds: z.number().nonnegative(),
+  mean_shot_seconds: z.number().nonnegative(),
+  shortest_shot_seconds: z.number().nonnegative(),
+  longest_shot_seconds: z.number().nonnegative(),
+  /** Share of scene changes that ran over several frames (dissolve / push / wipe) rather than a hard cut. */
+  soft_transition_ratio: z.number().min(0).max(1),
+  /** Average frame-to-frame change inside shots: 0 = locked frame, higher = more camera or layer motion. */
+  in_shot_motion: z.number().nonnegative(),
+  /** 0-1, from ffmpeg signalstats. */
+  saturation: z.number().nonnegative(),
+  brightness: z.number().nonnegative(),
+  /** Share of sampled frames with lots of small hard edges in the lower third (a rough sign of on-screen text). */
+  text_frames_ratio: z.number().min(0).max(1),
+});
+
+export const StyleProfileSchema = z.object({
+  name: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,47}$/),
+  created_at: z.string(),
+  /** Only the file name, so the profile can be shared without paths. */
+  source_file: z.string(),
+  note: z.string().optional(),
+  measured: ReferenceMeasurementsSchema,
+  pacing: PacingSchema,
+  transitions: z.array(SceneTransitionSchema).min(2),
+  cameras: z.array(CameraMoveSchema).min(2),
+  captions: z.array(CaptionTreatmentSchema).min(2),
+  grades: z.array(ColorGradeSchema).min(2),
+});
+
+export type ReferenceMeasurements = z.infer<typeof ReferenceMeasurementsSchema>;
+export type StyleProfile = z.infer<typeof StyleProfileSchema>;
