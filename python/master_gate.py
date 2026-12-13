@@ -37,6 +37,16 @@ def resolve_ffmpeg() -> str:
     raise RuntimeError("ffmpeg not found in FFMPEG_PATH or PATH.")
 
 
+def _finite_or_none(value):
+    """Return a real float, or None where the measurement does not exist."""
+    if not isinstance(value, (int, float)):
+        return None
+    f = float(value)
+    if math.isnan(f) or math.isinf(f):
+        return None
+    return f
+
+
 def measure_with_earshot(path: Path) -> dict[str, float]:
     proc = subprocess.run(
         [sys.executable, "-m", "earshot", "measure", str(path), "--json", "--light"],
@@ -56,7 +66,9 @@ def measure_with_earshot(path: Path) -> dict[str, float]:
     return {
         "lufs": float(lufs),
         "true_peak_dbtp": float(tp),
-        "lra_lu": float(data["lra_lu"]) if isinstance(data.get("lra_lu"), (int, float)) else math.nan,
+        # LRA is unmeasurable on clips shorter than about 10s. json.dumps would
+        # write a bare NaN, which is not valid JSON and breaks every reader.
+        "lra_lu": _finite_or_none(data.get("lra_lu")),
         "duration": float(data.get("duration") or 0.0),
     }
 
@@ -126,7 +138,9 @@ def main() -> int:
         return 1
     finally:
         if args.report_out:
-            Path(args.report_out).write_text(json.dumps(report, indent=2), encoding="utf-8")
+            Path(args.report_out).write_text(
+                json.dumps(report, indent=2, allow_nan=False, default=_finite_or_none), encoding="utf-8"
+            )
 
     if report["passed"]:
         print("MASTER GATE PASS")
