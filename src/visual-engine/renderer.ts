@@ -647,7 +647,8 @@ export async function renderVideo(
       logger.info({ videoId, sceneId: scene.scene_id, engine: 'blender', duration }, 'Rendering scene with Blender 3D...');
       await runSpawnProcess(
         blenderBin,
-        ['-b', '-P', BLENDER_WORKER_PATH, '--', '--spec', specPath, '--output', clipPath],
+        ['-b', '-P', BLENDER_WORKER_PATH, '--', '--spec', specPath, '--output', clipPath,
+          '--width', String(VIDEO_WIDTH), '--height', String(VIDEO_HEIGHT)],
         'Blender 3D Worker',
       );
     } else {

@@ -1,0 +1,124 @@
+{
+  "video_id": "wow-reel-6-sign-error",
+  "topic": "Wow! Signal - standalone short",
+  "metadata": {
+    "titles": [
+      "A Sign Pointing The Wrong Way For 49 Years",
+      "They Solved It By Reading Old Paper",
+      "The Archive Was The Instrument"
+    ],
+    "description": "Full breakdown of the Wow! Signal on the channel.\n\nSources in the pinned comment.",
+    "tags": [
+      "wow signal",
+      "radio astronomy",
+      "unexplained",
+      "space mystery",
+      "1977",
+      "seti",
+      "unsolved",
+      "shorts"
+    ],
+    "thumbnail_prompt": "Aged green printout, six characters circled in red, heavy negative space, one gold accent"
+  },
+  "scenes": [
+    {
+      "scene_id": 1,
+      "narration_text": "The best lead on a forty nine year old mystery did not come from a new telescope. It came from somebody noticing a minus sign in the wrong place.",
+      "on_screen_text": "A MINUS SIGN",
+      "director_notes": {
+        "mood": "suspense",
+        "visual_style": "Vox paper collage, vertical safe: hero centred, captions clear of top and bottom thirds",
+        "camera_movement": "locked",
+        "pacing": "fast",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_cream",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "One inverted sign",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 1.6,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "impact",
+      "voice_direction": {
+        "delivery": "suspense",
+        "rate_wpm": 135,
+        "emphasis_words": [],
+        "pause_after_ms": 250
+      }
+    },
+    {
+      "scene_id": 2,
+      "narration_text": "They found an inversion in how the old data had been handled. Correcting it lined up those nineteen seventies measurements with modern sky surveys.",
+      "on_screen_text": "IT ALL LINED UP",
+      "director_notes": {
+        "mood": "suspense",
+        "visual_style": "Vox paper collage, vertical safe: hero centred, captions clear of top and bottom thirds",
+        "camera_movement": "locked",
+        "pacing": "fast",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_kraft",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "1977 agrees with today",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 1.6,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "pulse",
+      "voice_direction": {
+        "delivery": "suspense",
+        "rate_wpm": 135,
+        "emphasis_words": [],
+        "pause_after_ms": 250
+      }
+    },
+    {
+      "scene_id": 3,
+      "narration_text": "Measurements from before the internet, suddenly agreeing with instruments built decades later. The archive turned out to be the instrument.",
+      "on_screen_text": "THE ARCHIVE WAS THE INSTRUMENT",
+      "director_notes": {
+        "mood": "suspense",
+        "visual_style": "Vox paper collage, vertical safe: hero centred, captions clear of top and bottom thirds",
+        "camera_movement": "locked",
+        "pacing": "fast",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "ink",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "The archive was the instrument",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 1.6,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "impact",
+      "voice_direction": {
+        "delivery": "suspense",
+        "rate_wpm": 135,
+        "emphasis_words": [],
+        "pause_after_ms": 250
+      }
+    }
+  ]
+}

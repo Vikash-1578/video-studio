@@ -39,6 +39,30 @@ def normalize_for_comparison(text: str) -> str:
     return re.sub(r"[^a-z0-9\s]", " ", ascii_text).strip()
 
 
+NUMBER_WORDS = (
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen "
+    "fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty "
+    "sixty seventy eighty ninety hundred thousand million billion"
+).split()
+_NUMBER_WORD_RE = re.compile(r"\b(?:" + "|".join(NUMBER_WORDS) + r")\b")
+
+
+def blind_numbers(text: str) -> str:
+    """
+    Replace every number, written either way, with one placeholder.
+
+    Whisper transcribes spoken "seventy two" as "72", so a script that spells
+    numbers out fails QA on every scene that contains one. The audio is correct;
+    only the spelling differs. This QA exists to catch mangled names, and a
+    phoneme-override retry cannot fix a transcription format anyway, so numbers
+    are compared as "a number was said here" rather than character by character.
+    """
+    t = re.sub(r"\b\d+\b", " # ", text)
+    t = _NUMBER_WORD_RE.sub(" # ", t)
+    t = re.sub(r"(?:\s*#\s*)+", " # ", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+
 def run_earshot_measure(audio_path: Path) -> dict[str, object] | None:
     """
     Runs `earshot measure` (Leonxlnx/earshot) on the mastered WAV to verify
@@ -175,7 +199,10 @@ def evaluate_audio_file(
     else:
         sim_raw = float(fuzz.token_sort_ratio(norm_exp_raw, norm_actual))
         sim_spoken = float(fuzz.token_sort_ratio(norm_exp_spoken, norm_actual))
-        similarity = round(max(sim_raw, sim_spoken), 2)
+        sim_numblind = float(
+            fuzz.token_sort_ratio(blind_numbers(norm_exp_spoken), blind_numbers(norm_actual))
+        )
+        similarity = round(max(sim_raw, sim_spoken, sim_numblind), 2)
 
     earshot_stats = run_earshot_measure(audio_path)
     audio_dur = float(earshot_stats.get("duration")) if isinstance(earshot_stats, dict) and isinstance(earshot_stats.get("duration"), (int, float)) else None

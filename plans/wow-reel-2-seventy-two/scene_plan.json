@@ -1,0 +1,117 @@
+{
+  "video_id": "wow-reel-2-seventy-two",
+  "topic": "Wow! Signal - standalone short",
+  "metadata": {
+    "titles": [
+      "Why 72 Seconds Is The Whole Mystery",
+      "The Number That Proves It Wasn't Us",
+      "72 Seconds, Then Silence Forever"
+    ],
+    "description": "Full breakdown of the Wow! Signal on the channel.\n\nSources in the pinned comment.",
+    "tags": [
+      "wow signal",
+      "radio astronomy",
+      "unexplained",
+      "space mystery",
+      "1977",
+      "seti",
+      "unsolved",
+      "shorts"
+    ],
+    "thumbnail_prompt": "Aged green printout, six characters circled in red, heavy negative space, one gold accent"
+  },
+  "scenes": [
+    {
+      "scene_id": 1,
+      "narration_text": "A radio signal lasted exactly seventy two seconds and then vanished for fifty years. That exact number is the reason nobody can dismiss it.",
+      "on_screen_text": "EXACTLY 72 SECONDS",
+      "director_notes": {
+        "mood": "suspense",
+        "visual_style": "Vox paper collage, vertical safe: hero centred, captions clear of top and bottom thirds",
+        "camera_movement": "locked",
+        "pacing": "fast",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_cream",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "72 seconds",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 1.6,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "impact",
+      "voice_direction": {
+        "delivery": "suspense",
+        "rate_wpm": 135,
+        "emphasis_words": [],
+        "pause_after_ms": 250
+      }
+    },
+    {
+      "scene_id": 2,
+      "narration_text": "Any fixed point in the sky took seventy two seconds to cross its view. So anything genuinely out there had to rise, peak and fade in seventy two seconds.",
+      "on_screen_text": "RISE. PEAK. FADE.",
+      "director_notes": {
+        "mood": "suspense",
+        "visual_style": "Vox paper collage, vertical safe: hero centred, captions clear of top and bottom thirds",
+        "camera_movement": "locked",
+        "pacing": "fast",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_newsprint",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "Rise, peak, fade",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 1.6,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "pulse",
+      "voice_direction": {
+        "delivery": "suspense",
+        "rate_wpm": 135,
+        "emphasis_words": [],
+        "pause_after_ms": 250
+      }
+    },
+    {
+      "scene_id": 3,
+      "narration_text": "It rose, peaked and faded in seventy two seconds. That is why this one stayed open for half a century.",
+      "on_screen_text": "IT MATCHED",
+      "director_notes": {
+        "mood": "suspense",
+        "visual_style": "Vox paper collage, vertical safe: hero centred, captions clear of top and bottom thirds",
+        "camera_movement": "subtle",
+        "pacing": "fast",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "html",
+      "visual_type": "kinetic_quote",
+      "visual_data": {
+        "quote": "72 seconds. Exactly.",
+        "attribution": "Big Ear beam transit"
+      },
+      "sfx_cue": "impact",
+      "voice_direction": {
+        "delivery": "suspense",
+        "rate_wpm": 135,
+        "emphasis_words": [],
+        "pause_after_ms": 250
+      }
+    }
+  ]
+}

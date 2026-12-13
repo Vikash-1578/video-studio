@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "cli": "tsx src/cli/index.ts",
+    "setup": "tsx src/cli/setup.ts",
     "get-token": "tsx src/publishing/get-token.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

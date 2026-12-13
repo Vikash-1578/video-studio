@@ -1,0 +1,117 @@
+{
+  "video_id": "wow-reel-1-six-characters",
+  "topic": "Wow! Signal - standalone short",
+  "metadata": {
+    "titles": [
+      "Six Characters Nobody Could Explain",
+      "The Printout That Got Circled In Red",
+      "What 6EQUJ5 Actually Means"
+    ],
+    "description": "Full breakdown of the Wow! Signal on the channel.\n\nSources in the pinned comment.",
+    "tags": [
+      "wow signal",
+      "radio astronomy",
+      "unexplained",
+      "space mystery",
+      "1977",
+      "seti",
+      "unsolved",
+      "shorts"
+    ],
+    "thumbnail_prompt": "Aged green printout, six characters circled in red, heavy negative space, one gold accent"
+  },
+  "scenes": [
+    {
+      "scene_id": 1,
+      "narration_text": "Somebody circled six characters on a printout in red pen and wrote one word next to them. That word is now the name of the most studied radio signal in history.",
+      "on_screen_text": "ONE WORD IN RED",
+      "director_notes": {
+        "mood": "suspense",
+        "visual_style": "Vox paper collage, vertical safe: hero centred, captions clear of top and bottom thirds",
+        "camera_movement": "subtle",
+        "pacing": "fast",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "html",
+      "visual_type": "kinetic_quote",
+      "visual_data": {
+        "quote": "Wow!",
+        "attribution": "15 August 1977"
+      },
+      "sfx_cue": "impact",
+      "voice_direction": {
+        "delivery": "suspense",
+        "rate_wpm": 135,
+        "emphasis_words": [],
+        "pause_after_ms": 250
+      }
+    },
+    {
+      "scene_id": 2,
+      "narration_text": "The characters were six E Q U J five. It is not a message. It is a strength reading, one character per chunk of time.",
+      "on_screen_text": "NOT A MESSAGE",
+      "director_notes": {
+        "mood": "suspense",
+        "visual_style": "Vox paper collage, vertical safe: hero centred, captions clear of top and bottom thirds",
+        "camera_movement": "locked",
+        "pacing": "fast",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_cream",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "6EQUJ5",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 1.6,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "blip",
+      "voice_direction": {
+        "delivery": "suspense",
+        "rate_wpm": 135,
+        "emphasis_words": [],
+        "pause_after_ms": 250
+      }
+    },
+    {
+      "scene_id": 3,
+      "narration_text": "Nothing like it has been recorded from that patch of sky since. Full breakdown on the channel.",
+      "on_screen_text": "NEVER AGAIN",
+      "director_notes": {
+        "mood": "suspense",
+        "visual_style": "Vox paper collage, vertical safe: hero centred, captions clear of top and bottom thirds",
+        "camera_movement": "locked",
+        "pacing": "fast",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "ink",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "Never again",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 1.6,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "pulse",
+      "voice_direction": {
+        "delivery": "suspense",
+        "rate_wpm": 135,
+        "emphasis_words": [],
+        "pause_after_ms": 250
+      }
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import type { ScenePlan } from '../../schemas/contracts.js';
 import { PipelinePhase, type TaskNode } from '../orchestrator/types.js';
 import { logger } from '../utils/logger.js';
 import { renderVideo, type RenderVideoOptions } from './renderer.js';
+import { attachHeroImages } from './heroImages.js';
 
 /**
  * Creates the Visual Engine DAG TaskNode depending on 'generate-audio'
@@ -31,6 +32,17 @@ export function createVisualTask(
       const plan = (await fs.readJson(planPath)) as ScenePlan;
       if (!Array.isArray(plan.scenes) || plan.scenes.length === 0) {
         throw new Error(`Scene plan at ${planPath} contains no scenes.`);
+      }
+
+      // Collage scenes without a hero are blank cards, so source the images
+      // first and write them back into the plan the renderer reads.
+      try {
+        const { filled, missed } = await attachHeroImages(plan, videoId);
+        if (filled > 0 || missed > 0) {
+          await fs.writeJson(planPath, plan, { spaces: 2 });
+        }
+      } catch (err) {
+        logger.warn({ err, videoId }, 'Hero image sourcing failed; rendering without heroes.');
       }
 
       logger.info(

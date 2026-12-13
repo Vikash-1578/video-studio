@@ -1,0 +1,124 @@
+{
+  "video_id": "wow-reel-3-telescope",
+  "topic": "Wow! Signal - standalone short",
+  "metadata": {
+    "titles": [
+      "The Telescope That Couldn't Turn",
+      "A Radio Dish The Size Of Three Football Pitches",
+      "Built Flat, Pointed Up, Never Moved"
+    ],
+    "description": "Full breakdown of the Wow! Signal on the channel.\n\nSources in the pinned comment.",
+    "tags": [
+      "wow signal",
+      "radio astronomy",
+      "unexplained",
+      "space mystery",
+      "1977",
+      "seti",
+      "unsolved",
+      "shorts"
+    ],
+    "thumbnail_prompt": "Aged green printout, six characters circled in red, heavy negative space, one gold accent"
+  },
+  "scenes": [
+    {
+      "scene_id": 1,
+      "narration_text": "This telescope could not turn in any direction. That limitation is the only reason we can say anything about the strangest signal ever recorded.",
+      "on_screen_text": "IT COULD NOT TURN",
+      "director_notes": {
+        "mood": "suspense",
+        "visual_style": "Vox paper collage, vertical safe: hero centred, captions clear of top and bottom thirds",
+        "camera_movement": "locked",
+        "pacing": "fast",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_kraft",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "Big Ear",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 1.6,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "whoosh",
+      "voice_direction": {
+        "delivery": "suspense",
+        "rate_wpm": 135,
+        "emphasis_words": [],
+        "pause_after_ms": 250
+      }
+    },
+    {
+      "scene_id": 2,
+      "narration_text": "It was a flat metal field the size of three football pitches, sitting on a farm in Ohio.",
+      "on_screen_text": "A FIELD OF METAL",
+      "director_notes": {
+        "mood": "suspense",
+        "visual_style": "Vox paper collage, vertical safe: hero centred, captions clear of top and bottom thirds",
+        "camera_movement": "locked",
+        "pacing": "fast",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "paper_cream",
+        "heroAnchor": "left",
+        "heroScale": 0.7,
+        "caption": "Three football pitches",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 1.6,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "pulse",
+      "voice_direction": {
+        "delivery": "suspense",
+        "rate_wpm": 135,
+        "emphasis_words": [],
+        "pause_after_ms": 250
+      }
+    },
+    {
+      "scene_id": 3,
+      "narration_text": "And in nineteen seventy seven, something crossed it and matched that stopwatch perfectly.",
+      "on_screen_text": "SOMETHING MATCHED",
+      "director_notes": {
+        "mood": "suspense",
+        "visual_style": "Vox paper collage, vertical safe: hero centred, captions clear of top and bottom thirds",
+        "camera_movement": "locked",
+        "pacing": "fast",
+        "color_palette": "cream paper, ink, gold accent"
+      },
+      "word_timings": [],
+      "engine": "blender",
+      "visual_type": "vox_collage",
+      "visual_data": {
+        "heroImage": "",
+        "surface": "ink",
+        "heroAnchor": "center",
+        "heroScale": 0.7,
+        "caption": "Something matched",
+        "credit": "",
+        "accentColor": "#D4A72C",
+        "animateSeconds": 1.6,
+        "tornEdge": 0.6
+      },
+      "sfx_cue": "impact",
+      "voice_direction": {
+        "delivery": "suspense",
+        "rate_wpm": 135,
+        "emphasis_words": [],
+        "pause_after_ms": 250
+      }
+    }
+  ]
+}

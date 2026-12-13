@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchTrends, fetchTrendsData } from '../src/research/trendsService.js';
+import {
+  combineTrendSummaries,
+  fetchRegionalTrends,
+  fetchTrends,
+  fetchTrendsData,
+} from '../src/research/trendsService.js';
 
 describe('trendsService', () => {
   afterEach(() => {
@@ -75,5 +80,75 @@ describe('trendsService', () => {
       averageTrendScore: 50,
       topRisingQueries: [],
     });
+  });
+});
+
+describe('trendsService regions', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('sends the region as geo in the explore request', async () => {
+    const urls: string[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      urls.push(url);
+      if (url.includes('/api/explore')) {
+        return new Response(
+          JSON.stringify({ widgets: [{ id: 'TIMESERIES', token: 't', request: {} }] }),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify({ default: { timelineData: [{ value: [70] }] } }), { status: 200 });
+    });
+
+    const result = await fetchTrendsData('roopkund', { geo: 'IN' });
+    const exploreReq = JSON.parse(new URL(urls[0]).searchParams.get('req') ?? '{}');
+    expect(exploreReq.comparisonItem[0]).toMatchObject({ keyword: 'roopkund', geo: 'IN' });
+    expect(result.averageTrendScore).toBe(70);
+  });
+
+  it('combines regional summaries: averaged score and merged, deduped rising queries', () => {
+    const combined = combineTrendSummaries({
+      IN: {
+        averageTrendScore: 80,
+        topRisingQueries: [
+          { query: 'skeleton lake', value: 300, formattedValue: '+300%' },
+          { query: 'Roopkund trek', value: 120, formattedValue: '+120%' },
+        ],
+      },
+      US: {
+        averageTrendScore: 40,
+        topRisingQueries: [{ query: 'roopkund trek', value: 200, formattedValue: '+200%' }],
+      },
+    });
+
+    expect(combined.averageTrendScore).toBe(60);
+    expect(combined.topRisingQueries.map((q) => q.query)).toEqual(['skeleton lake', 'roopkund trek']);
+    expect(combined.topRisingQueries[1].value).toBe(200);
+  });
+
+  it('fetches each region in turn and returns combined + per-region data', async () => {
+    const geos: string[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/api/explore')) {
+        const req = JSON.parse(new URL(url).searchParams.get('req') ?? '{}');
+        geos.push(req.comparisonItem[0].geo);
+        return new Response(
+          JSON.stringify({ widgets: [{ id: 'TIMESERIES', token: req.comparisonItem[0].geo, request: {} }] }),
+          { status: 200 },
+        );
+      }
+      const token = new URL(url).searchParams.get('token');
+      const value = token === 'IN' ? 90 : 30;
+      return new Response(JSON.stringify({ default: { timelineData: [{ value: [value] }] } }), { status: 200 });
+    });
+
+    const result = await fetchRegionalTrends('roopkund', ['IN', 'US']);
+    expect(geos).toEqual(['IN', 'US']);
+    expect(result.byRegion.IN.averageTrendScore).toBe(90);
+    expect(result.byRegion.US.averageTrendScore).toBe(30);
+    expect(result.combined.averageTrendScore).toBe(60);
   });
 });

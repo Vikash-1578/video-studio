@@ -26,6 +26,8 @@ export const VisualTypeSchema = z.enum([
   'particle_field',
   // A .blend scene saved from Blender (by hand or through Blender MCP), rendered headless.
   'blend_template',
+  // Vox paper-collage hero scene (Veriova target style)
+  'vox_collage',
 ]);
 
 export const BuiltinSfxCueSchema = z.enum(['whoosh', 'impact', 'pulse', 'blip', 'none']);
@@ -105,16 +107,51 @@ export const VideoMetadataSchema = z.object({
   thumbnail_prompt: z.string(),
 });
 
+/**
+ * Short form of the topic research, attached to a scene plan so the script
+ * writer and later phases can see why the topic was picked. Optional: plans
+ * written by hand or before this field existed stay valid.
+ */
+export const ResearchSummarySchema = z.object({
+  query: z.string(),
+  generated_at: z.string(),
+  gap_score: z.number(),
+  scores: z.record(z.string(), z.number()),
+  regions: z.array(z.string()),
+  recent_window_days: z.number().int().positive().optional(),
+  is_repeat: z.boolean(),
+  repeat_matches: z.array(z.string()),
+  rising_queries: z.array(z.string()),
+  outliers: z.array(
+    z.object({
+      title: z.string(),
+      views: z.number().nonnegative(),
+      views_to_subscribers: z.number().nonnegative(),
+    }),
+  ),
+  data_gaps: z.array(z.string()),
+  /** The full research brief the script agent must read (data/research_brief.md). */
+  brief_path: z.string().optional(),
+  /** Top things the leading videos leave out (from gap analysis). */
+  top_gaps: z.array(z.string()).optional(),
+  audience_questions: z.array(z.string()).optional(),
+  /** youtube-api or browser, and how complete the browser data was. */
+  data_mode: z.string().optional(),
+  completeness_percent: z.number().min(0).max(100).optional(),
+});
+
 export const ScenePlanSchema = z.object({
   video_id: z.string(),
   topic: z.string(),
   metadata: VideoMetadataSchema,
   retention_blueprint: RetentionBlueprintSchema.optional(),
+  research_summary: ResearchSummarySchema.optional(),
   scenes: z.array(SceneSchema),
 });
 
 export type VisualEngine = z.infer<typeof VisualEngineSchema>;
 export type VisualType = z.infer<typeof VisualTypeSchema>;
+export type VoxCollageData = z.infer<typeof VoxCollageDataSchema>;
 export type SfxCue = z.infer<typeof SfxCueSchema>;
 export type VisualBeatAction = z.infer<typeof VisualBeatActionSchema>;
 export type VisualBeat = z.infer<typeof VisualBeatSchema>;
@@ -124,6 +161,7 @@ export type DirectorNotes = z.infer<typeof DirectorNotesSchema>;
 export type WordTiming = z.infer<typeof WordTimingSchema>;
 export type Scene = z.infer<typeof SceneSchema>;
 export type VideoMetadata = z.infer<typeof VideoMetadataSchema>;
+export type ResearchSummary = z.infer<typeof ResearchSummarySchema>;
 export type ScenePlan = z.infer<typeof ScenePlanSchema>;
 
 /**
@@ -139,6 +177,48 @@ export function validateScenePlan(data: unknown) {
 // ---------------------------------------------------------------------------
 
 export const PaperSurfaceSchema = z.enum(['paper_cream', 'paper_newsprint', 'paper_kraft', 'ink']);
+
+/**
+ * Data for the `vox_collage` visual type.
+ *
+ * Four hard rules the renderer enforces:
+ *  1. exactly ONE hero element, ~70% of frame height
+ *  2. heavy negative space around it
+ *  3. monochrome paper base + a SINGLE accent colour
+ *  4. locked camera - only elements animate, the camera never moves
+ *
+ * Surfaces and accent come from the style pack, so a collage scene matches
+ * the rest of the channel's look instead of inventing its own palette.
+ */
+export const VoxCollageDataSchema = z.object({
+  /**
+   * Local path to a free / public-domain hero image. Never a paid-AI generation.
+   * Leave empty and set `heroQuery` to have one sourced before the render.
+   */
+  heroImage: z.string().default(''),
+  /**
+   * What to search Wikimedia Commons for when `heroImage` is empty. Keep it
+   * concrete - the thing in shot, not the idea of the scene.
+   */
+  heroQuery: z.string().optional(),
+  /** Paper tone behind the hero. Defaults to the style pack's cream. */
+  surface: PaperSurfaceSchema.default('paper_cream'),
+  /** Where the hero sits. The remaining space is left deliberately empty. */
+  heroAnchor: z.enum(['center', 'left', 'right', 'lower-left', 'lower-right']).default('center'),
+  /** Fraction of frame height the hero occupies. Keep near 0.7. */
+  heroScale: z.number().min(0.3).max(0.95).default(0.7),
+  /** Short caption, 2-6 words, drawn in the accent colour. */
+  caption: z.string().optional(),
+  /** Attribution line - public-domain sources still need visible credit. */
+  credit: z.string().optional(),
+  /** The single accent colour. Everything else stays monochrome. */
+  accentColor: z.string().default('#D4A72C'),
+  /** Element entrance in seconds; the frame holds still afterwards. */
+  animateSeconds: z.number().min(0.5).max(6).default(2.5),
+  /** Cut-paper edge roughness. 0 = clean cut, 1 = heavily torn. */
+  tornEdge: z.number().min(0).max(1).default(0.6),
+});
+
 export const PaperTextureSchema = z.enum(['fine_paper', 'fibre_paper', 'newsprint', 'card_stock']);
 export const ColorGradeSchema = z.enum([
   'warm_archive',

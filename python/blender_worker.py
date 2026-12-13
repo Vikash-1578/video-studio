@@ -23,6 +23,8 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Video Studio Blender 3D Hero & Workflow Worker")
     parser.add_argument("--spec", required=True, help="Path to scene spec JSON")
     parser.add_argument("--output", required=True, help="Output MP4 path")
+    parser.add_argument("--width", type=int, default=1920, help="Render width in pixels")
+    parser.add_argument("--height", type=int, default=1080, help="Render height in pixels")
     return parser.parse_args(argv)
 
 
@@ -59,12 +61,12 @@ def configure_agx_look(scene, exposure=0.0):
         pass
 
 
-def setup_studio_scene(frame_end: int, frames_dir: Path, bg_rgb=(0.012, 0.018, 0.032), bg_strength=0.65):
+def setup_studio_scene(frame_end: int, frames_dir: Path, bg_rgb=(0.012, 0.018, 0.032), bg_strength=0.65, width: int = 1920, height: int = 1080):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE"
-    scene.render.resolution_x = 1920
-    scene.render.resolution_y = 1080
+    scene.render.resolution_x = int(width)
+    scene.render.resolution_y = int(height)
     scene.render.resolution_percentage = 100
     scene.render.fps = FPS
     scene.frame_start = 1
@@ -373,6 +375,306 @@ def build_particle_field(frame_end: int):
     return hub
 
 
+# Paper tones from the style pack (src/visual-engine/stylePack.ts), so a collage
+# scene matches the rest of the channel instead of inventing its own palette.
+PAPER_SURFACES = {
+    "paper_cream": "#EFE6D2",
+    "paper_newsprint": "#D9D4C5",
+    "paper_kraft": "#C8B08A",
+    "ink": "#141210",
+}
+
+
+def _hex_to_rgb(value, fallback=(0.05, 0.05, 0.045)):
+    """sRGB hex -> linear RGB, which is what Blender shader inputs expect."""
+    try:
+        h = str(value).strip().lstrip("#")
+        if len(h) == 3:
+            h = "".join(c * 2 for c in h)
+        if len(h) != 6:
+            return fallback
+        out = []
+        for i in (0, 2, 4):
+            c = int(h[i : i + 2], 16) / 255.0
+            out.append(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
+        return tuple(out)
+    except Exception:
+        return fallback
+
+
+def _flat_material(name, rgb=(0.5, 0.5, 0.5), strength=1.0, image_path=None):
+    """
+    Unlit, perfectly flat shading.
+
+    Paper collage has no 3D falloff. The moment a Principled BSDF starts shading
+    the surface it stops reading as cut paper and starts reading as a 3D object
+    in a room, so everything here is pure emission.
+    """
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    for n in list(nt.nodes):
+        if n.type != "OUTPUT_MATERIAL":
+            nt.nodes.remove(n)
+    out_node = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+    emit = nt.nodes.new("ShaderNodeEmission")
+    emit.inputs["Strength"].default_value = strength
+
+    if image_path:
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.image = bpy.data.images.load(str(image_path))
+        tex.interpolation = "Cubic"
+        nt.links.new(tex.outputs["Color"], emit.inputs["Color"])
+        mix = nt.nodes.new("ShaderNodeMixShader")
+        transp = nt.nodes.new("ShaderNodeBsdfTransparent")
+        nt.links.new(tex.outputs["Alpha"], mix.inputs["Fac"])
+        nt.links.new(transp.outputs["BSDF"], mix.inputs[1])
+        nt.links.new(emit.outputs["Emission"], mix.inputs[2])
+        nt.links.new(mix.outputs["Shader"], out_node.inputs["Surface"])
+        for attr, val in (("surface_render_method", "BLENDED"), ("blend_method", "BLEND")):
+            try:
+                setattr(mat, attr, val)
+            except Exception:
+                pass
+        return mat
+
+    emit.inputs["Color"].default_value = (rgb[0], rgb[1], rgb[2], 1.0)
+    nt.links.new(emit.outputs["Emission"], out_node.inputs["Surface"])
+    return mat
+
+
+def _torn_plane(name, w, h, jitter=0.0, segments=2, rng=None):
+    """Flat quad whose boundary verts are jittered, so the edge reads as torn paper."""
+    import bmesh
+
+    rng = rng or random.Random(11)
+    mesh = bpy.data.meshes.new(name)
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+
+    bm = bmesh.new()
+    bmesh.ops.create_grid(bm, x_segments=segments, y_segments=segments, size=1.0)
+    half_w, half_h = w / 2.0, h / 2.0
+    for v in bm.verts:
+        v.co.x *= half_w
+        v.co.y *= half_h
+    if jitter > 0:
+        amp = jitter * 0.045 * min(w, h)
+        eps = 1e-5
+        for v in bm.verts:
+            if not v.is_boundary:
+                continue
+            # Vary the bite per vertex so the edge is not a uniform sawtooth,
+            # and bias it inward: paper tears away, it does not grow.
+            bite = amp * rng.choice((0.15, 0.35, 0.6, 1.0))
+            if abs(abs(v.co.x) - half_w) < eps:
+                v.co.x -= bite * (1 if v.co.x > 0 else -1)
+            if abs(abs(v.co.y) - half_h) < eps:
+                v.co.y -= bite * (1 if v.co.y > 0 else -1)
+    bm.to_mesh(mesh)
+    bm.free()
+    return obj
+
+
+def _vox_text(name, body, size, rgb, loc, align="CENTER"):
+    cu = bpy.data.curves.new(name, type="FONT")
+    cu.body = body
+    cu.size = size
+    cu.align_x = align
+    cu.align_y = "CENTER"
+    ob = bpy.data.objects.new(name, cu)
+    bpy.context.collection.objects.link(ob)
+    ob.location = loc
+    ob.data.materials.append(_flat_material(name + "Mat", rgb, strength=1.0))
+    return ob
+
+
+def _action_fcurves(action):
+    """
+    Blender 4.4+ moved f-curves out of `action.fcurves` and into
+    layers -> strips -> channelbags. Older builds still expose the flat list,
+    so try that first and fall back to walking the layered structure.
+    """
+    flat = getattr(action, "fcurves", None)
+    if flat is not None:
+        for fc in flat:
+            yield fc
+        return
+    for layer in getattr(action, "layers", []) or []:
+        for strip in getattr(layer, "strips", []) or []:
+            for bag in getattr(strip, "channelbags", []) or []:
+                for fc in getattr(bag, "fcurves", []) or []:
+                    yield fc
+
+
+def _ease_out_all(obj):
+    ad = obj.animation_data
+    if not ad or not ad.action:
+        return
+    for fc in _action_fcurves(ad.action):
+        for kp in fc.keyframe_points:
+            kp.interpolation = "BEZIER"
+            kp.easing = "EASE_OUT"
+
+
+def _flatten_colour_pipeline(scene):
+    """
+    AgX is right for the 3D scenes but wrong here: it desaturates flat paper
+    tones into grey. Paper collage wants the colours as authored.
+    """
+    try:
+        scene.view_settings.view_transform = "Standard"
+        scene.view_settings.look = "None"
+        scene.view_settings.exposure = 0.0
+        scene.view_settings.gamma = 1.0
+    except Exception:
+        pass
+
+
+def _strip_studio_rig(scene):
+    """The collage is lit entirely by emission; the studio rig only adds noise."""
+    for name in ("StudioFloor", "KeyLight", "FillLight", "RimLight"):
+        obj = bpy.data.objects.get(name)
+        if obj is not None:
+            bpy.data.objects.remove(obj, do_unlink=True)
+    try:
+        world = scene.world
+        if world and world.use_nodes:
+            for node in world.node_tree.nodes:
+                if node.type == "BACKGROUND":
+                    node.inputs["Strength"].default_value = 0.0
+    except Exception:
+        pass
+
+
+def build_vox_collage(frame_end: int, vd: dict, width: int, height: int):
+    """
+    Vox paper-collage hero scene. Four hard rules, all enforced here:
+      1. exactly ONE hero element, ~70% of frame height
+      2. heavy negative space around it
+      3. monochrome paper base + a SINGLE accent colour
+      4. locked camera - only elements animate (the camera lock lives in main())
+
+    Beat shape: elements ease in over `animateSeconds`, then the frame holds
+    perfectly still for the rest of the scene.
+    """
+    rng = random.Random(23)
+    _flatten_colour_pipeline(bpy.context.scene)
+    _strip_studio_rig(bpy.context.scene)
+
+    surface = str(vd.get("surface") or "paper_cream")
+    base_rgb = _hex_to_rgb(PAPER_SURFACES.get(surface, PAPER_SURFACES["paper_cream"]))
+    accent_rgb = _hex_to_rgb(vd.get("accentColor") or "#D4A72C", fallback=(0.69, 0.41, 0.03))
+    hero_scale = max(0.3, min(0.95, float(vd.get("heroScale") or 0.7)))
+    anchor = str(vd.get("heroAnchor") or "center").lower()
+    torn = float(vd.get("tornEdge") if vd.get("tornEdge") is not None else 0.6)
+    animate_s = float(vd.get("animateSeconds") or 2.5)
+    caption = str(vd.get("caption") or "").strip()
+    credit = str(vd.get("credit") or "").strip()
+    hero_image = vd.get("heroImage")
+
+    # Design space: the larger pixel dimension maps onto ortho_scale.
+    ortho = 16.0
+    aspect = (float(width) / float(height)) if height else (16.0 / 9.0)
+    if width >= height:
+        fw, fh = ortho, ortho / aspect
+    else:
+        fh, fw = ortho, ortho * aspect
+
+    # Ink-on-paper: text reads dark on a light surface, light on an ink surface.
+    text_rgb = _hex_to_rgb("#141210") if surface != "ink" else _hex_to_rgb("#EFE6D2")
+
+    backdrop = _torn_plane("VoxBackdrop", fw * 1.5, fh * 1.5, jitter=0.0, segments=2, rng=rng)
+    backdrop.location = (0.0, 0.0, -1.0)
+    backdrop.data.materials.append(_flat_material("VoxBackdropMat", base_rgb, strength=1.0))
+
+    ax, ay = 0.0, 0.0
+    if anchor == "left":
+        ax = -fw * 0.17
+    elif anchor == "right":
+        ax = fw * 0.17
+    elif anchor == "lower-left":
+        ax, ay = -fw * 0.15, -fh * 0.10
+    elif anchor == "lower-right":
+        ax, ay = fw * 0.15, -fh * 0.10
+
+    hero_h = fh * hero_scale
+    hero_w = hero_h
+    hero_obj = None
+
+    if hero_image and Path(str(hero_image)).exists():
+        img = bpy.data.images.load(str(hero_image))
+        iw = img.size[0] or 1
+        ih = img.size[1] or 1
+        img_aspect = float(iw) / float(ih)
+        hero_w = hero_h * img_aspect
+        max_w = fw * 0.76  # keep negative space on both sides
+        if hero_w > max_w:
+            hero_w = max_w
+            hero_h = hero_w / img_aspect
+        hero_obj = _torn_plane("VoxHero", hero_w, hero_h, jitter=0.0, segments=2, rng=rng)
+        hero_obj.location = (ax, ay, 0.0)
+        hero_obj.data.materials.append(
+            _flat_material("VoxHeroMat", strength=1.0, image_path=str(hero_image))
+        )
+
+    # Torn paper card sitting just behind the hero.
+    card = _torn_plane("VoxHeroCard", hero_w * 1.05, hero_h * 1.06, jitter=torn, segments=14, rng=rng)
+    card.location = (ax, ay, -0.03)
+    # The card has to read as a separate sheet laid on the backdrop. A few
+    # percent of tonal difference disappears entirely once rendered.
+    if surface == "ink":
+        card_rgb = tuple(min(1.0, c + 0.055) for c in base_rgb)
+    else:
+        card_rgb = tuple(max(0.0, c * 0.80) for c in base_rgb)
+    card.data.materials.append(_flat_material("VoxHeroCardMat", card_rgb, strength=1.0))
+
+    # Caption lives in the negative space, never over the hero.
+    cap_obj = None
+    if caption:
+        cap_size = fh * 0.072
+        # Clear the card, not the hero: the card is larger and its torn edge
+        # pushes further out again.
+        jitter_out = torn * 0.045 * min(hero_w, hero_h)
+        card_half_h = hero_h * 1.06 * 0.5 + jitter_out
+        card_half_w = hero_w * 1.05 * 0.5 + jitter_out
+        if anchor in ("left", "lower-left"):
+            cap_loc, cap_align = (ax + card_half_w + fw * 0.045, ay, 0.1), "LEFT"
+        elif anchor in ("right", "lower-right"):
+            cap_loc, cap_align = (ax - card_half_w - fw * 0.045, ay, 0.1), "RIGHT"
+        else:
+            cap_loc, cap_align = (0.0, ay - card_half_h - cap_size * 1.35, 0.1), "CENTER"
+        safe_y = fh * 0.5 - cap_size * 1.6
+        cap_loc = (cap_loc[0], max(-safe_y, min(safe_y, cap_loc[1])), cap_loc[2])
+        cap_obj = _vox_text("VoxCaption", caption.upper(), cap_size, accent_rgb, cap_loc, cap_align)
+
+    if credit:
+        _vox_text("VoxCredit", credit, fh * 0.022, text_rgb, (-fw * 0.44, -fh * 0.425, 0.1), "LEFT")
+
+    # Element-only animation: ease in, then hold dead still.
+    anim_frames = max(2, int(round(animate_s * FPS)))
+    rise = fh * 0.035
+    for ob, delay_s in ((card, 0.0), (hero_obj, 0.0), (cap_obj, 0.28)):
+        if ob is None:
+            continue
+        f0 = 1 + int(round(delay_s * FPS))
+        f1 = min(frame_end, f0 + anim_frames)
+        if f1 <= f0:
+            continue
+        home = (ob.location.x, ob.location.y, ob.location.z)
+        ob.location = (home[0], home[1] - rise, home[2])
+        ob.scale = (0.945, 0.945, 1.0)
+        ob.keyframe_insert("location", frame=f0)
+        ob.keyframe_insert("scale", frame=f0)
+        ob.location = home
+        ob.scale = (1.0, 1.0, 1.0)
+        ob.keyframe_insert("location", frame=f1)
+        ob.keyframe_insert("scale", frame=f1)
+        _ease_out_all(ob)
+
+    return hero_obj or card
+
+
 def build_glb_showcase(glb_path: str):
     path_obj = Path(glb_path)
     if not path_obj.exists():
@@ -490,8 +792,10 @@ def main() -> int:
             return 0
 
         bg_rgb = (0.004, 0.008, 0.018) if visual_type == "film_city" else (0.012, 0.018, 0.032)
-        bg_str = 0.25 if visual_type == "film_city" else 0.75
-        scene, target_empty = setup_studio_scene(frame_end, frames_dir, bg_rgb=bg_rgb, bg_strength=bg_str)
+        bg_str = 0.0 if visual_type == "vox_collage" else (0.25 if visual_type == "film_city" else 0.75)
+        scene, target_empty = setup_studio_scene(
+            frame_end, frames_dir, bg_rgb=bg_rgb, bg_strength=bg_str, width=args.width, height=args.height
+        )
 
         focus_obj = None
         if visual_type == "data_pillars":
@@ -504,27 +808,40 @@ def main() -> int:
             focus_obj = build_clay_reveal(frame_end)
         elif visual_type == "particle_field":
             focus_obj = build_particle_field(frame_end)
+        elif visual_type == "vox_collage":
+            focus_obj = build_vox_collage(frame_end, vd, args.width, args.height)
         elif visual_type == "glb_showcase" and vd.get("glbPath"):
             focus_obj = build_glb_showcase(str(vd["glbPath"]))
         else:
             focus_obj = build_core_orbit(frame_end)
 
         cam_data = bpy.data.cameras.new("HeroCam")
-        cam_data.lens = 34 if visual_type == "film_city" else 42
-        if focus_obj is not None:
-            cam_data.dof.use_dof = True
-            cam_data.dof.focus_object = focus_obj
-            cam_data.dof.aperture_fstop = 2.8
+        is_vox = visual_type == "vox_collage"
+        if is_vox:
+            # Locked orthographic camera: no perspective, no depth of field,
+            # no tracking, no drift. Rule 4 of the paper-collage look.
+            cam_data.type = "ORTHO"
+            cam_data.ortho_scale = 16.0
+        else:
+            cam_data.lens = 34 if visual_type == "film_city" else 42
+            if focus_obj is not None:
+                cam_data.dof.use_dof = True
+                cam_data.dof.focus_object = focus_obj
+                cam_data.dof.aperture_fstop = 2.8
         cam_obj = bpy.data.objects.new("HeroCam", cam_data)
         bpy.context.collection.objects.link(cam_obj)
         scene.camera = cam_obj
 
-        track = cam_obj.constraints.new("TRACK_TO")
-        track.target = target_empty
-        track.track_axis = "TRACK_NEGATIVE_Z"
-        track.up_axis = "UP_Y"
+        if not is_vox:
+            track = cam_obj.constraints.new("TRACK_TO")
+            track.target = target_empty
+            track.track_axis = "TRACK_NEGATIVE_Z"
+            track.up_axis = "UP_Y"
 
-        if visual_type == "text_reveal":
+        if is_vox:
+            cam_obj.location = (0.0, 0.0, 10.0)
+            cam_obj.rotation_euler = (0.0, 0.0, 0.0)
+        elif visual_type == "text_reveal":
             add_handheld_camera_keyframes(cam_obj, (1.6, -7.2, 1.35), (0.35, -5.8, 0.85), frame_end, amp=0.05)
         elif visual_type == "film_city":
             add_handheld_camera_keyframes(cam_obj, (0.6, -6.5, 3.6), (-0.4, 14.5, 1.4), frame_end, amp=0.22)

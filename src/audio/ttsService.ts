@@ -372,6 +372,23 @@ export interface MasterGateReport {
 }
 
 /**
+ * ffmpeg's loudnorm cannot measure loudness range on a clip shorter than about
+ * ten seconds and reports a bare `NaN`, which is not valid JSON. Older reports
+ * on disk still contain it, so parse defensively rather than throwing away a
+ * video that rendered and muxed perfectly well.
+ */
+async function readLoudnessReport(reportPath: string): Promise<MasterGateReport> {
+  const raw = await fs.readFile(reportPath, 'utf8');
+  try {
+    return JSON.parse(raw) as MasterGateReport;
+  } catch {
+    // The sign has to be inside the match, or -Infinity becomes the string -null.
+    const repaired = raw.replace(/-?\b(?:NaN|Infinity)\b/g, 'null');
+    return JSON.parse(repaired) as MasterGateReport;
+  }
+}
+
+/**
  * Final loudness gate on the finished video: earshot measures integrated LUFS and
  * true peak; master_gate.py corrects once if outside -14 LUFS (+/-1) / -1.2 dBTP.
  * Throws when the file is still out of spec, unless MASTER_GATE_STRICT=0.
@@ -383,7 +400,7 @@ export async function runMasterGate(filePath: string): Promise<MasterGateReport>
     ['--input', filePath, '--report-out', reportPath],
     'Master gate',
   );
-  const report = (await fs.readJson(reportPath)) as MasterGateReport;
+  const report = await readLoudnessReport(reportPath);
   const final = report.after ?? report.before;
   logger.info(
     {
