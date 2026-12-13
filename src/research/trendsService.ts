@@ -142,9 +142,17 @@ interface ExploreWidget {
  * Directly queries Google Trends explore + widgetdata endpoints using native fetch
  * with Chrome User-Agent headers and anti-XSSI prefix stripping.
  */
-export async function fetchTrendsData(keyword: string): Promise<TrendSummary> {
+export interface TrendsQueryOptions {
+  /** Google Trends geo code, e.g. 'IN' or 'US'. Empty = worldwide. */
+  geo?: string;
+}
+
+export async function fetchTrendsData(
+  keyword: string,
+  options: TrendsQueryOptions = {},
+): Promise<TrendSummary> {
   const exploreReq = JSON.stringify({
-    comparisonItem: [{ keyword, geo: '', time: 'today 5-y' }],
+    comparisonItem: [{ keyword, geo: options.geo ?? '', time: 'today 5-y' }],
     category: 0,
     property: '',
   });
@@ -236,18 +244,17 @@ export async function fetchTrendsData(keyword: string): Promise<TrendSummary> {
   };
 }
 
-/**
- * Fetches 5-year Google Trends interest over time and top 3 rising queries
- * with RateLimitError-aware exponential backoff + jitter and graceful fallback.
- */
-export async function fetchTrends(keyword: string): Promise<TrendSummary> {
+async function fetchTrendsWithFallbackInfo(
+  keyword: string,
+  options: TrendsQueryOptions = {},
+): Promise<{ summary: TrendSummary; usedFallback: boolean }> {
   const normalizedKeyword = keyword.trim();
   if (!normalizedKeyword) {
     throw new Error('A non-empty keyword is required.');
   }
 
   try {
-    return await withRetry(() => fetchTrendsData(normalizedKeyword), {
+    const summary = await withRetry(() => fetchTrendsData(normalizedKeyword, options), {
       operationName: 'fetchTrendsData',
       maxRetries: 5,
       baseDelayMs: 2000,
@@ -261,15 +268,93 @@ export async function fetchTrends(keyword: string): Promise<TrendSummary> {
         return defaultDelayMs;
       },
     });
+    return { summary, usedFallback: false };
   } catch (error) {
     logger.warn(
       {
         keyword: normalizedKeyword,
+        geo: options.geo ?? '',
         err: error instanceof Error ? error.message : String(error),
         fallback: DEFAULT_TREND_FALLBACK,
       },
       'Google Trends failed after 5 attempts. Returning default fallback trend data.',
     );
+    return { summary: { ...DEFAULT_TREND_FALLBACK, topRisingQueries: [] }, usedFallback: true };
+  }
+}
+
+/**
+ * Fetches 5-year Google Trends interest over time and top 3 rising queries
+ * with RateLimitError-aware exponential backoff + jitter and graceful fallback.
+ */
+export async function fetchTrends(
+  keyword: string,
+  options: TrendsQueryOptions = {},
+): Promise<TrendSummary> {
+  return (await fetchTrendsWithFallbackInfo(keyword, options)).summary;
+}
+
+/**
+ * Merges per-region summaries: the trend score is averaged, rising queries are
+ * deduped case-insensitively (keeping the highest value) and the top 5 kept.
+ */
+export function combineTrendSummaries(byRegion: Record<string, TrendSummary>): TrendSummary {
+  const summaries = Object.values(byRegion);
+  if (summaries.length === 0) {
     return { ...DEFAULT_TREND_FALLBACK, topRisingQueries: [] };
   }
+
+  const averageTrendScore =
+    summaries.reduce((sum, s) => sum + s.averageTrendScore, 0) / summaries.length;
+
+  const rising = new Map<string, RisingQuery>();
+  for (const summary of summaries) {
+    for (const item of summary.topRisingQueries) {
+      const key = item.query.trim().toLowerCase();
+      const existing = rising.get(key);
+      if (!existing || item.value > existing.value) {
+        rising.set(key, item);
+      }
+    }
+  }
+
+  return {
+    averageTrendScore: Number(averageTrendScore.toFixed(2)),
+    topRisingQueries: [...rising.values()].sort((a, b) => b.value - a.value).slice(0, 5),
+  };
+}
+
+export interface RegionalTrends {
+  combined: TrendSummary;
+  byRegion: Record<string, TrendSummary>;
+  /** Regions where Google Trends failed and the neutral fallback was used. */
+  fallbackRegions: string[];
+}
+
+/**
+ * Fetches Trends for each region one after another (to stay gentle on Google's
+ * rate limits). Regions that fell back to the neutral default are left out of
+ * the combined score unless every region fell back.
+ */
+export async function fetchRegionalTrends(
+  keyword: string,
+  geos: string[],
+): Promise<RegionalTrends> {
+  const regionList = geos.length > 0 ? geos : [''];
+  const byRegion: Record<string, TrendSummary> = {};
+  const fallbackRegions: string[] = [];
+
+  for (const geo of regionList) {
+    const { summary, usedFallback } = await fetchTrendsWithFallbackInfo(keyword, { geo });
+    const key = geo || 'GLOBAL';
+    byRegion[key] = summary;
+    if (usedFallback) fallbackRegions.push(key);
+  }
+
+  const live = Object.fromEntries(
+    Object.entries(byRegion).filter(([key]) => !fallbackRegions.includes(key)),
+  );
+  const combined = combineTrendSummaries(Object.keys(live).length > 0 ? live : byRegion);
+
+  return { combined, byRegion, fallbackRegions };
 }

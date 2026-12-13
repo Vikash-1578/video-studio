@@ -1,0 +1,25 @@
+{
+  "regions": [
+    { "code": "IN", "language": "en" },
+    { "code": "US", "language": "en" }
+  ],
+  "recent_window_days": 90,
+  "outlier": { "min_ratio": 3, "min_views": 10000 },
+  "suggest": {
+    "seeds": [
+      "unsolved mystery",
+      "mysterious disappearance",
+      "strange history",
+      "ancient mystery",
+      "unexplained events",
+      "declassified files",
+      "weird science facts",
+      "historical disaster",
+      "mystery india",
+      "creepy facts"
+    ],
+    "max_youtube_seeds": 4,
+    "max_trends_seeds": 3,
+    "limit": 10
+  }
+}
