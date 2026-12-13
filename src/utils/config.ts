@@ -4,6 +4,13 @@ import { envSchema, type EnvConfig } from '../../schemas/env.schema.js';
 let cachedConfig: EnvConfig | null = null;
 let dotenvLoaded = false;
 
+/** Loads .env into process.env once (existing env vars win). */
+export function loadDotenvOnce(): void {
+  if (dotenvLoaded) return;
+  dotenv.config({ quiet: true });
+  dotenvLoaded = true;
+}
+
 /**
  * Loads and validates environment variables lazily.
  * Throws a descriptive Error instead of terminating the process on module import.
@@ -14,7 +21,7 @@ export function getConfig(options: { reload?: boolean } = {}): EnvConfig {
   }
 
   if (!dotenvLoaded || options.reload) {
-    dotenv.config();
+    dotenv.config({ quiet: true });
     dotenvLoaded = true;
   }
 

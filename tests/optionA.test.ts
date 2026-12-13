@@ -36,8 +36,16 @@ describe('Option A Production Hardening', () => {
   });
 
   it('config.ts throws an Error on invalid/missing env instead of calling process.exit', () => {
-    process.env.YOUTUBE_API_KEY = '';
-    expect(() => getConfig({ reload: true })).toThrow(/Invalid or missing environment variables/);
+    // The YouTube key is optional now (research can run in browser mode), so use another bad value.
+    const originalLogLevel = process.env.LOG_LEVEL;
+    process.env.LOG_LEVEL = 'bogus';
+    try {
+      expect(() => getConfig({ reload: true })).toThrow(/Invalid or missing environment variables/);
+    } finally {
+      if (originalLogLevel === undefined) delete process.env.LOG_LEVEL;
+      else process.env.LOG_LEVEL = originalLogLevel;
+      getConfig({ reload: true });
+    }
   });
 
   it('youtubeService defaults to dry-run and refuses silent-fallback audio on publish', async () => {

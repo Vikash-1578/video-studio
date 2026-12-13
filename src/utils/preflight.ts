@@ -4,6 +4,7 @@ import { promisify } from 'node:util';
 import fs from 'fs-extra';
 import { getConfig } from './config.js';
 import { logger } from './logger.js';
+import { readYouTubeApiKey } from '../research/youtubeKey.js';
 
 const execAsync = promisify(exec);
 
@@ -15,8 +16,14 @@ export async function runPreflightChecks(): Promise<boolean> {
 
   // Check 1: Validate environment variables via config.ts
   try {
-    getConfig({ reload: true });
+    const config = getConfig({ reload: true });
     logger.info('Check 1/3 passed: Environment configuration is valid.');
+    if (!readYouTubeApiKey({ YOUTUBE_API_KEY: config.YOUTUBE_API_KEY })) {
+      // Not a failure: research falls back to browser mode without a key.
+      logger.warn(
+        'No YouTube API key set. Research will use browser mode. Run `npm run setup` to add a key for faster, exact research.',
+      );
+    }
   } catch (error) {
     logger.error({ err: error }, 'Check 1/3 failed: Environment configuration error.');
     allPassed = false;
