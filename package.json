@@ -12,6 +12,8 @@
     "audio:test": "tsx src/cli/audioSmokeTest.ts",
     "audio:doctor": "node -e \"const p=require('fs').existsSync('python/venv/Scripts/python.exe')?'python/venv/Scripts/python.exe':'python/venv/bin/python';require('child_process').execFileSync(p,['python/audio_doctor.py','--deep'],{stdio:'inherit'})\"",
     "lemo:setup": "node scripts/setup-lemo.mjs",
+    "lemo:catalog": "node scripts/build-lemo-catalog.mjs",
+    "restyle": "tsx src/cli/restyle.ts",
     "study": "tsx src/cli/study.ts"
   },
   "repository": {

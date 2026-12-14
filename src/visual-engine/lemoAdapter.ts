@@ -7,6 +7,8 @@ import puppeteer from 'puppeteer';
 import type { Scene } from '../../schemas/contracts.js';
 import { logger } from '../utils/logger.js';
 import { buildPaperCollageHtml, PAPER_COLLAGE_STYLE, type PaperCollageData } from './paperCollage.js';
+import { findLemoStyle, loadLemoStyleCatalog, type LemoStyleEntry } from './lemoStyleCatalog.js';
+import { buildLemoStylePageHtml, type LemoStylePageData } from './lemoStylePage.js';
 
 export interface LemoRenderScene extends Pick<
   Scene,
@@ -80,6 +82,55 @@ export async function writePaperCollageFilm(
     }
   }
   const html = buildPaperCollageHtml(data, durationSeconds, { ...size, seed: 23 + Number(scene.scene_id || 0) });
+  const indexPath = path.join(filmDir, 'index.html');
+  await fs.writeFile(indexPath, html, 'utf8');
+  return indexPath;
+}
+
+/**
+ * The catalog entry a scene is drawn with on the style page, or undefined when the
+ * scene is paper collage or names a style the catalog does not know (those keep the
+ * older generic Lemo scene).
+ */
+export function resolveSceneStyleEntry(
+  scene: Pick<LemoRenderScene, 'visual_type' | 'lemo_style'>,
+): LemoStyleEntry | undefined {
+  if (isPaperCollageScene(scene)) return undefined;
+  return findLemoStyle(loadLemoStyleCatalog(), defaultLemoStyle(scene));
+}
+
+/**
+ * Writes a style-page film into `filmDir` for any catalog style: copies the hero image
+ * next to the page and writes index.html with the style's treatment and palette.
+ */
+export async function writeLemoStyleFilm(
+  scene: LemoRenderScene,
+  style: LemoStyleEntry,
+  durationSeconds: number,
+  filmDir: string,
+  size: { width: number; height: number } = { width: 1920, height: 1080 },
+): Promise<string> {
+  await fs.ensureDir(filmDir);
+  const vd = (scene.visual_data ?? {}) as Record<string, unknown>;
+  const data: LemoStylePageData = {
+    caption: typeof vd.caption === 'string' && vd.caption.trim() ? vd.caption : scene.on_screen_text ?? '',
+    subcaption: typeof vd.subcaption === 'string' ? vd.subcaption : undefined,
+    credit: typeof vd.credit === 'string' ? vd.credit : undefined,
+    accentColor: typeof vd.styleAccent === 'string' ? vd.styleAccent : undefined,
+    animateSeconds: typeof vd.animateSeconds === 'number' ? vd.animateSeconds : undefined,
+  };
+  const heroImage = typeof vd.heroImage === 'string' ? vd.heroImage.trim() : '';
+  if (heroImage) {
+    const src = path.resolve(heroImage);
+    if (await fs.pathExists(src)) {
+      const heroFile = `hero${path.extname(src).toLowerCase() || '.png'}`;
+      await fs.copy(src, path.join(filmDir, heroFile));
+      data.heroFile = heroFile;
+    } else {
+      logger.warn({ sceneId: scene.scene_id, heroImage }, 'Hero image not found; drawing the style page without it.');
+    }
+  }
+  const html = buildLemoStylePageHtml(style, data, durationSeconds, { ...size, seed: 31 + Number(scene.scene_id || 0) });
   const indexPath = path.join(filmDir, 'index.html');
   await fs.writeFile(indexPath, html, 'utf8');
   return indexPath;
@@ -620,9 +671,11 @@ export async function renderLemoSceneClip(
   outputClipPath: string,
 ): Promise<string> {
   const lemoDir = await resolveLemoOpuscarDir();
-  // The paper-collage page is plain canvas 2D; only the generic Lemo scene needs three.js.
+  const styleEntry = resolveSceneStyleEntry(scene);
+  // The paper-collage page and the style page are plain canvas 2D; only the generic Lemo scene needs three.js.
   if (
     !isPaperCollageScene(scene) &&
+    !styleEntry &&
     !(await fs.pathExists(path.join(lemoDir, 'node_modules', 'three', 'build', 'three.module.js')))
   ) {
     throw new Error(
@@ -647,6 +700,8 @@ export async function renderLemoSceneClip(
 
     if (isPaperCollageScene(scene)) {
       await writePaperCollageFilm(scene, durationSeconds, targetFilmDir);
+    } else if (styleEntry) {
+      await writeLemoStyleFilm(scene, styleEntry, durationSeconds, targetFilmDir);
     } else {
       const styleMeta = await readStyleMeta(lemoDir, defaultLemoStyle(scene));
       const html = buildLemoSceneHtml(scene, durationSeconds, styleMeta);

@@ -4,8 +4,13 @@ import type { ScenePlan } from '../../schemas/contracts.js';
 import { sourceHeroImage, buildAttributionBlock } from '../research/mediaSourcing.js';
 import { logger } from '../utils/logger.js';
 
+/** Scene types drawn around one public-domain hero image. */
+function isHeroScene(visualType: string | undefined): boolean {
+  return visualType === 'vox_collage' || visualType === 'lemo_style_page';
+}
+
 /**
- * Fills in hero images for `vox_collage` scenes before the render starts.
+ * Fills in hero images for `vox_collage` and `lemo_style_page` scenes before the render starts.
  *
  * A collage scene with no hero is just a blank torn card, so this runs as a
  * single pass up front: every scene that declares a `heroQuery` and has no
@@ -25,7 +30,7 @@ export async function attachHeroImages(
   let missed = 0;
 
   for (const scene of plan.scenes) {
-    if (scene.visual_type !== 'vox_collage') continue;
+    if (!isHeroScene(scene.visual_type)) continue;
 
     const vd = (scene.visual_data ?? {}) as Record<string, unknown>;
     const existing = typeof vd.heroImage === 'string' ? vd.heroImage.trim() : '';
@@ -52,7 +57,7 @@ export async function attachHeroImages(
     filled += 1;
   }
 
-  const collageScenes = plan.scenes.filter((s) => s.visual_type === 'vox_collage').length;
+  const collageScenes = plan.scenes.filter((s) => isHeroScene(s.visual_type)).length;
   if (filled === 0 && missed > 0) {
     // Say it loudly. Silently rendering every collage scene as a blank card is
     // the failure this pass exists to prevent.

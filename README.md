@@ -15,7 +15,7 @@ Code-driven cinematic documentary video engine powered by a local DAG orchestrat
 4. **Unified 1080p Visual Router (`src/visual-engine/`, `python/`)**:
    - **`html` (`scene.html`, Puppeteer + GSAP)**: Fast 1080p @ 30 FPS documentary cards (`date_timeline`, `archival_blueprint`, `radar_map`, `split_comparison`, `node_flow`, `title_card`, `atmospheric_outro`) with timed karaoke captions and 5-scene page recycling.
    - **`manim` (`python/manim_worker.py`)**: 2D animated `bar_chart`, `line_graph`, and `equation_reveal` scenes (`Manim v0.22.1`).
-   - **`lemo` (`src/visual-engine/lemoAdapter.ts`)**: Bridges to `Lemo-Opuscar` (`core/render/video.mjs`). `vox_collage` scenes are drawn by `src/visual-engine/paperCollage.ts` in Veriova's own paper-collage style (`assets/lemo-styles/veriova-paper-collage`); other Lemo scenes use a Three.js page.
+   - **`lemo` (`src/visual-engine/lemoAdapter.ts`)**: Bridges to `Lemo-Opuscar` (`core/render/video.mjs`). `vox_collage` scenes are drawn by `src/visual-engine/paperCollage.ts` in Veriova's own paper-collage style (`assets/lemo-styles/veriova-paper-collage`); `lemo_style_page` scenes are drawn by `src/visual-engine/lemoStylePage.ts` in the look of the Lemo style the director picked; Lemo scenes naming a style outside `config/lemo-styles.json` still use the older Three.js page.
 5. **Publishing (`src/publishing/`)**: 1280x720 thumbnail generator + OAuth2 YouTube uploader (**dry-run by default**; requires `--publish` and refuses silent-fallback audio).
 
 ## Setup
@@ -52,7 +52,7 @@ The channel profile loads it, so the research brief shows the channel's own best
 
 ## Writing scripts
 
-Scripts are written by the coding agent you open the repo in (Claude Code, Codex or Antigravity), with no API key. Every agent follows the same skill, `skills/scriptwriter.md`, and the steps in `AGENTS.md` section 4: read `data/research_brief.md`, write `plans/<slug>/scene_plan.json`, check it with `validate-script`, then `run --script` it.
+Scripts are written by the coding agent you open the repo in (Claude Code, Codex or Antigravity), with no API key. Every agent follows the same skill, `skills/scriptwriter.md`, and the steps in `AGENTS.md` section 4: read `data/research_brief.md`, write `plans/<slug>/scene_plan.json`, check it with `validate-script`, then `run --script` it. The visual side of each scene follows `skills/visual-director.md`, and `validate-script` warns when a visual rule is broken (`--strict` makes it fail).
 
 ## CLI Usage
 
@@ -213,6 +213,24 @@ Only study videos you're allowed to analyse this way: your own uploads, or video
 ```
 
 The style's card (`style.json`, `STYLE.md`, `CHANGES.md`) lives in `assets/lemo-styles/veriova-paper-collage`. To see it in the Lemo website next to the library's styles, copy that folder into `~/lemo-my-styles/` (see Lemo's `MY-STYLES.md`).
+
+### One style per scene: the style director
+
+The paper collage is the main look, but each video also gets a few accent styles from the Lemo-Opuscar library, picked per scene from what the scene says. The list and the rules are in **`config/lemo-styles.json`**, which you can edit:
+
+- `main_style` (default `veriova-paper-collage`), `min_styles_per_video` / `max_styles_per_video` (default 3–5, main included), `max_accent_share` (default 0.5: at most half the Lemo scenes leave the main style), `min_scene_score`.
+- `excluded_groups` (default Cartoons and Games).
+- Per style: `enabled`, `weight` (1 normal, 0.35 "sometimes", 0 never), `veriova_fit` (0–1), `keywords` (scene words that call for it), `palette` and `treatment` (how the style page draws it).
+
+```powershell
+npm run restyle -- plans/veriova-wow-signal/scene_plan.json          # show the picks
+npm run restyle -- plans/veriova-wow-signal/scene_plan.json --write  # save them into the plan
+npm run lemo:catalog -- vendor\lemo-opuscar                         # refresh the list after a Lemo update (keeps your edits)
+```
+
+New plans get their styles automatically when the script step runs. A scene with `"lemo_style_locked": true` keeps the style written in it.
+
+Every accent style renders on one Canvas2D page with 20 looks (`treatment`): one for each of the 8 Edit & Documentary styles (caption slam, newsreel gate, countdown clock, city-symphony grid, investigation desk, constructivist bands, telestrator, news strap) and one per group for the rest. The page uses the scene's public-domain hero image, its `caption`, an optional `subcaption` and the style's colours. It is an approximation of each Lemo style: it cannot add real moving footage, synced multi-camera shots, time-lapses, hand-drawn art, 3D models or Lemo's own music.
 
 ## Checks
 

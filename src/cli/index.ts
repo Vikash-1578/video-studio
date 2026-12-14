@@ -11,6 +11,7 @@ import { createThumbnailTask } from '../publishing/thumbnailTask.js';
 import { createYouTubeUploadTask } from '../publishing/youtubeService.js';
 import { createResearchTask } from '../research/researchTask.js';
 import { createScriptTask } from '../scripting/scriptTask.js';
+import { checkVisualRules, formatVisualIssue } from '../scripting/visualChecks.js';
 import { registerChannelCommands } from './channelCommands.js';
 import { parseRegions, planRunResearch, registerResearchCommands } from './researchCommands.js';
 import { logger } from '../utils/logger.js';
@@ -45,8 +46,9 @@ program
 
 program
   .command('validate-script <filePath>')
-  .description('Validate a scene_plan.json file against ScenePlanSchema')
-  .action(async (filePath: string) => {
+  .description('Validate a scene_plan.json file against ScenePlanSchema and the visual rules (skills/visual-director.md)')
+  .option('--strict', 'Fail when a visual rule check warns')
+  .action(async (filePath: string, options: { strict?: boolean }) => {
     const resolvedPath = path.resolve(process.cwd(), filePath);
 
     if (!(await fs.pathExists(resolvedPath))) {
@@ -80,7 +82,16 @@ program
         },
         `Script is valid! Total scenes: ${result.data.scenes.length}`,
       );
-      process.exitCode = 0;
+      const visualIssues = checkVisualRules(result.data);
+      if (visualIssues.length > 0) {
+        logger.warn(
+          { filePath: resolvedPath, warnings: visualIssues.map(formatVisualIssue) },
+          `${visualIssues.length} visual rule warning(s); see skills/visual-director.md.`,
+        );
+      } else {
+        logger.info('Visual rule checks passed.');
+      }
+      process.exitCode = options.strict && visualIssues.length > 0 ? 1 : 0;
       return;
     }
 

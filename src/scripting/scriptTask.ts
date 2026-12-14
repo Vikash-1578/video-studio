@@ -9,12 +9,15 @@ import { buildRetentionBrief, type RetentionBrief } from '../research/retentionR
 import { initializeAssetFolders } from '../utils/assetManager.js';
 import { logger } from '../utils/logger.js';
 import { enrichScenePlanWithDirectorBeats } from './directorService.js';
+import { assignLemoStylesToPlan } from './styleDirector.js';
 
 export interface ScriptTaskOptions {
   scriptPath?: string;
   allowDemoFallback?: boolean;
   requireResearch?: boolean;
   enableDirectorCoDesign?: boolean;
+  /** Pick a Lemo style per scene from config/lemo-styles.json (default on). */
+  enableStyleDirector?: boolean;
   /** Where to read research from (default data/research_data.json). */
   researchPath?: string;
 }
@@ -203,10 +206,20 @@ export function createScriptTask(
         throw new Error('ScenePlan validation failed.');
       }
 
-      const coDesignedPlan =
+      const beatPlan =
         options.enableDirectorCoDesign === false
           ? initialValidation.data
           : enrichScenePlanWithDirectorBeats(initialValidation.data, retentionBrief);
+
+      let coDesignedPlan = beatPlan;
+      if (options.enableStyleDirector !== false) {
+        const styled = assignLemoStylesToPlan(beatPlan);
+        coDesignedPlan = styled.plan;
+        logger.info(
+          { main: styled.report.main_style, accents: styled.report.accent_styles },
+          'Style director picked the Lemo styles for this video (config/lemo-styles.json).',
+        );
+      }
 
       const validation = validateScenePlan(coDesignedPlan);
       if (!validation.success) {
