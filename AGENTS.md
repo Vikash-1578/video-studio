@@ -84,9 +84,15 @@ Ingest validates every field and names any bad one (for example `searches[0].vid
 
 Keyless sources (YouTube autocomplete, channel RSS, public captions, Wikipedia) are used automatically in both modes.
 
-## 4. Before writing a script
+## 4. Writing the script
 
-Read `data/research_brief.md` **in full** before writing a scene plan. It has the verdict and scores, data quality, sourced facts, content gaps and viewer questions, small-channel winners, hook angles, competitor titles to avoid, the channel fit (including the channel's own best videos) and retention patterns. Then follow `skills/scriptwriter.md`, including its retention rules: a curiosity hook in the first line, open loops that pay off, a reveal every 30-45 seconds, stakes and contrast, a payoff that delivers the hook, and no misleading claims.
+You, the coding agent (Claude Code, Codex or Antigravity), write the script yourself. There is no script-writing API and no key for it. `skills/scriptwriter.md` is the one source of truth for how a script is written, for every agent.
+
+1. Read `data/research_brief.md` **in full**. It has the verdict and scores, data quality, sourced facts, content gaps and viewer questions, small-channel winners, hook angles, competitor titles to avoid, the channel fit (including the channel's own best videos) and retention patterns.
+2. Follow `skills/scriptwriter.md`, including its retention rules: a curiosity hook in the first line, open loops that pay off, a reveal every 30-45 seconds, stakes and contrast, a payoff that delivers the hook, and no misleading claims.
+3. Write the scene plan to `plans/<slug>/scene_plan.json`, where `<slug>` is a short kebab-case name for the video. It must match `ScenePlanSchema` in `schemas/contracts.ts`. `plans/veriova-wow-signal/scene_plan.json` is a finished example.
+4. Check it: `npm run cli -- validate-script plans/<slug>/scene_plan.json`. Fix every field it names.
+5. Run the pipeline: `npm run cli -- run --script plans/<slug>/scene_plan.json` (add `--preview-seconds 60` for a short test render).
 
 ## 5. Checks
 

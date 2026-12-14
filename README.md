@@ -50,6 +50,10 @@ With a key, the channel and its last 50 uploads are read through the API (about 
 
 The channel profile loads it, so the research brief shows the channel's own best performers, `research --suggest` starts from its winning topics, and its long videos are added to the topic history for the repeat check (`--no-history` to skip). `--update-profile` writes the channel id, handle, your niche line (`niche_statement`), the target countries (`target_countries`) and the upload time zone into `config/channel.json`; `research --suggest` and the research brief use the niche line too. Public data cannot show watch time, click-through rate or audience split; check those in YouTube Studio.
 
+## Writing scripts
+
+Scripts are written by the coding agent you open the repo in (Claude Code, Codex or Antigravity), with no API key. Every agent follows the same skill, `skills/scriptwriter.md`, and the steps in `AGENTS.md` section 4: read `data/research_brief.md`, write `plans/<slug>/scene_plan.json`, check it with `validate-script`, then `run --script` it.
+
 ## CLI Usage
 
 ```powershell

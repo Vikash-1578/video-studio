@@ -9,7 +9,6 @@ import { buildRetentionBrief, type RetentionBrief } from '../research/retentionR
 import { initializeAssetFolders } from '../utils/assetManager.js';
 import { logger } from '../utils/logger.js';
 import { enrichScenePlanWithDirectorBeats } from './directorService.js';
-import { generateScriptWithGemini } from './geminiWriter.js';
 
 export interface ScriptTaskOptions {
   scriptPath?: string;
@@ -160,7 +159,7 @@ export function createScriptTask(
       } else {
         if (!allowDemoFallback) {
           throw new Error(
-            'No --script provided and --demo fallback is disabled. Pass --script <path/to/scene_plan.json>.',
+            'No --script provided and --demo fallback is disabled. Write the scene plan with your coding agent (skills/scriptwriter.md) and pass --script plans/<slug>/scene_plan.json.',
           );
         }
 
@@ -172,26 +171,11 @@ export function createScriptTask(
         const researchData = (await fs.readJson(researchPath)) as ResearchData;
         retentionBrief =
           researchData.retentionBrief ?? (await buildRetentionBrief(researchData.query, researchData.topVideos));
-        // Gemini writes the script when a key is set; the demo plan is the fallback.
-        const geminiApiKey = process.env['GEMINI_API_KEY'];
-        if (geminiApiKey) {
-          try {
-            rawCandidate = await generateScriptWithGemini({
-              topic: researchData.query,
-              videoId: videoId ?? `vid_${Date.now()}`,
-              retentionBrief,
-              geminiApiKey,
-            });
-          } catch (err) {
-            logger.warn({ err }, 'Gemini writer failed, falling back to demo plan');
-            rawCandidate = buildDemoScenePlan(researchData, videoId);
-          }
-        } else {
-          logger.warn('GEMINI_API_KEY not set \u2014 using demo scene plan. Set it in .env to enable AI script generation.');
-          rawCandidate = buildDemoScenePlan(researchData, videoId);
-        }
+        // Scripts are written by the coding agent (skills/scriptwriter.md) and passed
+        // with --script. Without one, --demo uses the built-in demo plan.
+        rawCandidate = buildDemoScenePlan(researchData, videoId);
 
-        // Whichever writer produced it, keep the research trail attached so the
+        // Keep the research trail attached so the
         // brief stays traceable from the scene plan.
         if (rawCandidate && typeof rawCandidate === 'object' && !Array.isArray(rawCandidate)) {
           (rawCandidate as Record<string, unknown>).research_summary = buildResearchSummary(researchData, {
@@ -243,7 +227,7 @@ export function createScriptTask(
           video_id: validation.data.video_id,
           sceneCount: validation.data.scenes.length,
           totalBeats: validation.data.scenes.reduce((acc, s) => acc + (s.beats?.length ?? 0), 0),
-          source: options.scriptPath ? 'external-script' : (process.env['GEMINI_API_KEY'] ? 'gemini-ai' : 'demo-plan'),
+          source: options.scriptPath ? 'external-script' : 'demo-plan',
         },
         `Validated & Director co-designed scene plan saved to data/${validation.data.video_id}/scene_plan.json.`,
       );
