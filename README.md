@@ -15,8 +15,7 @@ Code-driven cinematic documentary video engine powered by a local DAG orchestrat
 4. **Unified 1080p Visual Router (`src/visual-engine/`, `python/`)**:
    - **`html` (`scene.html`, Puppeteer + GSAP)**: Fast 1080p @ 30 FPS documentary cards (`date_timeline`, `archival_blueprint`, `radar_map`, `split_comparison`, `node_flow`, `title_card`, `atmospheric_outro`) with timed karaoke captions and 5-scene page recycling.
    - **`manim` (`python/manim_worker.py`)**: 2D animated `bar_chart`, `line_graph`, and `equation_reveal` scenes (`Manim v0.22.1`).
-   - **`blender` (`python/blender_worker.py`)**: Headless Blender 5.3 EEVEE 3D hero shots (`core_orbit`, `data_pillars`, `text_reveal`, `glb_showcase`).
-   - **`lemo` (`src/visual-engine/lemoAdapter.ts`)**: Bridges to `Lemo-Opuscar` (`core/render/video.mjs`) for Three.js/WebGL style scenes.
+   - **`lemo` (`src/visual-engine/lemoAdapter.ts`)**: Bridges to `Lemo-Opuscar` (`core/render/video.mjs`). `vox_collage` scenes are drawn by `src/visual-engine/paperCollage.ts` in Veriova's own paper-collage style (`assets/lemo-styles/veriova-paper-collage`); other Lemo scenes use a Three.js page.
 5. **Publishing (`src/publishing/`)**: 1280x720 thumbnail generator + OAuth2 YouTube uploader (**dry-run by default**; requires `--publish` and refuses silent-fallback audio).
 
 ## Setup
@@ -200,19 +199,16 @@ To render with it, set `STYLE_PROFILE=calm_explainer` in `.env` (or pass `styleP
 
 Only study videos you're allowed to analyse this way: your own uploads, or videos whose terms allow it. If you want Reanimate's own tool for rebuilding one animation at a time, it installs as a Claude Code skill with `npx skills add NiazMorshed2007/reanimate -g`. It needs Bun and hasn't been tested on Windows.
 
-### Blender scene templates (optional, with Blender MCP)
+### Paper-collage scenes (Lemo)
 
-You can design a 3D scene in Blender, by hand or by asking an AI agent through Blender MCP, save it as a template, and the pipeline renders it headless for any scene:
+`vox_collage` scenes render through Lemo-Opuscar with Veriova's own custom style, `veriova-paper-collage`:
 
 ```json
-{ "visual_type": "blend_template", "visual_data": { "blendTemplate": "paper_city", "blendTexts": { "TITLE": "1959" } } }
+{ "engine": "lemo", "lemo_style": "veriova-paper-collage", "visual_type": "vox_collage",
+  "visual_data": { "heroImage": "assets/heroes/wow_printout.png", "caption": "6EQUJ5", "surface": "paper_cream" } }
 ```
 
-- Save a template with `python/blender_save_template.py` (it writes `assets/blender_templates/<name>.blend` plus a small JSON note).
-- Text objects named `TEXT_MAIN` get the scene's `on_screen_text`; other `TEXT_<KEY>` objects get `visual_data.blendTexts.<KEY>`.
-- The template's animation is stretched or squeezed to each scene's length, rendered at 1920x1080 and 30 fps.
-
-Blender MCP is only needed while designing. Setup for Claude Code, Codex and Antigravity on Windows is in [`docs/blender-mcp.md`](docs/blender-mcp.md). It's GPL-3.0 and sends anonymous usage data unless you set `DISABLE_TELEMETRY=true`.
+The style's card (`style.json`, `STYLE.md`, `CHANGES.md`) lives in `assets/lemo-styles/veriova-paper-collage`. To see it in the Lemo website next to the library's styles, copy that folder into `~/lemo-my-styles/` (see Lemo's `MY-STYLES.md`).
 
 ## Checks
 

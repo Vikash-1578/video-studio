@@ -35,8 +35,8 @@ their own hooks and no unexplained names.
 
 ## Order of work
 
-**Gate first.** `vox_collage` has never rendered. Run the smoke test and look at it
-before anything else:
+**Gate first.** `vox_collage` now renders through Lemo with the `veriova-paper-collage`
+style (Blender is gone). Run the smoke test and look at it before anything else:
 
 ```powershell
 npm run cli -- run --script data\vox-smoke-test\scene_plan.json --allow-silent

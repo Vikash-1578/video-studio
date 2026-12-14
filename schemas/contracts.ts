@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const VisualEngineSchema = z.enum(['html', 'manim', 'blender', 'lemo']);
+export const VisualEngineSchema = z.enum(['html', 'manim', 'lemo']);
 
 export const VisualTypeSchema = z.enum([
   'title_card',
@@ -16,17 +16,7 @@ export const VisualTypeSchema = z.enum([
   'bar_chart',
   'line_graph',
   'equation_reveal',
-  // Blender 3D & claude-blender-skills types
-  'core_orbit',
-  'data_pillars',
-  'text_reveal',
-  'glb_showcase',
-  'film_city',
-  'clay_reveal',
-  'particle_field',
-  // A .blend scene saved from Blender (by hand or through Blender MCP), rendered headless.
-  'blend_template',
-  // Vox paper-collage hero scene (Veriova target style)
+  // Vox paper-collage hero scene (Veriova target style), drawn by Lemo-Opuscar
   'vox_collage',
 ]);
 
@@ -42,7 +32,6 @@ export const VisualBeatActionSchema = z.enum([
   'evidence_card',
   'camera_shift',
   'terminal_type',
-  'clay_breakdown',
   'waveform_spike',
 ]);
 

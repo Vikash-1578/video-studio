@@ -12,7 +12,7 @@ const DEFAULT_HOOK_BEAT_SEC = 2.0;
 const DEFAULT_BODY_BEAT_SEC = 2.6;
 
 const EMPHASIS_CANDIDATE_RE =
-  /\b(\d+(?:[.,]\d+)?%?|99%|100%|1080p?|4k|ai|blender|manim|ffmpeg|lemo|whisper|voxcpm2?|earshot|ghost|puppeteer|gsap|zod|lufs|react|api|lekin|asli|hidden|secret|zero|double|exact)\b/gi;
+  /\b(\d+(?:[.,]\d+)?%?|99%|100%|1080p?|4k|ai|manim|ffmpeg|lemo|whisper|voxcpm2?|earshot|ghost|puppeteer|gsap|zod|lufs|react|api|lekin|asli|hidden|secret|zero|double|exact)\b/gi;
 
 function extractHighlightTokens(text: string): string[] {
   const matches = text.match(EMPHASIS_CANDIDATE_RE) ?? [];
@@ -32,13 +32,6 @@ function extractHighlightTokens(text: string): string[] {
 function pickActionForScene(scene: Scene, beatIndex: number): VisualBeatAction {
   const vt = (scene.visual_type ?? scene.director_notes.visual_style ?? '').toLowerCase();
   const engine = scene.engine ?? 'html';
-
-  if (engine === 'blender') {
-    if (vt === 'clay_reveal') return beatIndex % 2 === 0 ? 'clay_breakdown' : 'camera_shift';
-    return (['camera_shift', 'zoom_punch', 'highlight_callout', 'waveform_spike'] as VisualBeatAction[])[
-      beatIndex % 4
-    ];
-  }
 
   if (engine === 'manim') {
     return (['diagram_pulse', 'stat_counter', 'highlight_callout', 'zoom_punch'] as VisualBeatAction[])[
@@ -91,8 +84,6 @@ function pickSfxForBeat(
       return 'whoosh-cine';
     case 'evidence_card':
       return 'cc0-paper-flip';
-    case 'clay_breakdown':
-      return 'impact-1';
     case 'zoom_punch':
       return moodLower.includes('shock') ? 'cinematic-cine-hit' : 'pop-2';
     case 'diagram_pulse':

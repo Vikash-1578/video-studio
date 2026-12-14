@@ -25,7 +25,8 @@
       },
       "word_timings": [],
       "duration_seconds": 5,
-      "engine": "blender",
+      "engine": "lemo",
+      "lemo_style": "veriova-paper-collage",
       "visual_type": "vox_collage",
       "visual_data": {
         "heroImage": "",

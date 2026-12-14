@@ -2,7 +2,7 @@
  * Output orientation + resolution for the whole render pipeline.
  * landscape = YouTube long-form (1920x1080). vertical = Shorts / Reels (1080x1920).
  *
- * HARD CONSTRAINT: within a single render every engine (html / manim / blender / lemo)
+ * HARD CONSTRAINT: within a single render every engine (html / manim / lemo)
  * AND the ffmpeg concat step must use the SAME resolution, or the concat demuxer fails.
  */
 export type Orientation = 'landscape' | 'vertical';

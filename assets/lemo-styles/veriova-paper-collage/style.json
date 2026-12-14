@@ -1,0 +1,11 @@
+{
+  "slug": "veriova-paper-collage",
+  "en": "Veriova Paper Collage",
+  "cn": "Veriova 纸片拼贴",
+  "based_on": "vintage-collage",
+  "borrows": ["halftone-dossier", "visual-investigation"],
+  "library_version": "439b98a",
+  "created": "2026-12-14",
+  "line": "One cut-out hero on aged paper, one gold word, and a camera that never moves.",
+  "line_cn": "旧纸上只有一个剪下来的主角、一个金色的词，镜头从不移动。"
+}

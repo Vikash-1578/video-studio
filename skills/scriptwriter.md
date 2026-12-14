@@ -40,8 +40,8 @@ Then, where you need detail, inspect `data/research_data.json` (and `retentionBr
    - Hook scenes (0–45s) MUST change visual state every **1.8 – 2.2 seconds** (`beats[]`).
 2. **Progressive Rhythm & No Dead Air (>3s Static = Skip Risk):**
    - Body scenes cut or shift visual beat every **2.5 – 3.5 seconds** using `beats[]`:
-     - `zoom_punch`, `highlight_callout`, `stat_counter`, `diagram_pulse`, `split_reveal`, `evidence_card`, `camera_shift`, `terminal_type`, `clay_breakdown`, `waveform_spike`.
-   - Every **25–30 seconds**, inject a major **Pattern Interrupt**: switch rendering engines (`html` -> `manim` -> `blender` -> `lemo`), flip `pacing` (`normal` -> `fast` or `suspense`), or launch a visual comparison.
+     - `zoom_punch`, `highlight_callout`, `stat_counter`, `diagram_pulse`, `split_reveal`, `evidence_card`, `camera_shift`, `terminal_type`, `waveform_spike`.
+   - Every **25–30 seconds**, inject a major **Pattern Interrupt**: switch rendering engines (`html` -> `manim` -> `lemo`), flip `pacing` (`normal` -> `fast` or `suspense`), or launch a visual comparison.
 3. **Continuous Open Loops:**
    - Every time you resolve a micro-question, open a fresh curiosity loop before transitioning.
    - Every loop you open must pay off later in the video. Track them in `retention_blueprint`; an unpaid loop is a broken promise.
@@ -64,12 +64,8 @@ Then, where you need detail, inspect `data/research_data.json` (and `retentionBr
 
 ## 3. Multi-Engine Casting Guide (Never Stick to One Style)
 Choose the best engine & visual preset per scene:
-- **`blender` (Blender 5.3 EEVEE + `claude-blender-skills` + `3dviz-pro-max`):**
-  - `film_city`: Night neon skyscraper corridor + practical windows + wet reflections + FPV handheld camera sweep (hooks, scale reveals, city/tech intros).
-  - `clay_reveal`: White clay drop-in architectural build-up (`claude-blender-skills/blender-film` `14_clay_build.py` style) transitioning to metallic hero lighting (how-it-works breakdowns).
-  - `particle_field`: Volumetric glowing particle field + floating telemetry monoliths (space, AI models, neural networks).
-  - `core_orbit`, `data_pillars`, `text_reveal`, `glb_showcase`: Hero metaphors & 3D data monoliths.
 - **`lemo` (`Lemo-Opuscar` + `3dviz-pro-max` Three.js Rigs):**
+  - `veriova-paper-collage` (`visual_type: vox_collage`): Veriova's own paper-collage style. One hero image on aged paper, torn card behind it, one gold caption, locked camera (see §7).
   - `archive-lighttable`: Cool backlit forensic lighttable with moving magnifying loupe, leader callouts, and 2.5D evidence cards.
   - `satellite-briefing`: 3D orbital globe / radar lock-on reticle + growing range-line telemetry.
   - `cyberpunk-hud` / `circuit-board`: Multi-plane Three.js ACESFilmic dark studio + grid pillars + scanlines + Bloom.
@@ -96,7 +92,7 @@ Choose the best engine & visual preset per scene:
 
 ## 5. Audio-Visual Co-Design (`beats[]`, `voice_direction`, `trigger_word` SFX)
 Every visual change needs sonic punctuation, without cluttering speech:
-- **Use `trigger_word` inside `beats[]`:** Name the exact spoken keyword in `narration_text` (e.g., `"95%"`, `"Blender"`, `"crash"`) so Layer 4 Whisper `word_timings` fires the visual beat AND the SFX at that exact millisecond!
+- **Use `trigger_word` inside `beats[]`:** Name the exact spoken keyword in `narration_text` (e.g., `"95%"`, `"Manim"`, `"crash"`) so Layer 4 Whisper `word_timings` fires the visual beat AND the SFX at that exact millisecond!
 - **SFX Palette (78 Mixkit/CC0 + Studio WAVs supported):**
   - Transitions: `whoosh-cine`, `whoosh-1`, `whoosh-2`, `cc0-whoosh-reverse`
   - Impacts / Reveals: `cinematic-deep-boom`, `cinematic-cine-hit`, `impact-1`, `cc0-dark-sting`
@@ -115,7 +111,7 @@ Return a single valid JSON object (no markdown fences) matching `schemas/contrac
 
 ## 7. Vox Paper-Collage Preset — Veriova Target Style
 
-Veriova's target look is the **Vox paper-collage documentary** style (studied from Vox and the Rachit Singh / Joe Urbinati breakdowns). Treat this as the default visual identity for `html` scenes; use `manim`/`blender`/`lemo` only as pattern-interrupts. When a scene is this style, set `director_notes.visual_style` to `vox_paper_collage`.
+Veriova's target look is the **Vox paper-collage documentary** style (studied from Vox and the Rachit Singh / Joe Urbinati breakdowns). Treat this as the default visual identity for `html` scenes; use `manim` and the Three.js `lemo` styles only as pattern-interrupts. When a scene is this style, set `director_notes.visual_style` to `vox_paper_collage`.
 
 ### The 4 hard rules (what separates "Vox" from "AI slop")
 1. **One hero per frame.** A single subject — one character, one map, one object — fills ~**70%** of the frame. Everything else only supports it. Never two competing subjects.
@@ -126,7 +122,7 @@ Veriova's target look is the **Vox paper-collage documentary** style (studied fr
 ### Beat cadence for vox scenes (overrides §2 for this style only)
 - One beat = **~4 seconds**: the element animates for ~**2.5s**, then **holds still ~1.5s** before the next beat. This stop-motion rhythm IS the Vox feel. Faster 2–2.5s cuts look rushed and "end suddenly" (tested and rejected by the reference creators).
 - Budget ~**15 beats per minute** of long-form. For a Short, 1 strong hero image per spoken line, same 4s feel.
-- Keep the §2 fast cadence (1.8–3.5s) ONLY for non-vox pattern-interrupt engines (manim data reveals, blender hero shots).
+- Keep the §2 fast cadence (1.8–3.5s) ONLY for non-vox pattern-interrupt engines (manim data reveals, Three.js lemo shots).
 
 ### Hook = claim-first (reinforces §2)
 - The first spoken line is the single **surprising, provable claim** — never a date, never "In 1962…", never a slow scene-set. Put the strange image on screen at the same instant.
@@ -139,5 +135,5 @@ Veriova's target look is the **Vox paper-collage documentary** style (studied fr
 ### Audio under vox clips
 - **Sound-effects only** beneath each beat; NO music baked into individual clips. Background music is added once, globally, by the muxer (already sidechain-ducked). This keeps levels consistent across beats.
 
-### Rendering reality — Blender, NO paid AI
-The authentic paper-collage texture (aged paper, hand-cut edges, monochrome + one gold accent) is built in **Blender EEVEE** — never with a paid AI generator (no Seedance / Lovart / ElevenLabs / ChatGPT-Image). Hero images come only from **free public-domain sources** (Wikimedia Commons, Archive.org, plus the channel's existing Pexels / Pixabay rule), each logged in a per-clip license file. In Blender: an orthographic **locked camera**, an aged-paper background plane, ONE hero image plane filling ~70% of the frame, a single gold accent, and **element-only** keyframes (animate ~2.5s, then hold ~1.5s). The `html` compositor stays only as a lightweight fallback. Full build steps: `docs/2026-12-13-build-spec-vertical-blender-meta-agent.md`.
+### Rendering reality — Lemo, NO paid AI
+The paper-collage texture (aged paper, torn card edges, monochrome + one gold accent) is drawn by **Lemo-Opuscar** with Veriova's custom style `veriova-paper-collage` (`src/visual-engine/paperCollage.ts`, style card in `assets/lemo-styles/veriova-paper-collage`). Never use a paid AI generator (no Seedance / Lovart / ElevenLabs / ChatGPT-Image). Hero images come only from **free public-domain sources** (Wikimedia Commons, Archive.org, plus the channel's existing Pexels / Pixabay rule), each logged in a per-clip license file. A vox scene sets `"engine": "lemo"`, `"lemo_style": "veriova-paper-collage"`, `"visual_type": "vox_collage"` and fills `visual_data` (`heroImage`, `caption`, `surface`, `heroAnchor`, `heroScale`, `accentColor`, `animateSeconds`, `tornEdge`, `credit`). The camera is locked and only the elements move (animate ~2.5s, then hold). The `html` compositor stays only as a lightweight fallback.
