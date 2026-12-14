@@ -6,6 +6,7 @@ import fs from 'fs-extra';
 import type { Scene, ScenePlan, SfxCue, WordTiming } from '../../schemas/contracts.js';
 import { PipelinePhase, type TaskNode } from '../orchestrator/types.js';
 import { logger } from '../utils/logger.js';
+import { writeSrtForVideo } from './subtitles.js';
 import { runMasterGate } from './ttsService.js';
 
 export type SceneWithOptionalDuration = Scene & { duration_seconds?: number };
@@ -317,6 +318,7 @@ async function resolveAvailableSfxFiles(): Promise<Map<PlayableSfxCue, string>> 
 /**
  * Merges silent_full_video.mp4 with concatenated scene voiceovers,
  * sidechain-ducked BGM, and paced/cued SFX, normalized once at -14 LUFS.
+ * Also writes final_video_with_audio.srt next to it for YouTube subtitles.
  */
 export async function muxVideoAndAudio(videoId: string): Promise<string> {
   const binaryPath = typeof ffmpegPath === 'string' ? ffmpegPath : null;
@@ -420,6 +422,15 @@ export async function muxVideoAndAudio(videoId: string): Promise<string> {
     { videoId, finalOutputPath },
     'Final cinematic video with multi-track audio muxed successfully.',
   );
+
+  // Subtitle file for YouTube (same name as the MP4, .srt). A failure here
+  // never fails the video: the MP4 is already written.
+  try {
+    const srtPath = await writeSrtForVideo(finalOutputPath, plan.scenes, sceneDurations);
+    logger.info({ videoId, srtPath }, 'Wrote .srt subtitles for YouTube upload.');
+  } catch (error) {
+    logger.warn({ videoId, error }, 'Could not write .srt subtitles; the video itself is fine.');
+  }
 
   if (process.env.SKIP_MASTER_GATE !== '1') {
     await runMasterGate(finalOutputPath);
