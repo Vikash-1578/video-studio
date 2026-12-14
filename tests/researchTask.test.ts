@@ -25,17 +25,19 @@ function video(id: string, views: number, subs: number, publishedAt: string, reg
 const flatTrends = { averageTrendScore: 50, topRisingQueries: [] };
 
 describe('research config', () => {
-  it('defaults to India + US, a 90-day window and outlier ratio 3', () => {
+  it('defaults to US + GB (high-RPM English markets), a 90-day window and outlier ratio 3', () => {
     const cfg = loadResearchConfig(path.join(os.tmpdir(), `none_${Date.now()}.json`));
-    expect(cfg.regions.map((r) => r.code)).toEqual(['IN', 'US']);
+    expect(cfg.regions.map((r) => r.code)).toEqual(['US', 'GB']);
     expect(cfg.recent_window_days).toBe(90);
     expect(cfg.outlier.min_ratio).toBe(3);
   });
 
   it('reads the repo config/research.json with Veriova seeds', () => {
     const cfg = loadResearchConfig();
-    expect(cfg.regions.map((r) => r.code)).toEqual(['IN', 'US']);
+    expect(cfg.regions.map((r) => r.code)).toEqual(['US', 'GB']);
     expect(cfg.suggest.seeds.length).toBeGreaterThan(3);
+    // The channel targets US, GB, CA and AU: no India-only seed phrases.
+    expect(cfg.suggest.seeds.some((seed) => /india/i.test(seed))).toBe(false);
   });
 });
 
@@ -151,10 +153,10 @@ describe('createResearchTask', () => {
 
     expect(d.fetchRegionalVideos).toHaveBeenCalledWith(
       'Voynich manuscript',
-      expect.objectContaining({ regions: [{ code: 'IN', language: 'en' }, { code: 'US', language: 'en' }], recentWindowDays: 90 }),
+      expect.objectContaining({ regions: [{ code: 'US', language: 'en' }, { code: 'GB', language: 'en' }], recentWindowDays: 90 }),
     );
-    expect(d.fetchRegionalTrends).toHaveBeenCalledWith('Voynich manuscript', ['IN', 'US']);
-    expect(data.settings.regions.map((r) => r.code)).toEqual(['IN', 'US']);
+    expect(d.fetchRegionalTrends).toHaveBeenCalledWith('Voynich manuscript', ['US', 'GB']);
+    expect(data.settings.regions.map((r) => r.code)).toEqual(['US', 'GB']);
     expect(data.trendsByRegion.IN.averageTrendScore).toBe(80);
     expect(data.recentTopVideos.map((v) => v.videoId)).toEqual(['small', 'big']);
     expect(data.outliers.map((v) => v.videoId)).toEqual(['small']);
@@ -163,6 +165,21 @@ describe('createResearchTask', () => {
 
     const saved = (await fs.readJson(outputPath)) as ResearchData;
     expect(saved.outliers[0].videoId).toBe('small');
+  });
+
+  it('leaves a region out of trendsByRegion when Trends failed there, so no fake score reaches the brief', async () => {
+    const outputPath = path.join(os.tmpdir(), `research_trends_fallback_${Date.now()}.json`);
+    tmpFiles.push(outputPath);
+    const d = deps({
+      trends: {
+        combined: { averageTrendScore: 70, topRisingQueries: [] },
+        byRegion: { US: { averageTrendScore: 70, topRisingQueries: [] }, GB: { averageTrendScore: 50, topRisingQueries: [] } },
+        fallbackRegions: ['GB'],
+      },
+    });
+    const data = (await createResearchTask('Voynich manuscript', { outputPath, cacheTtlMs: 0, deps: d, now: NOW }).execute()) as ResearchData;
+    expect(Object.keys(data.trendsByRegion)).toEqual(['US']);
+    expect(data.dataGaps.some((g) => g.includes('Google Trends failed for GB'))).toBe(true);
   });
 
   it('flags a topic the channel already covered and lowers its gap score', async () => {

@@ -6,6 +6,8 @@ export interface RetryOptions {
   maxJitterMs?: number;
   operationName: string;
   getDelayMs?: (error: unknown, attempt: number, defaultDelayMs: number) => number;
+  /** Return false to stop retrying at once (e.g. the network is down, so waiting will not help). */
+  shouldRetry?: (error: unknown, attempt: number) => boolean;
 }
 
 function sleep(ms: number): Promise<void> {
@@ -33,6 +35,9 @@ export async function withRetry<T>(
       if (attempt === maxRetries) {
         break;
       }
+      if (options.shouldRetry && !options.shouldRetry(error, attempt)) {
+        break;
+      }
 
       const expDelay = baseDelayMs * 2 ** (attempt - 1);
       const jitter = maxJitterMs > 0 ? Math.floor(Math.random() * maxJitterMs) : 0;
@@ -57,7 +62,7 @@ export async function withRetry<T>(
 
   logger.error(
     { operation: options.operationName, maxRetries, err: lastError },
-    `${options.operationName} failed after ${maxRetries} attempts.`,
+    `${options.operationName} failed.`,
   );
   throw lastError;
 }

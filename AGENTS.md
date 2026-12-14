@@ -49,7 +49,7 @@ It saves `config/channel_insights.json`: purpose, niche, audience, best and weak
 ## 3. Research
 
 ```bash
-npm run cli -- research --topic "<topic>" [--depth quick|standard|deep] [--regions IN,US] [--recent-days 90]
+npm run cli -- research --topic "<topic>" [--depth quick|standard|deep] [--regions US,GB] [--recent-days 90]
 npm run cli -- research --suggest
 npm run cli -- research quota
 ```

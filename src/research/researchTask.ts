@@ -442,7 +442,11 @@ export async function runResearch(query: string, options: ResearchTaskOptions = 
     settings,
     scores,
     trends: regionalTrends.combined,
-    trendsByRegion: regionalTrends.byRegion,
+    // Regions where Trends failed are left out, so the brief shows "no data"
+    // for them instead of the neutral 50 as if it had been measured.
+    trendsByRegion: Object.fromEntries(
+      Object.entries(regionalTrends.byRegion).filter(([key]) => !regionalTrends.fallbackRegions.includes(key)),
+    ),
     topVideos: videos.allTime,
     recentTopVideos: videos.recent,
     outliers,

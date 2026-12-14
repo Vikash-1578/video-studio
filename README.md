@@ -4,7 +4,7 @@ Code-driven cinematic documentary video engine powered by a local DAG orchestrat
 
 ## Architecture
 
-1. **Research (`src/research/`)**: YouTube Data API v3 + Google Trends, split by country (India and US by default), with an all-time and a recent window, small-channel outlier detection, a repeat check against the channel's past topics, and topic suggestions. Retry/backoff and a 1-hour cache. See [Research](#research).
+1. **Research (`src/research/`)**: YouTube Data API v3 + Google Trends, split by country (the target countries in `config/channel.json`; Veriova: US, GB, CA, AU), with an all-time and a recent window, small-channel outlier detection, a repeat check against the channel's past topics, and topic suggestions. Retry/backoff and a 1-hour cache. See [Research](#research).
 2. **Scripting (`skills/scriptwriter.md`, `src/scripting/scriptTask.ts`, `schemas/contracts.ts`)**: Strict Zod-validated `ScenePlanSchema` supporting typed visual layouts (`date_timeline`, `archival_blueprint`, `radar_map`, `split_comparison`, `node_flow`, `title_card`, `atmospheric_outro`), `camera_movement`, `word_timings`, and per-scene `sfx_cue` (`whoosh`, `impact`, `pulse`, `blip`, `none`).
 3. **4-Layer Local Voice Stack (`python/`, `src/audio/`)**:
    - **Layer 1 (`python/tts_worker.py`)**: `g2p_en` CMUDict mapping + `uccharan` Hinglish normalization + local CUDA `VoxCPM2` (model unloaded from VRAM on exit).
