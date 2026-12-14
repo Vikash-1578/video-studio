@@ -9,6 +9,8 @@ import { buildRetentionBrief, type RetentionBrief } from '../research/retentionR
 import { initializeAssetFolders } from '../utils/assetManager.js';
 import { logger } from '../utils/logger.js';
 import { enrichScenePlanWithDirectorBeats } from './directorService.js';
+import { CHANNEL_PROFILE_PATH, loadChannelProfile } from '../channel/profile.js';
+import { formatLintIssue, lintScenePlan } from './scriptLint.js';
 
 export interface ScriptTaskOptions {
   scriptPath?: string;
@@ -201,6 +203,21 @@ export function createScriptTask(
           'Scene plan failed Zod validation.',
         );
         throw new Error('ScenePlan validation failed.');
+      }
+
+      // Retention checks are advice here; `validate-script` is where they block.
+      try {
+        const profile = (await fs.pathExists(CHANNEL_PROFILE_PATH)) ? loadChannelProfile() : null;
+        const lint = lintScenePlan(initialValidation.data, profile);
+        const issues = [...lint.errors, ...lint.warnings];
+        if (issues.length > 0) {
+          logger.warn(
+            { issues: issues.map(formatLintIssue) },
+            `Script has ${lint.errors.length} retention error(s) and ${lint.warnings.length} warning(s). Run validate-script for details.`,
+          );
+        }
+      } catch (error) {
+        logger.warn({ err: error instanceof Error ? error.message : String(error) }, 'Retention checks could not run.');
       }
 
       const coDesignedPlan =

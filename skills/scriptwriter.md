@@ -44,7 +44,7 @@ Then, where you need detail, inspect `data/research_data.json` (and `retentionBr
    - Every **25–30 seconds**, inject a major **Pattern Interrupt**: switch rendering engines (`html` -> `manim` -> `lemo`), flip `pacing` (`normal` -> `fast` or `suspense`), or launch a visual comparison.
 3. **Continuous Open Loops:**
    - Every time you resolve a micro-question, open a fresh curiosity loop before transitioning.
-   - Every loop you open must pay off later in the video. Track them in `retention_blueprint`; an unpaid loop is a broken promise.
+   - Every loop you open must pay off later in the video. Track each one in `retention_blueprint.open_loops` as `{ "question": "...", "opens_in_scene": 3, "pays_off_in_scene": 12 }`; an unpaid loop is a broken promise and `validate-script` fails it.
 4. **The First Line Is a Curiosity Hook:**
    - The first spoken line states the strangest true claim or question of the story, claim first.
    - Never open with a date, a place-setting ("In 1959, in the Ural Mountains…"), a definition or a scene description. Context comes after the hook.
@@ -56,9 +56,18 @@ Then, where you need detail, inspect `data/research_data.json` (and `retentionBr
    - Use contrast to make points land: expected vs. what happened, official story vs. evidence, then vs. now.
 7. **The Payoff Delivers the Hook:**
    - The ending answers the exact question the hook raised, with the best evidence. If the answer is uncertain, say so plainly and show what is known.
-8. **Honest Retention Only:**
+8. **Mark What Each Scene Does:**
+   - Give every scene a `retention_role`: `hook`, `stakes`, `context`, `reveal`, `twist`, `loop_open`, `loop_payoff`, `payoff` or `cta`. Mark it honestly; the roles exist so the checks below can tell you where the script sags.
+   - `validate-script` then warns when no `reveal`, `twist`, `loop_payoff` or `payoff` lands for more than 45 seconds, when `stakes` first arrive after the first fifth, when there is no `payoff` in the last third, and when `context` runs longer than the channel's `max_background_seconds`.
+9. **Honest Retention Only:**
    - No misleading claims, invented numbers, fake mysteries or clickbait the video does not deliver. Retention comes from real curiosity, stakes and payoff, not from deceiving the viewer.
    - Anything not in the brief's `facts` must be checked and sourced before it goes in.
+
+### What `validate-script` enforces
+`npm run cli -- validate-script plans/<slug>/scene_plan.json` runs these after the schema check. Errors block; warnings are for you to read (`--strict` blocks on them too).
+- **Errors:** a first line that opens with a date, a greeting or "in this video"; an open loop with no payoff scene, or one that pays off before it opens; a beat `trigger_word` that is not spoken in its scene; a description that matches the channel's banned patterns; a duplicate `scene_id`.
+- **Warnings:** a scene-set first line ("On a…", "It was a…"); a first line over 25 words; length outside `config/channel.json` (estimated at 150 words a minute, because the voice ignores `rate_wpm`); plain-text open loops; the role checks in rule 8; 60 seconds with no change of engine, visual type or pacing; more than ~4.5s without a beat (6s in vox scenes); vox beats faster than ~3s or beats that move the vox camera; `on_screen_text` over 6 words; dashes or sentences over 30 words in narration; moods the audio step ignores; hype phrases such as "you won't believe".
+- Set `"format": "long"` or `"short"` at the top of the plan. Without it, a plan under 90 seconds is treated as a Short.
 
 ---
 
@@ -100,12 +109,14 @@ Every visual change needs sonic punctuation, without cluttering speech:
   - UI / Code / Evidence: `typing-1`, `tech-glitch-1`, `tech-ui-confirm`, `pop-2`, `ding-1`, `kaching-1`, `cc0-paper-flip`, `marker-scribble`
 - **Voice Delivery (`voice_direction`) & VoxCPM2 Pronunciation Hygiene:**
   - Always spell tricky abbreviations cleanly for natural spoken English (e.g., write `"Full HD"` or `"ten eighty P"`, `"nineteen"`, `"A P I"` or `"C L I"` where natural; keep `on_screen_text` short uppercase badges).
-  - Use `director_notes.mood`: `tense`, `suspense`, `whisper` (triggers close-mic intimacy), `intense`, `shocking`, `analytical`, `inspiring`.
+  - Use `director_notes.mood`: `tense`, `suspense`, `whisper` (triggers close-mic intimacy), `intense`, `shocking`, `analytical`, `inspiring`. Other words (dread, awe, revelation) are allowed, but the audio step does nothing with them.
+  - Today the voice reads at its own pace: `voice_direction.rate_wpm`, `emphasis_words` and `pause_after_ms` are written into the plan but the audio step does not use them yet. Plan length at about 150 words a minute.
 
 ---
 
 ## 6. Strict JSON Output (`ScenePlanSchema`)
-Return a single valid JSON object (no markdown fences) matching `schemas/contracts.ts`, with `retention_blueprint`, `scenes[]` (`engine`, `visual_type`, `lemo_style`, `visual_data`, `sfx_cue`, `beats[]`, `voice_direction`, `director_notes`, `word_timings`).
+Return a single valid JSON object (no markdown fences) matching `schemas/contracts.ts`, with `format`, `retention_blueprint` (tracked `open_loops`), `scenes[]` (`retention_role`, `engine`, `visual_type`, `lemo_style`, `visual_data`, `sfx_cue`, `beats[]`, `voice_direction`, `director_notes`, `word_timings`).
+- Scenes without `beats[]` get beats from the director step: every ~2–2.6s with camera moves for most scenes, every ~4s with a locked camera for vox scenes (§7).
 
 ---
 

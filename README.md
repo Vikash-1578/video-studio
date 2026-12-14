@@ -61,7 +61,7 @@ Scripts are written by the coding agent you open the repo in (Claude Code, Codex
 npm run cli -- check
 
 # Validate a ScenePlan JSON
-npm run cli -- validate-script path/to/scene_plan.json
+npm run cli -- validate-script path/to/scene_plan.json   # schema + retention checks (--strict fails on warnings)
 
 # Render a video locally (dry-run upload by default)
 npm run cli -- run --script path/to/scene_plan.json
