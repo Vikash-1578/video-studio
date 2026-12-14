@@ -13,7 +13,7 @@ const scenario = process.env.FAKE_SCENARIO ?? 'retry-worse';
 const log = process.env.FAKE_LOG;
 const manifest = JSON.parse(fs.readFileSync(arg('--manifest'), 'utf8'));
 const worker = path.basename(script);
-if (log) fs.appendFileSync(log, JSON.stringify({ worker, manifest }) + '\n');
+if (log) fs.appendFileSync(log, JSON.stringify({ worker, manifest, args }) + '\n');
 
 if (worker === 'tts_worker.py') {
   for (const item of manifest) {

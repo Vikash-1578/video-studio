@@ -30,6 +30,18 @@ npm run audio:test            # end-to-end: 2 test lines -> data/_audio_smoke_te
 npm run setup                 # asks for the YouTube API key (optional) and your channel link
 ```
 
+### Fixed Veriova voice
+
+Without a fixed voice, the first scene of each video sets the voice for that video, so it can change from one video to the next. To fix one voice for every video, on the GPU laptop:
+
+```powershell
+npm run voice:samples          # 4 calm documentary voices (2 male, 2 female) -> data/voice-samples/
+npm run voice:lock -- male-deep   # the one you liked; writes config/voice.json + assets/voice/veriova-male-deep.wav
+npm run audio:test             # check it end to end
+```
+
+The samples are made with VoxCPM2's voice design from a plain description, all reading the same paragraph; no real narrator's recording is used. After `voice:lock`, every scene and every retry copies that one clip with the same settings and seed. Commit `config/voice.json` and the clip so other machines sound the same. `VOXCPM_PROMPT_WAV` / `--prompt-wav`, when set by hand, still overrides it; delete `config/voice.json` to go back to the old behaviour.
+
 `npm run setup` checks the YouTube Data API key with one cheap call and saves it to `.env` (gitignored). Skipping it is fine: research then runs in browser mode. It then asks for your channel link (or any video link from the channel), a one-line niche and which countries you want viewers from, and builds the channel profile. Coding agents that cannot answer prompts use `npm run setup -- --key <KEY> --channel <link>` or `--skip`. Claude Code, Codex and Antigravity read `AGENTS.md` (and `CLAUDE.md` / `GEMINI.md`), which walks them through this.
 
 ## Channel onboarding

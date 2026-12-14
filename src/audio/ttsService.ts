@@ -293,9 +293,11 @@ async function runFourLayerVoiceStack(
       retryRequests.map((r) => manifestItem(r, { phoneme_override: true })),
       { spaces: 2 },
     );
+    // Without a fixed voice (config/voice.json) the retry copies scene 1's take.
+    // With one, tts_worker ignores this anchor and uses the fixed voice.
     const anchorArgs =
       requests[0] && !failedOutputs.has(path.resolve(requests[0].outputPath))
-        ? ['--prompt-wav', requests[0].outputPath, '--prompt-text', requests[0].text]
+        ? ['--anchor-wav', requests[0].outputPath, '--anchor-text', requests[0].text]
         : [];
     await runPythonLayer(
       PYTHON_WORKER_PATH,

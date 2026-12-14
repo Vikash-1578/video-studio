@@ -38,7 +38,7 @@ function requests() {
   ];
 }
 
-async function calls(): Promise<Array<{ worker: string; manifest: Array<Record<string, unknown>> }>> {
+async function calls(): Promise<Array<{ worker: string; manifest: Array<Record<string, unknown>>; args: string[] }>> {
   const raw = await fs.readFile(logPath, 'utf8');
   return raw.trim().split('\n').map((l) => JSON.parse(l));
 }
@@ -120,5 +120,18 @@ describe('bug 4: voice_direction reaches the enhancer', () => {
     expect(enhancerCalls[1].manifest).toEqual([
       expect.objectContaining({ rate_wpm: 140, pause_after_ms: 250, phoneme_override: true }),
     ]);
+  });
+});
+
+describe('fixed voice: the retry hands scene 1 over as an anchor, not as a hand-picked voice', () => {
+  it('uses --anchor-wav so a locked config/voice.json still wins on the retry', async () => {
+    process.env.FAKE_SCENARIO = 'retry-worse';
+    await generateVoiceoversBatch(requests());
+    const ttsCalls = (await calls()).filter((c) => c.worker === 'tts_worker.py');
+    expect(ttsCalls).toHaveLength(2);
+    expect(ttsCalls[0].args).not.toContain('--anchor-wav');
+    expect(ttsCalls[1].args).toContain('--anchor-wav');
+    expect(ttsCalls[1].args).not.toContain('--prompt-wav');
+    expect(ttsCalls[1].args[ttsCalls[1].args.indexOf('--anchor-wav') + 1]).toBe(requests()[0].outputPath);
   });
 });
