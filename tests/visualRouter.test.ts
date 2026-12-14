@@ -176,9 +176,8 @@ describe('Unified Documentary Visual Router', () => {
     expect(validateScenePlan(plan).success).toBe(false);
   });
 
-  it('keeps manim_worker.py and has no Blender worker left', async () => {
+  it('keeps the manim worker', async () => {
     expect(await fs.pathExists(path.resolve('python', 'manim_worker.py'))).toBe(true);
-    expect(await fs.pathExists(path.resolve('python', 'blender_worker.py'))).toBe(false);
   });
 });
 

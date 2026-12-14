@@ -1,7 +1,7 @@
 /**
  * The channel's paper-collage look (`vox_collage`), drawn as a Lemo-Opuscar film page.
  *
- * This replaces the old Blender renderer. The page is plain canvas 2D, so it needs
+ * The page is plain canvas 2D, so it needs
  * no WebGL and no 3D: Lemo-Opuscar's `core/render/video.mjs` opens it, calls
  * `window.render(t)` for every frame and pipes the frames to ffmpeg.
  *
