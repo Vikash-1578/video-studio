@@ -12,7 +12,7 @@ import uccharan
 from g2p_en import G2p
 from voxcpm import VoxCPM
 
-from pronunciation import apply_lexicon, load_lexicon
+from pronunciation import apply_lexicon, load_lexicon, split_separators
 
 _G2P: G2p | None = None
 _LEXICON: dict[str, str] | None = None
@@ -67,9 +67,9 @@ def prepare_tts_text(text: str, phoneme_override: bool = False) -> tuple[str, di
     normalized = uccharan.normalize(cleaned, lang=lang).text
 
     if phoneme_override:
-        # Expand acronyms & hyphenated tech terms cleanly for clearer articulation
-        expanded = re.sub(r"[-/]", " ", normalized)
-        return expanded, cmudict_map
+        # Split hyphenated and slashed words for clearer articulation, but keep
+        # lexicon respellings (Veh-ree-OH-vah) whole so names stay one word.
+        return split_separators(normalized, get_lexicon()), cmudict_map
 
     return normalized, cmudict_map
 

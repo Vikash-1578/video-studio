@@ -219,4 +219,5 @@ The style's card (`style.json`, `STYLE.md`, `CHANGES.md`) lives in `assets/lemo-
 ```powershell
 npm run typecheck
 npm test
+npm run test:py   # voice-stack helpers; needs pytest (pip install pytest)
 ```

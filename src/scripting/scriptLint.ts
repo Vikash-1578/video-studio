@@ -30,11 +30,15 @@ export interface LintResult {
 
 export type LintProfile = Pick<ChannelProfile, 'long_form' | 'shorts' | 'banned_description_patterns'>;
 
-/**
- * VoxCPM2 reads at its own pace: the audio step does not use voice_direction.rate_wpm,
- * so length is estimated at a plain narration pace.
- */
+/** The voice's natural pace, used when a scene sets no voice_direction.rate_wpm. */
 export const NARRATION_WPM = 150;
+/**
+ * The audio step stretches a take toward rate_wpm by at most 15%
+ * (python/voice_direction.py), so a rate outside this band is only partly met.
+ */
+const MIN_EFFECTIVE_WPM = NARRATION_WPM * 0.85;
+const MAX_EFFECTIVE_WPM = NARRATION_WPM * 1.15;
+const MAX_PAUSE_MS = 3000;
 /** The audio step pads every scene by this much (audio length + 0.25s). */
 const SCENE_PAD_SECONDS = 0.25;
 /** A plan this short is treated as a Short when it does not say its format. */
@@ -95,9 +99,17 @@ function sentences(text: string): string[] {
 }
 
 /** Spoken length of one scene, in seconds. Uses duration_seconds when the plan has it. */
-export function estimateSceneSeconds(scene: Pick<Scene, 'narration_text' | 'duration_seconds'>): number {
+export function estimateSceneSeconds(
+  scene: Pick<Scene, 'narration_text' | 'duration_seconds' | 'voice_direction'>,
+): number {
   if (typeof scene.duration_seconds === 'number' && scene.duration_seconds > 0) return scene.duration_seconds;
-  return (words(scene.narration_text).length / NARRATION_WPM) * 60 + SCENE_PAD_SECONDS;
+  const direction = scene.voice_direction;
+  const wpm =
+    typeof direction?.rate_wpm === 'number' && direction.rate_wpm > 0
+      ? Math.min(MAX_EFFECTIVE_WPM, Math.max(MIN_EFFECTIVE_WPM, direction.rate_wpm))
+      : NARRATION_WPM;
+  const pause = Math.min(MAX_PAUSE_MS, Math.max(0, direction?.pause_after_ms ?? 0)) / 1000;
+  return (words(scene.narration_text).length / wpm) * 60 + pause + SCENE_PAD_SECONDS;
 }
 
 function isVoxScene(scene: Scene): boolean {

@@ -99,6 +99,7 @@ You, the coding agent (Claude Code, Codex or Antigravity), write the script your
 ```bash
 npm run typecheck
 npm test
+npm run test:py   # voice-stack helpers; needs pytest (pip install pytest)
 ```
 
 Tests that need Lemo-Opuscar (`npm run lemo:setup`) or ffmpeg on disk are skipped when those are missing.

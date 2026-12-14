@@ -2,6 +2,7 @@ import argparse
 import difflib
 import gc
 import json
+import math
 import os
 import re
 import subprocess
@@ -13,6 +14,9 @@ import uccharan
 import whisper
 from anyascii import anyascii
 from rapidfuzz import fuzz
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from json_safe import dumps_safe  # noqa: E402
 
 DEFAULT_MIN_SIMILARITY = 95.0
 
@@ -205,7 +209,9 @@ def evaluate_audio_file(
         similarity = round(max(sim_raw, sim_spoken, sim_numblind), 2)
 
     earshot_stats = run_earshot_measure(audio_path)
-    audio_dur = float(earshot_stats.get("duration")) if isinstance(earshot_stats, dict) and isinstance(earshot_stats.get("duration"), (int, float)) else None
+    raw_dur = earshot_stats.get("duration") if isinstance(earshot_stats, dict) else None
+    # A NaN duration would pass the isinstance check and poison every timing.
+    audio_dur = float(raw_dur) if isinstance(raw_dur, (int, float)) and math.isfinite(raw_dur) else None
     word_timings = extract_aligned_word_timings(expected_text, result, audio_dur)
 
     return {
@@ -269,7 +275,7 @@ def main() -> int:
                 failed_items.append(report)
 
         if args.report_out:
-            Path(args.report_out).write_text(json.dumps(reports, indent=2), encoding="utf-8")
+            Path(args.report_out).write_text(dumps_safe(reports, indent=2), encoding="utf-8")
 
         if failed_items:
             print(

@@ -11,6 +11,8 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from voice_direction import direction_filter, pace_factor, pause_seconds, speech_seconds  # noqa: E402
+
 WHISPER_MOODS = {"suspense", "whisper"}
 INTENSE_MOODS = {"intense", "shocking"}
 
@@ -29,6 +31,13 @@ SUSPENSE_FILTER = (
     "atempo=0.95,"
     "volume=-3dB"
 )
+INTENSE_FILTER = "asetrate=48000*1.04,aresample=48000,atempo=1.03"
+
+# How much each mood style already speeds up or slows down the voice.
+STYLE_TEMPO = {
+    **{m: 0.95 for m in WHISPER_MOODS},
+    **{m: round(1.04 * 1.03, 4) for m in INTENSE_MOODS},
+}
 
 
 def resolve_ffmpeg_binary() -> str:
@@ -115,7 +124,7 @@ def apply_emotion_style(
         af_filter = SUSPENSE_FILTER
     else:
         # Slight pitch + tempo lift for intense scenes
-        af_filter = "asetrate=48000*1.04,aresample=48000,atempo=1.03"
+        af_filter = INTENSE_FILTER
 
     try:
         run_ffmpeg([
@@ -138,15 +147,74 @@ def apply_emotion_style(
         raise
 
 
+def probe_duration(path: Path) -> float | None:
+    """Seconds of speech in the take, without leading and trailing silence."""
+    try:
+        import soundfile as sf
+
+        samples, rate = sf.read(str(path), always_2d=False)
+        return speech_seconds(samples, rate) or float(sf.info(str(path)).duration)
+    except Exception as exc:
+        print(f"WARNING: could not read duration of {path} ({exc}); pace left as is.", file=sys.stderr)
+        return None
+
+
+def apply_voice_direction(
+    measured_path: Path,
+    output_path: Path,
+    text: str,
+    mood: str | None,
+    rate_wpm: object,
+    pause_after_ms: object,
+) -> Path:
+    """
+    voice_direction: stretch the take toward rate_wpm (at most 15%) and add
+    pause_after_ms of silence after the line. The pace is measured on the take
+    before the mood style, and the style's own speed change is allowed for.
+    """
+    tempo = 1.0
+    if rate_wpm is not None and text.strip():
+        duration = probe_duration(measured_path)
+        if duration:
+            style = STYLE_TEMPO.get((mood or "").strip().lower(), 1.0)
+            tempo = pace_factor(text, duration, rate_wpm, style_tempo=style)
+    af_filter = direction_filter(tempo, pause_seconds(pause_after_ms))
+    if af_filter is None:
+        return output_path
+
+    target_path = output_path.with_suffix(".direction.tmp.wav")
+    try:
+        run_ffmpeg([
+            resolve_ffmpeg_binary(),
+            "-y",
+            "-i",
+            str(output_path),
+            "-af",
+            af_filter,
+            "-c:a",
+            "pcm_s16le",
+            str(target_path),
+        ])
+        target_path.replace(output_path)
+    finally:
+        target_path.unlink(missing_ok=True)
+    print(f"voice_direction applied ({af_filter}): {output_path}")
+    return output_path
+
+
 def enhance_audio(
     input_path: Path,
     output_path: Path,
     mood: str | None = None,
     df_bundle: tuple[object, object] | None = None,
     use_deepfilter: bool = True,
+    text: str = "",
+    rate_wpm: object = None,
+    pause_after_ms: object = None,
 ) -> tuple[Path, tuple[object, object] | None]:
     """
-    Chains Layer 2 (DeepFilterNet/afftdn + FFmpeg mastering) and Layer 3 (emotion style).
+    Chains Layer 2 (DeepFilterNet/afftdn + FFmpeg mastering), Layer 3 (emotion
+    style) and the scene's voice_direction (pace and pause after the line).
     """
     if not input_path.exists():
         raise FileNotFoundError(f"Input audio not found: {input_path}")
@@ -179,6 +247,14 @@ def enhance_audio(
         ])
 
         apply_emotion_style(mastered_tmp, output_path, mood=mood)
+        apply_voice_direction(
+            mastered_tmp,
+            output_path,
+            text=text,
+            mood=mood,
+            rate_wpm=rate_wpm,
+            pause_after_ms=pause_after_ms,
+        )
         return output_path, df_bundle
     finally:
         denoised_tmp.unlink(missing_ok=True)
@@ -190,7 +266,7 @@ def main() -> int:
     parser.add_argument("--input", help="Single input WAV path")
     parser.add_argument("--output", help="Single output WAV path")
     parser.add_argument("--mood", default="", help="Optional scene mood (suspense, whisper, intense)")
-    parser.add_argument("--manifest", help="Path to JSON array of {output, mood?} items")
+    parser.add_argument("--manifest", help="Path to JSON array of {output, text?, mood?, rate_wpm?, pause_after_ms?} items")
     parser.add_argument("--no-deepfilter", action="store_true", help="Skip DeepFilterNet and use FFmpeg afftdn")
     args = parser.parse_args()
 
@@ -216,6 +292,9 @@ def main() -> int:
                 mood=mood,
                 df_bundle=df_bundle,
                 use_deepfilter=not args.no_deepfilter,
+                text=str(item.get("text") or ""),
+                rate_wpm=item.get("rate_wpm"),
+                pause_after_ms=item.get("pause_after_ms"),
             )
             engine = "deepfilternet3" if (df_bundle is not None and not args.no_deepfilter) else "ffmpeg-afftdn"
             print(f"[{index}/{len(items)}] Layer 2+3 enhanced [{engine}] ({mood or 'neutral'}): {out_path}")

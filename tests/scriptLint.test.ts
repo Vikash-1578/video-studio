@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { validateScenePlan, type Scene, type ScenePlan } from '../schemas/contracts.js';
 import { loadChannelProfile } from '../src/channel/profile.js';
 import { buildDirectorBeatsForScene } from '../src/scripting/directorService.js';
-import { lintScenePlan, type LintProfile } from '../src/scripting/scriptLint.js';
+import { estimateSceneSeconds, lintScenePlan, type LintProfile } from '../src/scripting/scriptLint.js';
 
 const profile: LintProfile = {
   long_form: { min_minutes: 10, max_minutes: 14, strange_scene_by_seconds: 15, max_background_seconds: 45 },
@@ -214,5 +214,26 @@ describe('director auto-beats for vox scenes', () => {
 
     const html = buildDirectorBeatsForScene(scene(5, speech(20), { visual_type: 'kinetic_quote' }));
     expect(html.every((b) => typeof b.camera_move === 'string')).toBe(true);
+  });
+});
+
+describe('length estimate follows voice_direction', () => {
+  const text = Array.from({ length: 150 }, () => 'word').join(' ');
+
+  it('uses 150 words a minute when no rate is set', () => {
+    expect(estimateSceneSeconds({ narration_text: text })).toBeCloseTo(60.25, 2);
+  });
+
+  it('uses rate_wpm and adds pause_after_ms', () => {
+    const s = estimateSceneSeconds({
+      narration_text: text,
+      voice_direction: { delivery: 'calm', rate_wpm: 135, pause_after_ms: 500 },
+    });
+    expect(s).toBeCloseTo((150 / 135) * 60 + 0.5 + 0.25, 2);
+  });
+
+  it('caps the rate at what the audio step can reach (15% either way)', () => {
+    const slow = estimateSceneSeconds({ narration_text: text, voice_direction: { delivery: 'calm', rate_wpm: 90 } });
+    expect(slow).toBeCloseTo((150 / 127.5) * 60 + 0.25, 2);
   });
 });
