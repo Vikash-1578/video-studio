@@ -4,10 +4,7 @@ import fs from 'fs-extra';
 import { afterEach, describe, expect, it } from 'vitest';
 import { validateScenePlan } from '../schemas/contracts.js';
 import { findLemoOpuscarDir, resolveLemoOpuscarDir } from '../src/visual-engine/lemoAdapter.js';
-import {
-  resolveBlenderBinary,
-  resolveSceneEngine,
-} from '../src/visual-engine/renderer.js';
+import { resolveSceneEngine } from '../src/visual-engine/renderer.js';
 
 describe('Unified Documentary Visual Router', () => {
   it('routes scenes by explicit engine or inferred visual_type/lemo_style', () => {
@@ -41,12 +38,12 @@ describe('Unified Documentary Visual Router', () => {
     expect(
       resolveSceneEngine({
         scene_id: 3,
-        visual_type: 'core_orbit',
+        visual_type: 'vox_collage',
         narration_text: 'c',
         on_screen_text: 'C',
         director_notes: baseNotes,
       }),
-    ).toBe('blender');
+    ).toBe('lemo');
 
     expect(
       resolveSceneEngine({
@@ -70,14 +67,14 @@ describe('Unified Documentary Visual Router', () => {
     ).toBe('lemo');
   });
 
-  it('validates multi-engine ScenePlan JSON with Manim, Blender, and Lemo scenes', () => {
+  it('validates multi-engine ScenePlan JSON with Manim and Lemo scenes', () => {
     const plan = {
       video_id: 'vid_multi_engine_test',
       topic: 'AI Studio',
       metadata: {
         titles: ['T1', 'T2', 'T3'],
         description: 'Multi-engine test',
-        tags: ['ai', 'blender', 'manim'],
+        tags: ['ai', 'lemo', 'manim'],
         thumbnail_prompt: '3D core',
       },
       scenes: [
@@ -116,15 +113,17 @@ describe('Unified Documentary Visual Router', () => {
         },
         {
           scene_id: 3,
-          engine: 'blender',
-          visual_type: 'core_orbit',
+          engine: 'lemo',
+          lemo_style: 'veriova-paper-collage',
+          visual_type: 'vox_collage',
+          visual_data: { heroImage: 'assets/heroes/printout.png', caption: '6EQUJ5' },
           sfx_cue: 'blip',
           narration_text: 'Scene three',
-          on_screen_text: '3D CORE',
+          on_screen_text: 'PAPER HERO',
           director_notes: {
             mood: 'tense',
-            visual_style: 'core_orbit',
-            camera_movement: 'push-in',
+            visual_style: 'vox_paper_collage',
+            camera_movement: 'locked',
             pacing: 'normal',
             color_palette: 'cyan',
           },
@@ -152,11 +151,33 @@ describe('Unified Documentary Visual Router', () => {
     expect(validateScenePlan(plan).success).toBe(true);
   });
 
-  it('verifies manim_worker.py and blender_worker.py exist and resolve local binaries', async () => {
+  it('rejects the removed blender engine', () => {
+    const plan = {
+      video_id: 'vid_no_blender',
+      topic: 'Old engine',
+      metadata: { titles: ['T1', 'T2', 'T3'], description: 'd', tags: ['x'], thumbnail_prompt: 'p' },
+      scenes: [
+        {
+          scene_id: 1,
+          engine: 'blender',
+          narration_text: 'a',
+          on_screen_text: 'A',
+          director_notes: {
+            mood: 'tense',
+            visual_style: 'clean',
+            camera_movement: 'static',
+            pacing: 'normal',
+            color_palette: 'cyan',
+          },
+          word_timings: [],
+        },
+      ],
+    };
+    expect(validateScenePlan(plan).success).toBe(false);
+  });
+
+  it('keeps the manim worker', async () => {
     expect(await fs.pathExists(path.resolve('python', 'manim_worker.py'))).toBe(true);
-    expect(await fs.pathExists(path.resolve('python', 'blender_worker.py'))).toBe(true);
-    const blenderBin = await resolveBlenderBinary();
-    expect(blenderBin.toLowerCase()).toContain('blender');
   });
 });
 

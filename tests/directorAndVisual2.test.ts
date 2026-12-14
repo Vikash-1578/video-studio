@@ -8,7 +8,7 @@ import { enrichScenePlanWithDirectorBeats } from '../src/scripting/directorServi
 import { resolveSceneEngine } from '../src/visual-engine/renderer.js';
 
 describe('Director Co-Design, Multi-Beat Timeline, Word-Synced SFX & Visual 2.0', () => {
-  it('routes claude-blender-skills workflows and terminal/quote HTML modes cleanly', () => {
+  it('routes paper-collage scenes to Lemo and terminal/quote HTML modes cleanly', () => {
     const notes = {
       mood: 'tense',
       visual_style: 'clean',
@@ -20,32 +20,12 @@ describe('Director Co-Design, Multi-Beat Timeline, Word-Synced SFX & Visual 2.0'
     expect(
       resolveSceneEngine({
         scene_id: 1,
-        visual_type: 'film_city',
+        visual_type: 'vox_collage',
         narration_text: 'x',
-        on_screen_text: 'CITY',
+        on_screen_text: 'PAPER',
         director_notes: notes,
       }),
-    ).toBe('blender');
-
-    expect(
-      resolveSceneEngine({
-        scene_id: 2,
-        visual_type: 'clay_reveal',
-        narration_text: 'x',
-        on_screen_text: 'CLAY',
-        director_notes: notes,
-      }),
-    ).toBe('blender');
-
-    expect(
-      resolveSceneEngine({
-        scene_id: 3,
-        visual_type: 'particle_field',
-        narration_text: 'x',
-        on_screen_text: 'PARTICLES',
-        director_notes: notes,
-      }),
-    ).toBe('blender');
+    ).toBe('lemo');
 
     expect(
       resolveSceneEngine({
@@ -61,23 +41,24 @@ describe('Director Co-Design, Multi-Beat Timeline, Word-Synced SFX & Visual 2.0'
   it('auto-generates multi-beat choreography, retention blueprint, and voice direction', () => {
     const basePlan: ScenePlan = {
       video_id: 'vid_director_test',
-      topic: 'Blender AI Studio',
+      topic: 'Lemo AI Studio',
       metadata: {
         titles: ['T1', 'T2', 'T3'],
         description: 'desc',
-        tags: ['blender', 'ai'],
+        tags: ['lemo', 'ai'],
         thumbnail_prompt: 'neon studio',
       },
       scenes: [
         {
           scene_id: 1,
-          engine: 'blender',
-          visual_type: 'film_city',
-          narration_text: '99% creators sirf basic clips banate hain lekin Blender aur Manim milkar 1080p cinema render karte hain.',
+          engine: 'lemo',
+          lemo_style: 'veriova-paper-collage',
+          visual_type: 'vox_collage',
+          narration_text: '99% creators sirf basic clips banate hain lekin Lemo aur Manim milkar 1080p cinema render karte hain.',
           on_screen_text: 'ZERO TEMPLATES',
           director_notes: {
             mood: 'shocking',
-            visual_style: 'film_city',
+            visual_style: 'vox_paper_collage',
             camera_movement: 'push-in',
             pacing: 'fast',
             color_palette: 'cyan',
@@ -88,7 +69,7 @@ describe('Director Co-Design, Multi-Beat Timeline, Word-Synced SFX & Visual 2.0'
       ],
     };
 
-    const pattern = deriveRetentionPattern('Blender AI Studio', []);
+    const pattern = deriveRetentionPattern('Lemo AI Studio', []);
     expect(pattern.recommendedHookBeatSec).toBeLessThanOrEqual(2.2);
 
     const enriched = enrichScenePlanWithDirectorBeats(basePlan);
@@ -152,12 +133,7 @@ describe('Director Co-Design, Multi-Beat Timeline, Word-Synced SFX & Visual 2.0'
     ]);
   });
 
-  it('includes Blender 3D workflows and Lemo styles in templates/workers', async () => {
-    const blenderWorker = await fs.readFile(path.resolve('python', 'blender_worker.py'), 'utf8');
-    expect(blenderWorker).toContain('def build_film_city');
-    expect(blenderWorker).toContain('def build_clay_reveal');
-    expect(blenderWorker).toContain('def build_particle_field');
-
+  it('keeps word-aligned timings in the QA worker', async () => {
     const qaWorker = await fs.readFile(path.resolve('python', 'qa_worker.py'), 'utf8');
     expect(qaWorker).toContain('word_timestamps=True');
     expect(qaWorker).toContain('extract_aligned_word_timings');

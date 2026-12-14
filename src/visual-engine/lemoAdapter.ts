@@ -6,6 +6,7 @@ import fs from 'fs-extra';
 import puppeteer from 'puppeteer';
 import type { Scene } from '../../schemas/contracts.js';
 import { logger } from '../utils/logger.js';
+import { buildPaperCollageHtml, PAPER_COLLAGE_STYLE, type PaperCollageData } from './paperCollage.js';
 
 export interface LemoRenderScene extends Pick<
   Scene,
@@ -13,6 +14,7 @@ export interface LemoRenderScene extends Pick<
 > {
   duration_seconds?: number;
   lemo_style?: string;
+  visual_type?: string;
   visual_data?: Record<string, unknown>;
   beats?: Scene['beats'];
   word_timings?: Scene['word_timings'];
@@ -26,6 +28,62 @@ const DEFAULT_LEMO_CANDIDATES = [
   path.join(os.homedir(), 'lemo-opuscar'),
   path.join(os.homedir(), '.gemini', 'antigravity', 'scratch', 'lemo-opuscar'),
 ];
+
+/** The repo's own Lemo styles (style.json + STYLE.md), kept outside the library. */
+export const REPO_LEMO_STYLES_DIR = path.resolve(process.cwd(), 'assets', 'lemo-styles');
+
+/** Scenes drawn with the channel's paper-collage page instead of the generic Lemo scene. */
+export function isPaperCollageScene(scene: Pick<LemoRenderScene, 'visual_type' | 'lemo_style'>): boolean {
+  return (scene.visual_type ?? '').toLowerCase() === 'vox_collage' || scene.lemo_style === PAPER_COLLAGE_STYLE;
+}
+
+/** Default Lemo style for a scene that names none. */
+export function defaultLemoStyle(scene: Pick<LemoRenderScene, 'visual_type' | 'lemo_style'>): string {
+  if (scene.lemo_style) return scene.lemo_style;
+  return isPaperCollageScene(scene) ? PAPER_COLLAGE_STYLE : 'satellite-briefing';
+}
+
+async function readStyleMeta(lemoDir: string, slug: string): Promise<{ slug: string; en?: string; category_en?: string }> {
+  for (const candidate of [path.join(REPO_LEMO_STYLES_DIR, slug, 'style.json'), path.join(lemoDir, 'styles', slug, 'style.json')]) {
+    if (!(await fs.pathExists(candidate))) continue;
+    try {
+      return { slug, ...(await fs.readJson(candidate)) };
+    } catch {
+      // Fall back to the slug if style.json cannot be read
+    }
+  }
+  return { slug };
+}
+
+/**
+ * Writes a paper-collage film into `filmDir`: copies the hero image next to the page
+ * (Lemo serves the film folder, so the page loads it by file name) and writes index.html.
+ */
+export async function writePaperCollageFilm(
+  scene: LemoRenderScene,
+  durationSeconds: number,
+  filmDir: string,
+  size: { width: number; height: number } = { width: 1920, height: 1080 },
+): Promise<string> {
+  await fs.ensureDir(filmDir);
+  const vd = (scene.visual_data ?? {}) as Record<string, unknown>;
+  const data: PaperCollageData = { ...(vd as PaperCollageData) };
+  const heroImage = typeof vd.heroImage === 'string' ? vd.heroImage.trim() : '';
+  if (heroImage) {
+    const src = path.resolve(heroImage);
+    if (await fs.pathExists(src)) {
+      const heroFile = `hero${path.extname(src).toLowerCase() || '.png'}`;
+      await fs.copy(src, path.join(filmDir, heroFile));
+      data.heroFile = heroFile;
+    } else {
+      logger.warn({ sceneId: scene.scene_id, heroImage }, 'Hero image not found; drawing the paper card without it.');
+    }
+  }
+  const html = buildPaperCollageHtml(data, durationSeconds, { ...size, seed: 23 + Number(scene.scene_id || 0) });
+  const indexPath = path.join(filmDir, 'index.html');
+  await fs.writeFile(indexPath, html, 'utf8');
+  return indexPath;
+}
 
 function hasLemoRenderer(dir: string): Promise<boolean> {
   return fs.pathExists(path.join(dir, 'core', 'render', 'video.mjs'));
@@ -562,7 +620,11 @@ export async function renderLemoSceneClip(
   outputClipPath: string,
 ): Promise<string> {
   const lemoDir = await resolveLemoOpuscarDir();
-  if (!(await fs.pathExists(path.join(lemoDir, 'node_modules', 'three', 'build', 'three.module.js')))) {
+  // The paper-collage page is plain canvas 2D; only the generic Lemo scene needs three.js.
+  if (
+    !isPaperCollageScene(scene) &&
+    !(await fs.pathExists(path.join(lemoDir, 'node_modules', 'three', 'build', 'three.module.js')))
+  ) {
     throw new Error(
       `Lemo-Opuscar at ${lemoDir} has no node_modules/three. Run \`npm install\` inside it (or \`npm run lemo:setup\`).`,
     );
@@ -583,22 +645,13 @@ export async function renderLemoSceneClip(
     );
     await fs.ensureDir(targetFilmDir);
 
-    const styleSlug = scene.lemo_style || 'satellite-briefing';
-    const styleJsonPath = path.join(lemoDir, 'styles', styleSlug, 'style.json');
-    let styleMeta: { slug: string; en?: string; category_en?: string } = { slug: styleSlug };
-    if (await fs.pathExists(styleJsonPath)) {
-      try {
-        styleMeta = {
-          slug: styleSlug,
-          ...(await fs.readJson(styleJsonPath)),
-        };
-      } catch {
-        // Fallback to slug label if style.json cannot be read
-      }
+    if (isPaperCollageScene(scene)) {
+      await writePaperCollageFilm(scene, durationSeconds, targetFilmDir);
+    } else {
+      const styleMeta = await readStyleMeta(lemoDir, defaultLemoStyle(scene));
+      const html = buildLemoSceneHtml(scene, durationSeconds, styleMeta);
+      await fs.writeFile(path.join(targetFilmDir, 'index.html'), html, 'utf8');
     }
-
-    const html = buildLemoSceneHtml(scene, durationSeconds, styleMeta);
-    await fs.writeFile(path.join(targetFilmDir, 'index.html'), html, 'utf8');
   }
 
   await fs.ensureDir(path.dirname(outputClipPath));
@@ -618,7 +671,7 @@ export async function renderLemoSceneClip(
   }
 
   logger.info(
-    { videoId, sceneId: scene.scene_id, lemoStyle: scene.lemo_style ?? 'satellite-briefing', durationSeconds },
+    { videoId, sceneId: scene.scene_id, lemoStyle: defaultLemoStyle(scene), durationSeconds },
     'Rendering scene with Lemo-Opuscar WebGL engine...',
   );
 

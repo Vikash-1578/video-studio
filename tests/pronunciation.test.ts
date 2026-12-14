@@ -26,11 +26,3 @@ describe('Pronunciation module', () => {
     expect(result).toBe('Near Ko-LAHT See-YAH-khul.');
   });
 });
-
-describe('geminiWriter prompt builder (offline check)', () => {
-  it('buildSystemPrompt would contain channel promise', async () => {
-    // We test the module can be imported cleanly without an API key
-    const mod = await import('../src/scripting/geminiWriter.js');
-    expect(typeof mod.generateScriptWithGemini).toBe('function');
-  });
-});

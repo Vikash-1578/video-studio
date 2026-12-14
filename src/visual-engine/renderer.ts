@@ -1,7 +1,6 @@
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createRequire } from 'node:module';
-import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import ffmpegPath from 'ffmpeg-static';
@@ -9,7 +8,6 @@ import fs from 'fs-extra';
 import Handlebars from 'handlebars';
 import puppeteer, { type Browser, type Page } from 'puppeteer';
 import type { Scene, ScenePlan, SceneStyle, StylePack, VisualEngine } from '../../schemas/contracts.js';
-import { resolveBlendTemplate } from './blenderTemplates.js';
 import { loadStyleProfile } from './referenceStudy.js';
 import { logger } from '../utils/logger.js';
 import {
@@ -39,7 +37,6 @@ const TEMPLATE_PATH = path.resolve(
 );
 
 const MANIM_WORKER_PATH = path.resolve(process.cwd(), 'python', 'manim_worker.py');
-const BLENDER_WORKER_PATH = path.resolve(process.cwd(), 'python', 'blender_worker.py');
 
 export const VIDEO_WIDTH = 1920;
 export const VIDEO_HEIGHT = 1080;
@@ -105,7 +102,8 @@ export function resolveSceneDuration(scene: RenderableScene): number {
 }
 
 /**
- * Resolves the rendering backend for a scene (`html` | `manim` | `blender` | `lemo`).
+ * Resolves the rendering backend for a scene (`html` | `manim` | `lemo`).
+ * `vox_collage` (the channel's paper-collage look) is drawn by Lemo-Opuscar.
  */
 export function resolveSceneEngine(scene: RenderableScene): VisualEngine {
   if (scene.engine) {
@@ -115,17 +113,8 @@ export function resolveSceneEngine(scene: RenderableScene): VisualEngine {
   if (vt === 'bar_chart' || vt === 'line_graph' || vt === 'equation_reveal') {
     return 'manim';
   }
-  if (
-    vt === 'core_orbit' ||
-    vt === 'data_pillars' ||
-    vt === 'text_reveal' ||
-    vt === 'glb_showcase' ||
-    vt === 'film_city' ||
-    vt === 'clay_reveal' ||
-    vt === 'particle_field' ||
-    vt === 'blend_template'
-  ) {
-    return 'blender';
+  if (vt === 'vox_collage') {
+    return 'lemo';
   }
   if (scene.lemo_style) {
     return 'lemo';
@@ -175,25 +164,6 @@ async function resolvePythonBinary(): Promise<string> {
   const posixVenv = path.resolve(process.cwd(), 'python', 'venv', 'bin', 'python');
   if (await fs.pathExists(posixVenv)) return posixVenv;
   return 'python';
-}
-
-export async function resolveBlenderBinary(): Promise<string> {
-  if (process.env.BLENDER_PATH && (await fs.pathExists(process.env.BLENDER_PATH))) {
-    return process.env.BLENDER_PATH;
-  }
-
-  const localPrograms = path.join(os.homedir(), 'AppData', 'Local', 'Programs', 'Blender');
-  if (await fs.pathExists(localPrograms)) {
-    const entries = await fs.readdir(localPrograms);
-    for (const entry of entries) {
-      const exe = path.join(localPrograms, entry, 'blender.exe');
-      if (await fs.pathExists(exe)) {
-        return exe;
-      }
-    }
-  }
-
-  return 'blender';
 }
 
 function runSpawnProcess(
@@ -525,7 +495,7 @@ export async function renderTestFrame(
 /**
  * Unified Visual Router:
  * - Plain mode (CINEMATIC_FINISH=0): fast single-pass FFmpeg pipe when all scenes use `html`.
- * - Multi-engine per-scene routing (`html` | `manim` | `blender` | `lemo`) normalized
+ * - Multi-engine per-scene routing (`html` | `manim` | `lemo`) normalized
  *   to 1920x1080 @ 30 FPS and concatenated into `silent_full_video.mp4`.
  * - Cinematic mode (default): per-video style pack, per-scene reveals/camera/captions,
  *   transitions between scenes, then paper texture + grade + grain in the final encode.
@@ -634,22 +604,6 @@ export async function renderVideo(
         pythonBin,
         [MANIM_WORKER_PATH, '--spec', specPath, '--output', clipPath],
         'Manim Worker',
-      );
-    } else if (engine === 'blender') {
-      const specPath = path.join(clipsDir, `blender_spec_${scene.scene_id}.json`);
-      const blenderSpec: Record<string, unknown> = { ...scene, duration_seconds: duration };
-      if ((scene.visual_type ?? '').toLowerCase() === 'blend_template') {
-        const vd = (scene.visual_data ?? {}) as Record<string, unknown>;
-        blenderSpec.blend_template_path = await resolveBlendTemplate(String(vd.blendTemplate ?? ''));
-      }
-      await fs.writeJson(specPath, blenderSpec, { spaces: 2 });
-      const blenderBin = await resolveBlenderBinary();
-      logger.info({ videoId, sceneId: scene.scene_id, engine: 'blender', duration }, 'Rendering scene with Blender 3D...');
-      await runSpawnProcess(
-        blenderBin,
-        ['-b', '-P', BLENDER_WORKER_PATH, '--', '--spec', specPath, '--output', clipPath,
-          '--width', String(VIDEO_WIDTH), '--height', String(VIDEO_HEIGHT)],
-        'Blender 3D Worker',
       );
     } else {
       await renderLemoSceneClip(videoId, scene, duration, clipPath);

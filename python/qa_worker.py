@@ -22,7 +22,7 @@ IS_HINGLISH = NARRATION_LANG.startswith("hi")
 UCCHARAN_LANG = "hi" if IS_HINGLISH else "en-us"
 WHISPER_LANGUAGE = None if IS_HINGLISH else "en"
 DEFAULT_INITIAL_PROMPT = (
-    "Video Studio mein Blender, Manim, FFmpeg, Lemo-Opuscar aur Whisper AI use hota hai."
+    "Video Studio mein Manim, FFmpeg, Lemo-Opuscar aur Whisper AI use hota hai."
     if IS_HINGLISH
     else "Veriova. Strange history, real mysteries, and declassified records."
 )

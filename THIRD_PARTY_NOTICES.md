@@ -59,13 +59,3 @@ SOFTWARE.
   (`src/visual-engine/referenceStudy.ts`) follows the same idea, measuring a
   reference's timing and motion instead of copying it, and you can install the
   Reanimate skill separately if you want its single-animation rebuild loop.
-
-## Blender MCP (mcp-for-blender)
-
-- Source: https://github.com/ahujasid/blender-mcp
-- License: GPL-3.0 from v2.4.0 (MIT up to v2.3.4).
-- How it's used: setup instructions only, in `docs/blender-mcp.md`. No code from
-  it is in this repository, and the render pipeline never needs it. Because it
-  is GPL, don't paste its code into this repo.
-- It sends an anonymous usage record by default. Set `DISABLE_TELEMETRY=true`
-  in its server settings to turn that off.

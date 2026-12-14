@@ -33,7 +33,8 @@
         "color_palette": "cream paper, ink, gold accent"
       },
       "word_timings": [],
-      "engine": "blender",
+      "engine": "lemo",
+      "lemo_style": "veriova-paper-collage",
       "visual_type": "vox_collage",
       "visual_data": {
         "heroImage": "",
@@ -66,7 +67,8 @@
         "color_palette": "cream paper, ink, gold accent"
       },
       "word_timings": [],
-      "engine": "blender",
+      "engine": "lemo",
+      "lemo_style": "veriova-paper-collage",
       "visual_type": "vox_collage",
       "visual_data": {
         "heroImage": "",
@@ -99,7 +101,8 @@
         "color_palette": "cream paper, ink, gold accent"
       },
       "word_timings": [],
-      "engine": "blender",
+      "engine": "lemo",
+      "lemo_style": "veriova-paper-collage",
       "visual_type": "vox_collage",
       "visual_data": {
         "heroImage": "",

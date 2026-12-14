@@ -85,7 +85,7 @@ async function fetchWikipediaSummary(query: string): Promise<{ extract: string; 
 
 export function deriveRetentionPattern(query: string, topVideos: TopVideo[]): RetentionPattern {
   const qLower = query.toLowerCase();
-  const isTechOrCode = /(code|ai|studio|blender|manim|ffmpeg|software|tool|app|dev|api)/i.test(qLower);
+  const isTechOrCode = /(code|ai|studio|manim|ffmpeg|software|tool|app|dev|api)/i.test(qLower);
   const isMysteryOrHistory = /(secret|mystery|hidden|history|war|space|ancient|dark|truth)/i.test(qLower);
 
   const avgRatio =

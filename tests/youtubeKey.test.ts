@@ -87,8 +87,8 @@ describe('validateYouTubeKey', () => {
 
 describe('upsertEnvValue', () => {
   it('replaces an existing line and keeps the others', () => {
-    const before = 'YOUTUBE_API_KEY=\nGEMINI_API_KEY=abc\n';
-    expect(upsertEnvValue(before, 'YOUTUBE_API_KEY', GOOD_KEY)).toBe(`YOUTUBE_API_KEY=${GOOD_KEY}\nGEMINI_API_KEY=abc\n`);
+    const before = 'YOUTUBE_API_KEY=\nOTHER_KEY=abc\n';
+    expect(upsertEnvValue(before, 'YOUTUBE_API_KEY', GOOD_KEY)).toBe(`YOUTUBE_API_KEY=${GOOD_KEY}\nOTHER_KEY=abc\n`);
   });
 
   it('appends the key when the file has no such line', () => {
