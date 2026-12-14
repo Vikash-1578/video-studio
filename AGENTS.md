@@ -91,7 +91,8 @@ You, the coding agent (Claude Code, Codex or Antigravity), write the script your
 1. Read `data/research_brief.md` **in full**. It has the verdict and scores, data quality, sourced facts, content gaps and viewer questions, small-channel winners, hook angles, competitor titles to avoid, the channel fit (including the channel's own best videos) and retention patterns.
 2. Follow `skills/scriptwriter.md`, including its retention rules: a curiosity hook in the first line, open loops that pay off, a reveal every 30-45 seconds, stakes and contrast, a payoff that delivers the hook, and no misleading claims.
 3. Write the scene plan to `plans/<slug>/scene_plan.json`, where `<slug>` is a short kebab-case name for the video. It must match `ScenePlanSchema` in `schemas/contracts.ts`. `plans/veriova-wow-signal/scene_plan.json` is a finished example.
-4. Check it: `npm run cli -- validate-script plans/<slug>/scene_plan.json`. Fix every field it names.
+3a. Follow `skills/visual-director.md` for the visual side of every scene: `engine`, `visual_type`, `lemo_style`, `visual_data`, `beats[]` and `on_screen_text`.
+4. Check it: `npm run cli -- validate-script plans/<slug>/scene_plan.json`. Fix every field it names. It also prints warnings for the visual rules; add `--strict` to make those warnings fail the check.
 5. Run the pipeline: `npm run cli -- run --script plans/<slug>/scene_plan.json` (add `--preview-seconds 60` for a short test render).
 
 ## 5. Checks

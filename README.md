@@ -52,7 +52,7 @@ The channel profile loads it, so the research brief shows the channel's own best
 
 ## Writing scripts
 
-Scripts are written by the coding agent you open the repo in (Claude Code, Codex or Antigravity), with no API key. Every agent follows the same skill, `skills/scriptwriter.md`, and the steps in `AGENTS.md` section 4: read `data/research_brief.md`, write `plans/<slug>/scene_plan.json`, check it with `validate-script`, then `run --script` it.
+Scripts are written by the coding agent you open the repo in (Claude Code, Codex or Antigravity), with no API key. Every agent follows the same skill, `skills/scriptwriter.md`, and the steps in `AGENTS.md` section 4: read `data/research_brief.md`, write `plans/<slug>/scene_plan.json`, check it with `validate-script`, then `run --script` it. The visual side of each scene follows `skills/visual-director.md`, and `validate-script` warns when a visual rule is broken (`--strict` makes it fail).
 
 ## CLI Usage
 

@@ -39,6 +39,7 @@ Then, where you need detail, inspect `data/research_data.json` (and `retentionBr
    - ZERO *"Hi guys / welcome back"* intros. Open inside 3 seconds with a visual shock, anomaly, or bold provable claim.
    - Hook scenes (0–45s) MUST change visual state every **1.8 – 2.2 seconds** (`beats[]`).
 2. **Progressive Rhythm & No Dead Air (>3s Static = Skip Risk):**
+   - Visual rules (looks, photos, on-screen text, beat gaps, read-time holds) live in `skills/visual-director.md`. Its rule 6 lets a frame hold long enough to read its text (about 0.6 s per word) instead of a hard 3 s limit.
    - Body scenes cut or shift visual beat every **2.5 – 3.5 seconds** using `beats[]`:
      - `zoom_punch`, `highlight_callout`, `stat_counter`, `diagram_pulse`, `split_reveal`, `evidence_card`, `camera_shift`, `terminal_type`, `waveform_spike`.
    - Every **25–30 seconds**, inject a major **Pattern Interrupt**: switch rendering engines (`html` -> `manim` -> `lemo`), flip `pacing` (`normal` -> `fast` or `suspense`), or launch a visual comparison.
