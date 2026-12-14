@@ -18,6 +18,8 @@ export const VisualTypeSchema = z.enum([
   'equation_reveal',
   // Vox paper-collage hero scene (Veriova target style), drawn by Lemo-Opuscar
   'vox_collage',
+  // Any other Lemo style from config/lemo-styles.json, drawn by the adapter's style page
+  'lemo_style_page',
 ]);
 
 export const BuiltinSfxCueSchema = z.enum(['whoosh', 'impact', 'pulse', 'blip', 'none']);
@@ -82,6 +84,10 @@ export const SceneSchema = z.object({
   duration_seconds: z.number().positive().optional(),
   engine: VisualEngineSchema.optional(),
   lemo_style: z.string().optional(),
+  /** Keep `lemo_style` as written; the style director will not change it. */
+  lemo_style_locked: z.boolean().optional(),
+  /** Why the style director picked this style (written by the director). */
+  lemo_style_reason: z.string().optional(),
   visual_type: VisualTypeSchema.optional(),
   visual_data: z.record(z.string(), z.unknown()).optional(),
   sfx_cue: SfxCueSchema.optional(),

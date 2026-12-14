@@ -1,0 +1,3262 @@
+{
+  "$comment": "Lemo styles the director may pick per scene. Edit freely: enabled (on/off), weight (1 normal, 0.35 = sometimes, 0 = never), keywords (scene words that call for the style). scripts/build-lemo-catalog.mjs keeps your edits when it refreshes the list.",
+  "main_style": "veriova-paper-collage",
+  "min_styles_per_video": 3,
+  "max_styles_per_video": 5,
+  "max_accent_share": 0.5,
+  "min_scene_score": 1.5,
+  "excluded_groups": [
+    "Cartoons",
+    "Games"
+  ],
+  "styles": [
+    {
+      "slug": "caption-news",
+      "name": "Caption News",
+      "group": "Edit & Documentary",
+      "num": "01",
+      "uses": [
+        "Social news",
+        "Report explainers",
+        "Data shorts"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.85,
+      "keywords": [
+        "percent",
+        "million",
+        "billion",
+        "thousand",
+        "hundred times",
+        "number",
+        "count",
+        "data",
+        "record",
+        "rose",
+        "fell",
+        "doubled",
+        "ledger",
+        "statistic",
+        "weaker",
+        "stronger",
+        "times"
+      ],
+      "treatment": "caption-slam",
+      "palette": {
+        "bg": "#0E0E0C",
+        "fg": "#F7F5EF",
+        "accent": "#FFC21A"
+      },
+      "needs": [
+        "real footage or archive photos (public domain / CC0 / CC BY)"
+      ],
+      "render": "dedicated"
+    },
+    {
+      "slug": "newsreel",
+      "name": "1920s Newsreel",
+      "group": "Edit & Documentary",
+      "num": "02",
+      "uses": [
+        "History stories",
+        "Fads & eras",
+        "Anniversaries"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.7,
+      "keywords": [
+        "newspaper",
+        "headline",
+        "newsreel",
+        "era",
+        "decade",
+        "1920s",
+        "1930s",
+        "1940s",
+        "old news",
+        "anniversary",
+        "back then",
+        "in nineteen"
+      ],
+      "treatment": "newsreel-gate",
+      "palette": {
+        "bg": "#17140F",
+        "fg": "#EFE7D6",
+        "accent": "#D6CFC0"
+      },
+      "needs": [
+        "black-and-white archive footage or photos (1920s-40s era)"
+      ],
+      "render": "dedicated"
+    },
+    {
+      "slug": "countdown",
+      "name": "Live Countdown Split-screen",
+      "group": "Edit & Documentary",
+      "num": "03",
+      "uses": [
+        "Launches",
+        "Countdowns",
+        "Live events"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.6,
+      "keywords": [
+        "seconds",
+        "countdown",
+        "clock",
+        "timer",
+        "minutes",
+        "launch",
+        "window",
+        "deadline",
+        "exactly",
+        "rose, peaked",
+        "faded",
+        "live"
+      ],
+      "treatment": "countdown-clock",
+      "palette": {
+        "bg": "#06080A",
+        "fg": "#F2F5F7",
+        "accent": "#FF5B1F"
+      },
+      "needs": [
+        "synced multi-camera footage with a known zero (here: a clock over the hero photo, not synced footage)"
+      ],
+      "render": "dedicated"
+    },
+    {
+      "slug": "city-symphony",
+      "name": "City Symphony",
+      "group": "Edit & Documentary",
+      "num": "04",
+      "uses": [
+        "City films",
+        "Music montages",
+        "Openers"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.4,
+      "keywords": [
+        "city",
+        "streets",
+        "time-lapse",
+        "timelapse",
+        "crowd",
+        "day and night",
+        "night sky",
+        "rush hour",
+        "montage",
+        "skyline"
+      ],
+      "treatment": "symphony-grid",
+      "palette": {
+        "bg": "#000000",
+        "fg": "#EDE8DF",
+        "accent": "#D9772F"
+      },
+      "needs": [
+        "time-lapse and aerial footage; music-led, best as a wordless breather"
+      ],
+      "render": "dedicated"
+    },
+    {
+      "slug": "visual-investigation",
+      "name": "Visual Investigation",
+      "group": "Edit & Documentary",
+      "num": "05",
+      "uses": [
+        "Reconstructions",
+        "Fact-checks",
+        "Incident reports"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 1,
+      "keywords": [
+        "evidence",
+        "printout",
+        "record",
+        "records",
+        "archive",
+        "circled",
+        "clue",
+        "investigate",
+        "investigation",
+        "reconstruct",
+        "error",
+        "analysis",
+        "measurement",
+        "file",
+        "document",
+        "sources",
+        "verify",
+        "fact",
+        "mistake",
+        "paperwork",
+        "notes",
+        "wrote",
+        "parameters",
+        "data",
+        "sign error",
+        "inversion",
+        "re-derived",
+        "original records",
+        "checked"
+      ],
+      "treatment": "investigation-desk",
+      "palette": {
+        "bg": "#0B0C0E",
+        "fg": "#ECEAE4",
+        "accent": "#FF4A2E"
+      },
+      "needs": [
+        "real footage or archive photos (public domain / CC0 / CC BY)"
+      ],
+      "render": "dedicated"
+    },
+    {
+      "slug": "kino-montage",
+      "name": "Constructivist Montage",
+      "group": "Edit & Documentary",
+      "num": "06",
+      "uses": [
+        "Industry histories",
+        "Milestones",
+        "Collective effort"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.6,
+      "keywords": [
+        "workers",
+        "team",
+        "collective",
+        "built",
+        "build",
+        "construction",
+        "factory",
+        "industry",
+        "effort",
+        "volunteer",
+        "volunteers",
+        "together",
+        "thousands of people",
+        "scale"
+      ],
+      "treatment": "constructivist",
+      "palette": {
+        "bg": "#EDE4D0",
+        "fg": "#141210",
+        "accent": "#D52B1E"
+      },
+      "needs": [
+        "cut-out photos of people"
+      ],
+      "render": "dedicated"
+    },
+    {
+      "slug": "telestrator",
+      "name": "Sports Telestrator",
+      "group": "Edit & Documentary",
+      "num": "07",
+      "uses": [
+        "Sports analysis",
+        "Match recaps",
+        "Coaching"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.2,
+      "keywords": [
+        "replay",
+        "frame by frame",
+        "freeze",
+        "trajectory",
+        "path",
+        "angle",
+        "track",
+        "tracked",
+        "motion",
+        "play",
+        "match",
+        "goal"
+      ],
+      "treatment": "telestrator",
+      "palette": {
+        "bg": "#0C1411",
+        "fg": "#F4F1E8",
+        "accent": "#FFD400"
+      },
+      "needs": [
+        "real action footage (sport or motion) with tracked points"
+      ],
+      "render": "dedicated"
+    },
+    {
+      "slug": "news-package",
+      "name": "Broadcast News Package",
+      "group": "Edit & Documentary",
+      "num": "08",
+      "uses": [
+        "News round-ups",
+        "Bulletins",
+        "Market updates"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.75,
+      "keywords": [
+        "announced",
+        "published",
+        "report",
+        "study",
+        "paper",
+        "news",
+        "press",
+        "journal",
+        "peer review",
+        "peer reviewed",
+        "preprint",
+        "professor",
+        "laboratory",
+        "university",
+        "team said",
+        "in twenty"
+      ],
+      "treatment": "news-strap",
+      "palette": {
+        "bg": "#121417",
+        "fg": "#F4F1E8",
+        "accent": "#F2CF1D"
+      },
+      "needs": [
+        "an official source for every number on screen"
+      ],
+      "render": "dedicated"
+    },
+    {
+      "slug": "crayon-book",
+      "name": "Crayon Picture Book",
+      "group": "Painting & Illustration",
+      "num": "09",
+      "uses": [
+        "Picture books",
+        "Bedtime stories",
+        "Kids' learning"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.05,
+      "keywords": [
+        "bedtime",
+        "child",
+        "children",
+        "kids",
+        "picture book"
+      ],
+      "treatment": "paint-wash",
+      "palette": {
+        "bg": "#F4EFE3",
+        "fg": "#2B2620",
+        "accent": "#E2683C"
+      },
+      "needs": [
+        "hand-painted look: here the hero photo gets a painted-paper treatment"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "watercolor",
+      "name": "Watercolor Brush",
+      "group": "Painting & Illustration",
+      "num": "10",
+      "uses": [
+        "Nature documentary",
+        "Travel",
+        "Science explainers"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.4,
+      "keywords": [
+        "rain",
+        "ocean",
+        "sea",
+        "river",
+        "weather",
+        "landscape",
+        "nature",
+        "clouds",
+        "travel",
+        "water"
+      ],
+      "treatment": "paint-wash",
+      "palette": {
+        "bg": "#F3E2C8",
+        "fg": "#2E3A44",
+        "accent": "#C8442A"
+      },
+      "needs": [
+        "hand-painted look: here the hero photo gets a painted-paper treatment"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "impasto",
+      "name": "Impasto Oil Painting",
+      "group": "Painting & Illustration",
+      "num": "11",
+      "uses": [
+        "Music videos",
+        "Art & culture",
+        "Emotional ads"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.4,
+      "keywords": [
+        "painting",
+        "art",
+        "emotion",
+        "colour",
+        "color",
+        "feeling",
+        "artist"
+      ],
+      "treatment": "paint-wash",
+      "palette": {
+        "bg": "#2A1F1A",
+        "fg": "#F6E7D6",
+        "accent": "#D97757"
+      },
+      "needs": [
+        "hand-painted look: here the hero photo gets a painted-paper treatment"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "urban-sketch",
+      "name": "Urban Sketch · Pen & Wash",
+      "group": "Painting & Illustration",
+      "num": "12",
+      "uses": [
+        "City & travel",
+        "Architecture",
+        "Lifestyle brands"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.4,
+      "keywords": [
+        "city",
+        "building",
+        "architecture",
+        "street",
+        "town",
+        "facility",
+        "site",
+        "campus"
+      ],
+      "treatment": "paint-wash",
+      "palette": {
+        "bg": "#F2EBDC",
+        "fg": "#2A2A26",
+        "accent": "#7FA04A"
+      },
+      "needs": [
+        "hand-painted look: here the hero photo gets a painted-paper treatment"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "colored-pencil",
+      "name": "Colored-Pencil Science Illustration",
+      "group": "Painting & Illustration",
+      "num": "13",
+      "uses": [
+        "Natural-science cutaways",
+        "Picture-book explainers",
+        "Hidden structures and processes"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.55,
+      "keywords": [
+        "cutaway",
+        "anatomy",
+        "plant",
+        "animal",
+        "cell",
+        "inside",
+        "hidden structure",
+        "layers",
+        "species",
+        "organ"
+      ],
+      "treatment": "paint-wash",
+      "palette": {
+        "bg": "#F8F4EA",
+        "fg": "#4D3018",
+        "accent": "#5E8A3A"
+      },
+      "needs": [
+        "hand-painted look: here the hero photo gets a painted-paper treatment"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "one-line",
+      "name": "One-line Drawing",
+      "group": "Sketch & Board",
+      "num": "14",
+      "uses": [
+        "Brand stories",
+        "Life milestones",
+        "Minimal ads"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.4,
+      "keywords": [
+        "journey",
+        "life",
+        "single line",
+        "milestone",
+        "simple idea"
+      ],
+      "treatment": "board",
+      "palette": {
+        "bg": "#F4EFE4",
+        "fg": "#1D1A17",
+        "accent": "#C8442A"
+      },
+      "needs": [
+        "drawn-on-board look: here text and marks are drawn over the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "whiteboard",
+      "name": "Whiteboard Explainer",
+      "group": "Sketch & Board",
+      "num": "15",
+      "uses": [
+        "Explainers",
+        "Online courses",
+        "Science"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.5,
+      "keywords": [
+        "explain",
+        "how it works",
+        "theory",
+        "formula",
+        "equation",
+        "principle",
+        "step",
+        "because"
+      ],
+      "treatment": "board",
+      "palette": {
+        "bg": "#F7F7F4",
+        "fg": "#23262C",
+        "accent": "#2A5CB3"
+      },
+      "needs": [
+        "drawn-on-board look: here text and marks are drawn over the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "chalkboard",
+      "name": "Chalkboard",
+      "group": "Sketch & Board",
+      "num": "16",
+      "uses": [
+        "Word origins",
+        "Myth-busting",
+        "Lessons"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.5,
+      "keywords": [
+        "lesson",
+        "word",
+        "origin",
+        "myth",
+        "name for",
+        "called",
+        "means",
+        "definition",
+        "scale"
+      ],
+      "treatment": "board",
+      "palette": {
+        "bg": "#22302A",
+        "fg": "#ECEDE6",
+        "accent": "#F2C14E"
+      },
+      "needs": [
+        "drawn-on-board look: here text and marks are drawn over the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "sketchnote",
+      "name": "Sketchnote",
+      "group": "Sketch & Board",
+      "num": "17",
+      "uses": [
+        "Lecture notes",
+        "Science explainers",
+        "One-page summaries"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.4,
+      "keywords": [
+        "summary",
+        "recap",
+        "notes",
+        "lecture",
+        "so far",
+        "in short",
+        "three things"
+      ],
+      "treatment": "board",
+      "palette": {
+        "bg": "#FBFAF6",
+        "fg": "#1E1E22",
+        "accent": "#F5AA00"
+      },
+      "needs": [
+        "drawn-on-board look: here text and marks are drawn over the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "stick-explainer",
+      "name": "Stick-figure Explainer",
+      "group": "Sketch & Board",
+      "num": "18",
+      "uses": [
+        "Science explainers",
+        "Networks & social ideas",
+        "Data comparisons"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.3,
+      "keywords": [
+        "people",
+        "network",
+        "social",
+        "friends",
+        "compare",
+        "someone",
+        "person"
+      ],
+      "treatment": "board",
+      "palette": {
+        "bg": "#F3F0EA",
+        "fg": "#24242C",
+        "accent": "#EB4A2A"
+      },
+      "needs": [
+        "drawn-on-board look: here text and marks are drawn over the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "ipad-sketch",
+      "name": "Tablet Sketch Explainer",
+      "group": "Sketch & Board",
+      "num": "19",
+      "uses": [
+        "Food & drink explainers",
+        "Craft and how-to",
+        "Lifestyle science"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.4,
+      "keywords": [
+        "food",
+        "recipe",
+        "how-to",
+        "craft",
+        "make",
+        "ingredients"
+      ],
+      "treatment": "board",
+      "palette": {
+        "bg": "#F3EADB",
+        "fg": "#43362E",
+        "accent": "#DC6A4C"
+      },
+      "needs": [
+        "drawn-on-board look: here text and marks are drawn over the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "marker-paper",
+      "name": "Marker on Paper",
+      "group": "Sketch & Board",
+      "num": "20",
+      "uses": [
+        "Worked problems",
+        "Science explainers",
+        "Lessons"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.5,
+      "keywords": [
+        "calculate",
+        "solve",
+        "problem",
+        "distance",
+        "measure",
+        "how far",
+        "math",
+        "sum",
+        "divide"
+      ],
+      "treatment": "board",
+      "palette": {
+        "bg": "#FAF9F5",
+        "fg": "#1B1C20",
+        "accent": "#E23B2E"
+      },
+      "needs": [
+        "drawn-on-board look: here text and marks are drawn over the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "ink-wash",
+      "name": "Chinese Ink Wash",
+      "group": "Traditional Crafts",
+      "num": "21",
+      "uses": [
+        "Wuxia",
+        "Cultural brands",
+        "Poetry"
+      ],
+      "enabled": true,
+      "weight": 0.35,
+      "veriova_fit": 0.3,
+      "keywords": [
+        "china",
+        "chinese",
+        "ancient",
+        "poem",
+        "poetry",
+        "mountain",
+        "dynasty"
+      ],
+      "treatment": "craft",
+      "palette": {
+        "bg": "#F2ECDE",
+        "fg": "#1A1714",
+        "accent": "#B02E22"
+      },
+      "needs": [
+        "craft artwork (ink, paper-cut, glass): here a paper/ink treatment of the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "shadow-puppet",
+      "name": "Shadow Puppetry",
+      "group": "Traditional Crafts",
+      "num": "22",
+      "uses": [
+        "Myths & folklore",
+        "Heritage",
+        "Festivals"
+      ],
+      "enabled": true,
+      "weight": 0.35,
+      "veriova_fit": 0.3,
+      "keywords": [
+        "myth",
+        "legend",
+        "folklore",
+        "gods",
+        "god",
+        "tale"
+      ],
+      "treatment": "craft",
+      "palette": {
+        "bg": "#2A120A",
+        "fg": "#F3D9A4",
+        "accent": "#C8441E"
+      },
+      "needs": [
+        "craft artwork (ink, paper-cut, glass): here a paper/ink treatment of the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "ukiyoe",
+      "name": "Ukiyo-e",
+      "group": "Traditional Crafts",
+      "num": "23",
+      "uses": [
+        "Travel",
+        "Japanese culture",
+        "Poetry"
+      ],
+      "enabled": true,
+      "weight": 0.35,
+      "veriova_fit": 0.3,
+      "keywords": [
+        "japan",
+        "japanese",
+        "wave",
+        "edo",
+        "mount fuji"
+      ],
+      "treatment": "craft",
+      "palette": {
+        "bg": "#EFE3C8",
+        "fg": "#1F2A3A",
+        "accent": "#C24A2C"
+      },
+      "needs": [
+        "craft artwork (ink, paper-cut, glass): here a paper/ink treatment of the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "papercut-red",
+      "name": "Red Paper-cut",
+      "group": "Traditional Crafts",
+      "num": "24",
+      "uses": [
+        "Lunar New Year",
+        "Festive greetings",
+        "Folk tales"
+      ],
+      "enabled": true,
+      "weight": 0.35,
+      "veriova_fit": 0.3,
+      "keywords": [
+        "festival",
+        "new year",
+        "lunar",
+        "celebration"
+      ],
+      "treatment": "craft",
+      "palette": {
+        "bg": "#F4E9D6",
+        "fg": "#D2201F",
+        "accent": "#D2201F"
+      },
+      "needs": [
+        "craft artwork (ink, paper-cut, glass): here a paper/ink treatment of the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "paper-lantern",
+      "name": "Paper-cut Lightbox",
+      "group": "Traditional Crafts",
+      "num": "25",
+      "uses": [
+        "Journeys and travel",
+        "Farewells and anniversaries",
+        "Places and their stories"
+      ],
+      "enabled": true,
+      "weight": 0.35,
+      "veriova_fit": 0.3,
+      "keywords": [
+        "night train",
+        "farewell",
+        "lantern",
+        "journey",
+        "last night",
+        "home"
+      ],
+      "treatment": "craft",
+      "palette": {
+        "bg": "#0A1330",
+        "fg": "#F3E6C8",
+        "accent": "#FFB862"
+      },
+      "needs": [
+        "craft artwork (ink, paper-cut, glass): here a paper/ink treatment of the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "stained-glass",
+      "name": "Stained Glass",
+      "group": "Traditional Crafts",
+      "num": "26",
+      "uses": [
+        "Legends",
+        "Heritage",
+        "Holiday stories"
+      ],
+      "enabled": true,
+      "weight": 0.35,
+      "veriova_fit": 0.3,
+      "keywords": [
+        "cathedral",
+        "church",
+        "medieval",
+        "saint",
+        "legend",
+        "dragon"
+      ],
+      "treatment": "craft",
+      "palette": {
+        "bg": "#141820",
+        "fg": "#F2E8D0",
+        "accent": "#C8321F"
+      },
+      "needs": [
+        "craft artwork (ink, paper-cut, glass): here a paper/ink treatment of the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "gilded-illumination",
+      "name": "Gilded Illumination",
+      "group": "Traditional Crafts",
+      "num": "27",
+      "uses": [
+        "Fables and picture-book stories",
+        "Holiday and festival shorts",
+        "Brand and origin stories"
+      ],
+      "enabled": true,
+      "weight": 0.35,
+      "veriova_fit": 0.3,
+      "keywords": [
+        "manuscript",
+        "medieval",
+        "monk",
+        "scripture",
+        "gold",
+        "fable",
+        "origin story"
+      ],
+      "treatment": "craft",
+      "palette": {
+        "bg": "#2A1A10",
+        "fg": "#F2E6C8",
+        "accent": "#C9A227"
+      },
+      "needs": [
+        "craft artwork (ink, paper-cut, glass): here a paper/ink treatment of the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "risograph",
+      "name": "Risograph Print",
+      "group": "Print & Printmaking",
+      "num": "28",
+      "uses": [
+        "Indie brands",
+        "Zines",
+        "Lifestyle"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.3,
+      "keywords": [
+        "zine",
+        "indie",
+        "ride",
+        "weekend",
+        "lifestyle"
+      ],
+      "treatment": "print-halftone",
+      "palette": {
+        "bg": "#F4EEE2",
+        "fg": "#0078BF",
+        "accent": "#FF48B0"
+      },
+      "needs": [
+        "print plates: here the hero photo is screened in ink"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "halftone-dossier",
+      "name": "Halftone Dossier",
+      "group": "Print & Printmaking",
+      "num": "29",
+      "uses": [
+        "Humour",
+        "Pet content",
+        "Social shorts"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.75,
+      "keywords": [
+        "case file",
+        "dossier",
+        "suspect",
+        "wanted",
+        "classified",
+        "case",
+        "file stayed open",
+        "open file",
+        "unsolved"
+      ],
+      "treatment": "print-halftone",
+      "palette": {
+        "bg": "#E9E2D0",
+        "fg": "#1A1A1A",
+        "accent": "#D23A22"
+      },
+      "needs": [
+        "print plates: here the hero photo is screened in ink"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "woodcut",
+      "name": "Woodcut Print",
+      "group": "Print & Printmaking",
+      "num": "30",
+      "uses": [
+        "Folk tales",
+        "Craft brands",
+        "Book trailers"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.6,
+      "keywords": [
+        "folk",
+        "village",
+        "bell",
+        "craftsman",
+        "medieval",
+        "old world"
+      ],
+      "treatment": "print-halftone",
+      "palette": {
+        "bg": "#EFE6D2",
+        "fg": "#141210",
+        "accent": "#B3261E"
+      },
+      "needs": [
+        "print plates: here the hero photo is screened in ink"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "engraving",
+      "name": "Copperplate Engraving",
+      "group": "Print & Printmaking",
+      "num": "31",
+      "uses": [
+        "Museum labels",
+        "Science explainers",
+        "Brand heritage"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.7,
+      "keywords": [
+        "specimen",
+        "museum",
+        "natural history",
+        "plate",
+        "scientist",
+        "naturalist",
+        "century",
+        "discovered",
+        "hydrogen",
+        "element"
+      ],
+      "treatment": "print-halftone",
+      "palette": {
+        "bg": "#F1E8D2",
+        "fg": "#1C1510",
+        "accent": "#8A2B1D"
+      },
+      "needs": [
+        "print plates: here the hero photo is screened in ink"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "silkscreen-poster",
+      "name": "Silkscreen Travel Poster",
+      "group": "Print & Printmaking",
+      "num": "32",
+      "uses": [
+        "Destination guides",
+        "Tourism",
+        "Event posters"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.6,
+      "keywords": [
+        "destination",
+        "travel",
+        "tourism",
+        "national park",
+        "visit",
+        "poster"
+      ],
+      "treatment": "print-halftone",
+      "palette": {
+        "bg": "#F6CD98",
+        "fg": "#1E3B3F",
+        "accent": "#EE9A73"
+      },
+      "needs": [
+        "print plates: here the hero photo is screened in ink"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "printed-long-take",
+      "name": "Scratchboard Long Take",
+      "group": "Print & Printmaking",
+      "num": "33",
+      "uses": [
+        "Journeys",
+        "Wildlife",
+        "Landscapes"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.6,
+      "keywords": [
+        "journey",
+        "migration",
+        "wildlife",
+        "landscape",
+        "crossing"
+      ],
+      "treatment": "print-halftone",
+      "palette": {
+        "bg": "#16171B",
+        "fg": "#EDE5CD",
+        "accent": "#C4332B"
+      },
+      "needs": [
+        "print plates: here the hero photo is screened in ink"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "pop-art",
+      "name": "Pop Art",
+      "group": "Print & Printmaking",
+      "num": "34",
+      "uses": [
+        "Everyday-object explainers",
+        "Brand and product posters",
+        "Small data stories"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.3,
+      "keywords": [
+        "product",
+        "everyday",
+        "brand",
+        "consumer",
+        "banana",
+        "object"
+      ],
+      "treatment": "print-halftone",
+      "palette": {
+        "bg": "#F8F2E2",
+        "fg": "#141414",
+        "accent": "#E4232B"
+      },
+      "needs": [
+        "print plates: here the hero photo is screened in ink"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "vintage-collage",
+      "name": "Vintage Engraving Collage",
+      "group": "Print & Printmaking",
+      "num": "35",
+      "uses": [
+        "The history of an object",
+        "Magazine-style explainers on ideas and society",
+        "Archive and collecting stories"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.8,
+      "keywords": [
+        "invention",
+        "history of",
+        "patent",
+        "stamp",
+        "antique",
+        "collector",
+        "object",
+        "idea",
+        "society",
+        "magazine"
+      ],
+      "treatment": "print-halftone",
+      "palette": {
+        "bg": "#ECDFC2",
+        "fg": "#221C17",
+        "accent": "#C65F3A"
+      },
+      "needs": [
+        "print plates: here the hero photo is screened in ink"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "swiss-motion",
+      "name": "Swiss Motion Graphics",
+      "group": "Graphic & Type",
+      "num": "36",
+      "uses": [
+        "Brand identity",
+        "Events",
+        "Design education"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.5,
+      "keywords": [
+        "rule",
+        "rules",
+        "design",
+        "principle",
+        "grid",
+        "system"
+      ],
+      "treatment": "type-graphic",
+      "palette": {
+        "bg": "#EAE9E5",
+        "fg": "#111111",
+        "accent": "#E30613"
+      },
+      "needs": [
+        "mostly type and shapes; a hero photo is optional"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "spy-titles",
+      "name": "60s Spy Title Sequence",
+      "group": "Graphic & Type",
+      "num": "37",
+      "uses": [
+        "Title sequences",
+        "Event openers",
+        "Trailers"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.6,
+      "keywords": [
+        "secret",
+        "spy",
+        "cold war",
+        "cipher",
+        "agent",
+        "code",
+        "classified",
+        "encrypted",
+        "decode"
+      ],
+      "treatment": "type-graphic",
+      "palette": {
+        "bg": "#1B1714",
+        "fg": "#EFE4C9",
+        "accent": "#D23A22"
+      },
+      "needs": [
+        "mostly type and shapes; a hero photo is optional"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "art-deco",
+      "name": "Art Deco",
+      "group": "Graphic & Type",
+      "num": "38",
+      "uses": [
+        "Luxury & hospitality",
+        "Galas",
+        "Invitations"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.5,
+      "keywords": [
+        "luxury",
+        "hotel",
+        "gala",
+        "jazz",
+        "roaring",
+        "glamour"
+      ],
+      "treatment": "type-graphic",
+      "palette": {
+        "bg": "#101418",
+        "fg": "#EADBB2",
+        "accent": "#C9A227"
+      },
+      "needs": [
+        "mostly type and shapes; a hero photo is optional"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "pictogram-motion",
+      "name": "Pictogram Motion",
+      "group": "Graphic & Type",
+      "num": "39",
+      "uses": [
+        "Public services and city stories",
+        "Brand and event identity films",
+        "Explainers told through signs and objects"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.5,
+      "keywords": [
+        "sign",
+        "signs",
+        "symbol",
+        "public",
+        "city service",
+        "left behind"
+      ],
+      "treatment": "type-graphic",
+      "palette": {
+        "bg": "#F2F0EA",
+        "fg": "#1A1A1A",
+        "accent": "#E8442E"
+      },
+      "needs": [
+        "mostly type and shapes; a hero photo is optional"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "bauhaus-shapes",
+      "name": "Bauhaus Shapes",
+      "group": "Graphic & Type",
+      "num": "40",
+      "uses": [
+        "Finance and economics explainers",
+        "Mechanisms and principles",
+        "Titles and chapter cards"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.5,
+      "keywords": [
+        "economy",
+        "finance",
+        "mechanism",
+        "principle",
+        "chapter",
+        "part one",
+        "part two"
+      ],
+      "treatment": "type-graphic",
+      "palette": {
+        "bg": "#F8F7F3",
+        "fg": "#111111",
+        "accent": "#2138C8"
+      },
+      "needs": [
+        "mostly type and shapes; a hero photo is optional"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "flat-space-explainer",
+      "name": "Scale Zoom Explainer",
+      "group": "Graphic & Type",
+      "num": "41",
+      "uses": [
+        "Science explainers",
+        "Scale and size",
+        "Classroom"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.8,
+      "keywords": [
+        "scale",
+        "size",
+        "galaxy",
+        "universe",
+        "light-year",
+        "light years",
+        "distance",
+        "kilometres across",
+        "tiny",
+        "huge",
+        "billion",
+        "stars",
+        "cosmic",
+        "centre of our galaxy"
+      ],
+      "treatment": "type-graphic",
+      "palette": {
+        "bg": "#1D2052",
+        "fg": "#F2F0FF",
+        "accent": "#4D7CFE"
+      },
+      "needs": [
+        "mostly type and shapes; a hero photo is optional"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "text-flash-cuts",
+      "name": "Text Flash Cuts",
+      "group": "Graphic & Type",
+      "num": "42",
+      "uses": [
+        "Suspense & drama trailers",
+        "Title sequences",
+        "Manifesto films"
+      ],
+      "enabled": false,
+      "weight": 1,
+      "veriova_fit": 0.5,
+      "keywords": [
+        "suspense",
+        "trailer",
+        "manifesto"
+      ],
+      "treatment": "type-graphic",
+      "palette": {
+        "bg": "#0A0A0C",
+        "fg": "#F2EFE8",
+        "accent": "#D4162B"
+      },
+      "needs": [
+        "an image generator (the library marks it ✦); off because Veriova uses free tools only"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "silhouette-rhythm",
+      "name": "Silhouette Rhythm",
+      "group": "Graphic & Type",
+      "num": "43",
+      "uses": [
+        "Music videos",
+        "Sports and team films",
+        "Nature and festival openers"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.5,
+      "keywords": [
+        "music",
+        "dance",
+        "sport",
+        "rhythm",
+        "festival"
+      ],
+      "treatment": "type-graphic",
+      "palette": {
+        "bg": "#090307",
+        "fg": "#FFF6DC",
+        "accent": "#FFB347"
+      },
+      "needs": [
+        "mostly type and shapes; a hero photo is optional"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "blueprint",
+      "name": "Blueprint",
+      "group": "Line Diagrams",
+      "num": "44",
+      "uses": [
+        "Engineering",
+        "Hardware launches",
+        "Tech explainers"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.75,
+      "keywords": [
+        "design",
+        "engineer",
+        "engineering",
+        "patent",
+        "machine",
+        "built",
+        "structure",
+        "telescope",
+        "plan",
+        "metal",
+        "size of",
+        "antenna",
+        "reflector"
+      ],
+      "treatment": "diagram",
+      "palette": {
+        "bg": "#18336B",
+        "fg": "#E7F0F9",
+        "accent": "#E7F0F9"
+      },
+      "needs": [
+        "real drawings of the object (Lemo draws them by hand in code); here callouts over the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "iso-infographic",
+      "name": "Isometric Infographic",
+      "group": "Line Diagrams",
+      "num": "45",
+      "uses": [
+        "Process explainers",
+        "Supply chains",
+        "Annual reports"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.6,
+      "keywords": [
+        "process",
+        "supply chain",
+        "steps",
+        "factory",
+        "from",
+        "to cup",
+        "pipeline"
+      ],
+      "treatment": "diagram",
+      "palette": {
+        "bg": "#F2EEE6",
+        "fg": "#231A2C",
+        "accent": "#E2683C"
+      },
+      "needs": [
+        "real drawings of the object (Lemo draws them by hand in code); here callouts over the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "teardown",
+      "name": "Exploded Teardown",
+      "group": "Line Diagrams",
+      "num": "46",
+      "uses": [
+        "Hardware launches",
+        "Product pages",
+        "Spec explainers"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.6,
+      "keywords": [
+        "inside",
+        "parts",
+        "components",
+        "device",
+        "hardware",
+        "opened",
+        "receiver"
+      ],
+      "treatment": "diagram",
+      "palette": {
+        "bg": "#0D0E10",
+        "fg": "#F1EFE9",
+        "accent": "#FF6B3D"
+      },
+      "needs": [
+        "real drawings of the object (Lemo draws them by hand in code); here callouts over the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "hardcore-info",
+      "name": "Line-Art Cutaway",
+      "group": "Line Diagrams",
+      "num": "47",
+      "uses": [
+        "Hardware explainers",
+        "Product engineering",
+        "Science education"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.6,
+      "keywords": [
+        "cutaway",
+        "antenna",
+        "hardware",
+        "inside",
+        "receiver",
+        "electronics"
+      ],
+      "treatment": "diagram",
+      "palette": {
+        "bg": "#FBFBF9",
+        "fg": "#141414",
+        "accent": "#E8442E"
+      },
+      "needs": [
+        "real drawings of the object (Lemo draws them by hand in code); here callouts over the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "precise-mechanism",
+      "name": "Color-Coded Mechanism",
+      "group": "Line Diagrams",
+      "num": "48",
+      "uses": [
+        "How machines work",
+        "Product and engineering explainers",
+        "Science teaching"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.6,
+      "keywords": [
+        "mechanism",
+        "gears",
+        "how machines",
+        "clock",
+        "rotation",
+        "rotate",
+        "turn",
+        "could not turn",
+        "drag"
+      ],
+      "treatment": "diagram",
+      "palette": {
+        "bg": "#F3F0EA",
+        "fg": "#25282D",
+        "accent": "#E6B94F"
+      },
+      "needs": [
+        "real drawings of the object (Lemo draws them by hand in code); here callouts over the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "instruction-manual",
+      "name": "Instruction Manual Art",
+      "group": "Line Diagrams",
+      "num": "49",
+      "uses": [
+        "Assembly and set-up guides",
+        "Safety instructions",
+        "Product onboarding"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.6,
+      "keywords": [
+        "steps",
+        "assemble",
+        "instructions",
+        "safety",
+        "manual",
+        "how to"
+      ],
+      "treatment": "diagram",
+      "palette": {
+        "bg": "#F4F1EA",
+        "fg": "#1E1D1B",
+        "accent": "#E8442E"
+      },
+      "needs": [
+        "real drawings of the object (Lemo draws them by hand in code); here callouts over the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "pen-plotter",
+      "name": "Pen Plotter",
+      "group": "Line Diagrams",
+      "num": "50",
+      "uses": [
+        "Maps and terrain",
+        "Measurements and records",
+        "Generative and data drawings"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.65,
+      "keywords": [
+        "map",
+        "terrain",
+        "elevation",
+        "measurement",
+        "measured",
+        "record",
+        "plot",
+        "trace",
+        "chart"
+      ],
+      "treatment": "diagram",
+      "palette": {
+        "bg": "#F1ECDF",
+        "fg": "#16161C",
+        "accent": "#CC221A"
+      },
+      "needs": [
+        "real drawings of the object (Lemo draws them by hand in code); here callouts over the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "assembly-line-diagram",
+      "name": "Assembly-Line Diagram",
+      "group": "Line Diagrams",
+      "num": "51",
+      "uses": [
+        "How a process works",
+        "Biology and medicine",
+        "Supply chains and pipelines"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.6,
+      "keywords": [
+        "process",
+        "pipeline",
+        "biology",
+        "medicine",
+        "chain",
+        "stage",
+        "step by step"
+      ],
+      "treatment": "diagram",
+      "palette": {
+        "bg": "#F2ECE0",
+        "fg": "#1D2030",
+        "accent": "#EE9F87"
+      },
+      "needs": [
+        "real drawings of the object (Lemo draws them by hand in code); here callouts over the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "rubber-hose",
+      "name": "1930s Rubber Hose Cartoon",
+      "group": "Cartoons",
+      "num": "52",
+      "uses": [
+        "Food & drink",
+        "Retro ads",
+        "Kids"
+      ],
+      "enabled": false,
+      "weight": 0,
+      "veriova_fit": 0.1,
+      "keywords": [],
+      "treatment": "type-graphic",
+      "needs": [
+        "cartoon characters"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "cel-anime-80s",
+      "name": "80s Cel Anime",
+      "group": "Cartoons",
+      "num": "53",
+      "uses": [
+        "Music videos",
+        "Game trailers",
+        "Nostalgia"
+      ],
+      "enabled": false,
+      "weight": 0,
+      "veriova_fit": 0.1,
+      "keywords": [],
+      "treatment": "type-graphic",
+      "needs": [
+        "cartoon characters"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "scifi-toon",
+      "name": "Sci-Fi Sitcom Toon",
+      "group": "Cartoons",
+      "num": "54",
+      "uses": [
+        "Comedy",
+        "Tech brands",
+        "Social shorts"
+      ],
+      "enabled": false,
+      "weight": 0,
+      "veriova_fit": 0.1,
+      "keywords": [],
+      "treatment": "type-graphic",
+      "needs": [
+        "cartoon characters"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "midcentury-toon",
+      "name": "Mid-century Cartoon",
+      "group": "Cartoons",
+      "num": "55",
+      "uses": [
+        "Set-up guides",
+        "Help centres",
+        "How-to"
+      ],
+      "enabled": false,
+      "weight": 0,
+      "veriova_fit": 0.1,
+      "keywords": [],
+      "treatment": "type-graphic",
+      "needs": [
+        "cartoon characters"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "comic-history",
+      "name": "Comic History Cartoon",
+      "group": "Cartoons",
+      "num": "56",
+      "uses": [
+        "Territorial changes in history",
+        "Light explainers on geopolitics",
+        "Market share and turf-war stories"
+      ],
+      "enabled": false,
+      "weight": 0,
+      "veriova_fit": 0.1,
+      "keywords": [],
+      "treatment": "type-graphic",
+      "needs": [
+        "cartoon characters"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "manga-panels",
+      "name": "Manga Panels",
+      "group": "Cartoons",
+      "num": "57",
+      "uses": [
+        "Music videos",
+        "Product launches",
+        "Anime openings"
+      ],
+      "enabled": false,
+      "weight": 0,
+      "veriova_fit": 0.1,
+      "keywords": [],
+      "treatment": "type-graphic",
+      "needs": [
+        "cartoon characters"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "pixel-rpg",
+      "name": "16-bit Pixel RPG",
+      "group": "Games",
+      "num": "58",
+      "uses": [
+        "Game trailers",
+        "Recaps",
+        "Nostalgia"
+      ],
+      "enabled": false,
+      "weight": 0,
+      "veriova_fit": 0.1,
+      "keywords": [],
+      "treatment": "screen-ui",
+      "needs": [
+        "game sprites"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "hd-2d",
+      "name": "2.5D Pixel Art",
+      "group": "Games",
+      "num": "59",
+      "uses": [
+        "Game trailers",
+        "Fantasy",
+        "Story films"
+      ],
+      "enabled": false,
+      "weight": 0,
+      "veriova_fit": 0.1,
+      "keywords": [],
+      "treatment": "screen-ui",
+      "needs": [
+        "game sprites"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "microgame",
+      "name": "Microgame Frenzy",
+      "group": "Games",
+      "num": "60",
+      "uses": [
+        "Game trailers",
+        "Onboarding",
+        "Social shorts"
+      ],
+      "enabled": false,
+      "weight": 0,
+      "veriova_fit": 0.1,
+      "keywords": [],
+      "treatment": "screen-ui",
+      "needs": [
+        "game sprites"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "game-show",
+      "name": "Rhythm Game Show",
+      "group": "Games",
+      "num": "61",
+      "uses": [
+        "Tech timelines",
+        "Year in review",
+        "Variety shows"
+      ],
+      "enabled": false,
+      "weight": 0,
+      "veriova_fit": 0.1,
+      "keywords": [],
+      "treatment": "screen-ui",
+      "needs": [
+        "game sprites"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "ascii-crt",
+      "name": "CRT ASCII Terminal",
+      "group": "Film & Tape",
+      "num": "62",
+      "uses": [
+        "Developer tools",
+        "Sci-fi",
+        "Tech brands"
+      ],
+      "enabled": true,
+      "weight": 0.35,
+      "veriova_fit": 0.6,
+      "keywords": [
+        "computer",
+        "terminal",
+        "code",
+        "printout",
+        "printed",
+        "log",
+        "characters",
+        "readout",
+        "mainframe",
+        "ibm"
+      ],
+      "treatment": "film-grain",
+      "palette": {
+        "bg": "#020A04",
+        "fg": "#B8FFC8",
+        "accent": "#4DFF88"
+      },
+      "needs": [
+        "footage or stills to age; grain/flicker is drawn here"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "silent-film",
+      "name": "1920s Silent Film",
+      "group": "Film & Tape",
+      "num": "63",
+      "uses": [
+        "Comedy",
+        "Retro brands",
+        "Silent storytelling"
+      ],
+      "enabled": true,
+      "weight": 0.35,
+      "veriova_fit": 0.2,
+      "keywords": [
+        "comedy",
+        "silent",
+        "slapstick",
+        "1910s"
+      ],
+      "treatment": "film-grain",
+      "palette": {
+        "bg": "#0E0D0B",
+        "fg": "#EDE6D6",
+        "accent": "#EDE6D6"
+      },
+      "needs": [
+        "footage or stills to age; grain/flicker is drawn here"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "backrooms",
+      "name": "Liminal Found Footage",
+      "group": "Film & Tape",
+      "num": "64",
+      "uses": [
+        "Horror",
+        "Mystery & ARG",
+        "Game teasers"
+      ],
+      "enabled": true,
+      "weight": 0.35,
+      "veriova_fit": 0.6,
+      "keywords": [
+        "eerie",
+        "unexplained",
+        "empty",
+        "liminal",
+        "found footage",
+        "strange",
+        "nobody",
+        "never came back",
+        "silence",
+        "mystery"
+      ],
+      "treatment": "film-grain",
+      "palette": {
+        "bg": "#4D3D26",
+        "fg": "#E6ECE6",
+        "accent": "#D5BD66"
+      },
+      "needs": [
+        "footage or stills to age; grain/flicker is drawn here"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "scratch-film",
+      "name": "Scratch Film",
+      "group": "Film & Tape",
+      "num": "65",
+      "uses": [
+        "Things that happen in the dark",
+        "One mark to a whole system",
+        "Small adventures told in light and shadow"
+      ],
+      "enabled": true,
+      "weight": 0.35,
+      "veriova_fit": 0.45,
+      "keywords": [
+        "dark",
+        "darkness",
+        "spark",
+        "flash",
+        "burst",
+        "flare",
+        "light in the dark"
+      ],
+      "treatment": "film-grain",
+      "palette": {
+        "bg": "#050403",
+        "fg": "#FFF4DC",
+        "accent": "#FF3220"
+      },
+      "needs": [
+        "footage or stills to age; grain/flicker is drawn here"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "double-exposure",
+      "name": "Double Exposure",
+      "group": "Film & Tape",
+      "num": "66",
+      "uses": [
+        "Brand and city films",
+        "Documentary and series openings",
+        "Music video intros"
+      ],
+      "enabled": true,
+      "weight": 0.35,
+      "veriova_fit": 0.5,
+      "keywords": [
+        "memory",
+        "remember",
+        "identity",
+        "dream",
+        "mind",
+        "haunted",
+        "legacy",
+        "years later"
+      ],
+      "treatment": "film-grain",
+      "palette": {
+        "bg": "#0F1114",
+        "fg": "#F2EEE6",
+        "accent": "#D9A35B"
+      },
+      "needs": [
+        "footage or stills to age; grain/flicker is drawn here"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "dark-keynote",
+      "name": "Dark Tech Keynote",
+      "group": "Screens & Interfaces",
+      "num": "67",
+      "uses": [
+        "Product launches",
+        "SaaS",
+        "Keynotes"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.4,
+      "keywords": [
+        "launch",
+        "product",
+        "announcement",
+        "artificial intelligence",
+        "software",
+        "ai"
+      ],
+      "treatment": "screen-ui",
+      "palette": {
+        "bg": "#07080A",
+        "fg": "#F2F2F2",
+        "accent": "#B7F34A"
+      },
+      "needs": [
+        "real screen recordings for the full look; here a window over the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "living-screencast",
+      "name": "Mascot Screencast",
+      "group": "Screens & Interfaces",
+      "num": "68",
+      "uses": [
+        "Product tutorials",
+        "Feature launches",
+        "Onboarding"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.2,
+      "keywords": [
+        "tutorial",
+        "app",
+        "click",
+        "screen",
+        "software"
+      ],
+      "treatment": "screen-ui",
+      "palette": {
+        "bg": "#F4F4F6",
+        "fg": "#1D1A2E",
+        "accent": "#8B7CFF"
+      },
+      "needs": [
+        "real screen recordings for the full look; here a window over the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "hologram-hud",
+      "name": "Sci-fi Hologram HUD",
+      "group": "Screens & Interfaces",
+      "num": "69",
+      "uses": [
+        "Spec walkthroughs",
+        "Launch videos",
+        "Trade shows"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.5,
+      "keywords": [
+        "spec",
+        "scan",
+        "technology",
+        "futuristic",
+        "readout",
+        "parameters",
+        "sensor",
+        "detected"
+      ],
+      "treatment": "screen-ui",
+      "palette": {
+        "bg": "#020812",
+        "fg": "#CFF6FF",
+        "accent": "#38D3FF"
+      },
+      "needs": [
+        "real screen recordings for the full look; here a window over the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "desktop-flythrough",
+      "name": "Tabletop App Flythrough",
+      "group": "Screens & Interfaces",
+      "num": "70",
+      "uses": [
+        "App explainers",
+        "Workflows",
+        "Products"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.4,
+      "keywords": [
+        "app",
+        "workflow",
+        "email",
+        "files",
+        "inbox",
+        "desktop"
+      ],
+      "treatment": "screen-ui",
+      "palette": {
+        "bg": "#E7E4F3",
+        "fg": "#1D1A2E",
+        "accent": "#807A96"
+      },
+      "needs": [
+        "real screen recordings for the full look; here a window over the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "spreadsheet",
+      "name": "Spreadsheet Film",
+      "group": "Screens & Interfaces",
+      "num": "71",
+      "uses": [
+        "Data literacy",
+        "Finance & costs",
+        "Analytics explainers"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.5,
+      "keywords": [
+        "spreadsheet",
+        "cost",
+        "budget",
+        "table",
+        "column",
+        "rows",
+        "cells",
+        "columns",
+        "grid of numbers"
+      ],
+      "treatment": "screen-ui",
+      "palette": {
+        "bg": "#DAD9D3",
+        "fg": "#2A2F6C",
+        "accent": "#E8382D"
+      },
+      "needs": [
+        "real screen recordings for the full look; here a window over the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "one-bit-dither",
+      "name": "1-bit Dither",
+      "group": "Screens & Interfaces",
+      "num": "72",
+      "uses": [
+        "History told through a chain of media",
+        "Printing, scanning and signals",
+        "Night scenes and space"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.7,
+      "keywords": [
+        "fax",
+        "scan",
+        "signal",
+        "transmission",
+        "printing",
+        "moon",
+        "space",
+        "night",
+        "broadcast",
+        "beam"
+      ],
+      "treatment": "screen-ui",
+      "palette": {
+        "bg": "#16161A",
+        "fg": "#E9E6D6",
+        "accent": "#E9E6D6"
+      },
+      "needs": [
+        "real screen recordings for the full look; here a window over the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "circuit-board",
+      "name": "Circuit Board",
+      "group": "Light & Lines",
+      "num": "73",
+      "uses": [
+        "Energy",
+        "Supply chains",
+        "Devices"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.5,
+      "keywords": [
+        "energy",
+        "electricity",
+        "circuit",
+        "power",
+        "device",
+        "electronics",
+        "current"
+      ],
+      "treatment": "glow-lines",
+      "palette": {
+        "bg": "#05190F",
+        "fg": "#F2EEE1",
+        "accent": "#D9B25B"
+      },
+      "needs": [
+        "nothing extra: glowing lines are drawn in code"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "firefly-pointillism",
+      "name": "Firefly Pointillism",
+      "group": "Light & Lines",
+      "num": "74",
+      "uses": [
+        "Picture-book stories",
+        "Many becoming one",
+        "Night and nature lyric"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.55,
+      "keywords": [
+        "many",
+        "together",
+        "swarm",
+        "stars",
+        "night",
+        "light",
+        "glow",
+        "cloud",
+        "clouds of hydrogen"
+      ],
+      "treatment": "glow-lines",
+      "palette": {
+        "bg": "#050708",
+        "fg": "#F5ECC6",
+        "accent": "#B2A076"
+      },
+      "needs": [
+        "nothing extra: glowing lines are drawn in code"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "flow-field",
+      "name": "Flow-field Wind Lines",
+      "group": "Light & Lines",
+      "num": "75",
+      "uses": [
+        "Storms, monsoons and other weather",
+        "Ocean currents and river floods",
+        "Any flow measured against a threshold"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.5,
+      "keywords": [
+        "wind",
+        "storm",
+        "weather",
+        "current",
+        "flow",
+        "flood",
+        "monsoon",
+        "magnetic",
+        "field"
+      ],
+      "treatment": "glow-lines",
+      "palette": {
+        "bg": "#262C38",
+        "fg": "#ECE0C4",
+        "accent": "#E9D3A6"
+      },
+      "needs": [
+        "nothing extra: glowing lines are drawn in code"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "oscilloscope-math",
+      "name": "Oscilloscope Math",
+      "group": "Light & Lines",
+      "num": "76",
+      "uses": [
+        "Maths and physics lessons",
+        "Signals and electronics",
+        "Science explainers"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.75,
+      "keywords": [
+        "wave",
+        "frequency",
+        "signal",
+        "megahertz",
+        "radio",
+        "oscillation",
+        "spectrum",
+        "hydrogen line",
+        "narrow",
+        "peak",
+        "peaked",
+        "band",
+        "intensity",
+        "physics"
+      ],
+      "treatment": "glow-lines",
+      "palette": {
+        "bg": "#010402",
+        "fg": "#E6FFEC",
+        "accent": "#4DFF88"
+      },
+      "needs": [
+        "nothing extra: glowing lines are drawn in code"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "neon-tubes",
+      "name": "Neon Tubes",
+      "group": "Light & Lines",
+      "num": "77",
+      "uses": [
+        "Shop openings and mascot stories",
+        "Nightlife and city-pop music videos",
+        "City and festival night idents"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.5,
+      "keywords": [
+        "neon",
+        "nightlife",
+        "shop",
+        "sign",
+        "city at night"
+      ],
+      "treatment": "glow-lines",
+      "palette": {
+        "bg": "#0A1626",
+        "fg": "#F2F2F2",
+        "accent": "#FF3D9E"
+      },
+      "needs": [
+        "nothing extra: glowing lines are drawn in code"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "brick-toy",
+      "name": "Brick Toy",
+      "group": "3D & Miniature",
+      "num": "78",
+      "uses": [
+        "Toys & kids",
+        "Product builds",
+        "Space"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.1,
+      "keywords": [
+        "toy",
+        "kids",
+        "build a rocket",
+        "lego"
+      ],
+      "treatment": "miniature",
+      "palette": {
+        "bg": "#F2F2EE",
+        "fg": "#141414",
+        "accent": "#C91A09"
+      },
+      "needs": [
+        "3D scenes for the full look; here a tilt-shift diorama treatment of the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "paper-popup",
+      "name": "Paper Pop-up Book",
+      "group": "3D & Miniature",
+      "num": "79",
+      "uses": [
+        "Children's books",
+        "Game trailers",
+        "Story films"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.15,
+      "keywords": [
+        "story book",
+        "children",
+        "pop-up"
+      ],
+      "treatment": "miniature",
+      "palette": {
+        "bg": "#F4EEE2",
+        "fg": "#2A2420",
+        "accent": "#E2683C"
+      },
+      "needs": [
+        "3D scenes for the full look; here a tilt-shift diorama treatment of the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "tilt-shift",
+      "name": "Tilt-Shift Miniature",
+      "group": "3D & Miniature",
+      "num": "80",
+      "uses": [
+        "City promos",
+        "Real estate",
+        "Transport"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.45,
+      "keywords": [
+        "city",
+        "traffic",
+        "transport",
+        "town",
+        "aerial",
+        "from above",
+        "football pitches",
+        "field",
+        "size of"
+      ],
+      "treatment": "miniature",
+      "palette": {
+        "bg": "#E9EEF0",
+        "fg": "#141414",
+        "accent": "#F2B134"
+      },
+      "needs": [
+        "3D scenes for the full look; here a tilt-shift diorama treatment of the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "lowpoly-island",
+      "name": "Low-poly Isometric Island",
+      "group": "3D & Miniature",
+      "num": "81",
+      "uses": [
+        "Game trailers",
+        "World building",
+        "Calm content"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.2,
+      "keywords": [
+        "island",
+        "world",
+        "grow",
+        "grew"
+      ],
+      "treatment": "miniature",
+      "palette": {
+        "bg": "#BFE3E8",
+        "fg": "#1E2B33",
+        "accent": "#F2A65A"
+      },
+      "needs": [
+        "3D scenes for the full look; here a tilt-shift diorama treatment of the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "glass-product",
+      "name": "Glass Product Render",
+      "group": "3D & Miniature",
+      "num": "82",
+      "uses": [
+        "Product launches",
+        "Consumer tech",
+        "Beauty"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.3,
+      "keywords": [
+        "product",
+        "device",
+        "glass",
+        "launch",
+        "design"
+      ],
+      "treatment": "miniature",
+      "palette": {
+        "bg": "#0B0C10",
+        "fg": "#F2F4F8",
+        "accent": "#8FB8FF"
+      },
+      "needs": [
+        "3D scenes for the full look; here a tilt-shift diorama treatment of the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "memphis-diorama",
+      "name": "Memphis Diorama",
+      "group": "3D & Miniature",
+      "num": "83",
+      "uses": [
+        "Web heroes",
+        "Ambient loops",
+        "Seasons"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.1,
+      "keywords": [
+        "seasons",
+        "ambient",
+        "loop"
+      ],
+      "treatment": "miniature",
+      "palette": {
+        "bg": "#FFFCF6",
+        "fg": "#25214A",
+        "accent": "#FF9E7A"
+      },
+      "needs": [
+        "3D scenes for the full look; here a tilt-shift diorama treatment of the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "isometric-picture-book",
+      "name": "Isometric People Scene",
+      "group": "3D & Miniature",
+      "num": "84",
+      "uses": [
+        "Everyday rules",
+        "Queues",
+        "Comparisons"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.3,
+      "keywords": [
+        "queue",
+        "rules",
+        "seats",
+        "compare",
+        "everyday"
+      ],
+      "treatment": "miniature",
+      "palette": {
+        "bg": "#F1E8D8",
+        "fg": "#2A2E29",
+        "accent": "#D0573A"
+      },
+      "needs": [
+        "3D scenes for the full look; here a tilt-shift diorama treatment of the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "crayon-world",
+      "name": "Crayon World 3D",
+      "group": "3D & Miniature",
+      "num": "85",
+      "uses": [
+        "Short stories",
+        "Tributes",
+        "Journeys"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.1,
+      "keywords": [
+        "tribute",
+        "butterfly",
+        "kids"
+      ],
+      "treatment": "miniature",
+      "palette": {
+        "bg": "#F4EFE3",
+        "fg": "#2B2620",
+        "accent": "#C8452F"
+      },
+      "needs": [
+        "3D scenes for the full look; here a tilt-shift diorama treatment of the hero photo"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "satellite-briefing",
+      "name": "Satellite Briefing",
+      "group": "Instruments & Evidence",
+      "num": "86",
+      "uses": [
+        "Climate",
+        "News explainers",
+        "Geography"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.8,
+      "keywords": [
+        "satellite",
+        "orbit",
+        "earth",
+        "climate",
+        "coastline",
+        "imagery",
+        "from space",
+        "planet",
+        "rotation",
+        "drift"
+      ],
+      "treatment": "instrument",
+      "palette": {
+        "bg": "#070B0E",
+        "fg": "#F2F5F6",
+        "accent": "#FFBE55"
+      },
+      "needs": [
+        "real instrument data (scans, satellite, radar) for the full look"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "briefing-board",
+      "name": "Engineering Briefing Board",
+      "group": "Instruments & Evidence",
+      "num": "87",
+      "uses": [
+        "Engineering",
+        "Option comparisons",
+        "Briefings"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.8,
+      "keywords": [
+        "options",
+        "decision",
+        "compare",
+        "mission",
+        "ship",
+        "trade-off",
+        "alternatives",
+        "explanations",
+        "answers"
+      ],
+      "treatment": "instrument",
+      "palette": {
+        "bg": "#0F1418",
+        "fg": "#E9EEF0",
+        "accent": "#F2A33A"
+      },
+      "needs": [
+        "real instrument data (scans, satellite, radar) for the full look"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "lidar-survey",
+      "name": "LiDAR Survey",
+      "group": "Instruments & Evidence",
+      "num": "88",
+      "uses": [
+        "Heritage",
+        "Environment",
+        "Site surveys"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.8,
+      "keywords": [
+        "survey",
+        "ruins",
+        "terrain",
+        "archaeology",
+        "forest",
+        "point cloud",
+        "mapped"
+      ],
+      "treatment": "instrument",
+      "palette": {
+        "bg": "#05080A",
+        "fg": "#E2F3DC",
+        "accent": "#5C9A7A"
+      },
+      "needs": [
+        "real instrument data (scans, satellite, radar) for the full look"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "microscope",
+      "name": "Under the Microscope",
+      "group": "Instruments & Evidence",
+      "num": "89",
+      "uses": [
+        "Biomedicine",
+        "Materials science",
+        "Skincare science"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.8,
+      "keywords": [
+        "cell",
+        "molecule",
+        "microscopic",
+        "bacteria",
+        "material",
+        "crystal",
+        "atom",
+        "atoms"
+      ],
+      "treatment": "instrument",
+      "palette": {
+        "bg": "#0B0D0F",
+        "fg": "#F4F1EC",
+        "accent": "#6FD3C8"
+      },
+      "needs": [
+        "real instrument data (scans, satellite, radar) for the full look"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "archive-lighttable",
+      "name": "Archive Light Table",
+      "group": "Instruments & Evidence",
+      "num": "90",
+      "uses": [
+        "Brand history",
+        "Archive stories",
+        "Museums"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.95,
+      "keywords": [
+        "archive",
+        "film",
+        "negatives",
+        "photograph",
+        "record",
+        "records",
+        "history",
+        "documents",
+        "printout",
+        "printouts",
+        "paper",
+        "stack",
+        "original",
+        "decades",
+        "years old"
+      ],
+      "treatment": "instrument",
+      "palette": {
+        "bg": "#15171A",
+        "fg": "#F7F9FB",
+        "accent": "#FF5A1F"
+      },
+      "needs": [
+        "real instrument data (scans, satellite, radar) for the full look"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "security-xray",
+      "name": "Security X-ray",
+      "group": "Instruments & Evidence",
+      "num": "91",
+      "uses": [
+        "Airport and customs screening",
+        "Parcel and cargo inspection",
+        "Product internals"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.8,
+      "keywords": [
+        "x-ray",
+        "scan",
+        "luggage",
+        "hidden",
+        "inside",
+        "screening"
+      ],
+      "treatment": "instrument",
+      "palette": {
+        "bg": "#080F1A",
+        "fg": "#DDEBFF",
+        "accent": "#FF8A3D"
+      },
+      "needs": [
+        "real instrument data (scans, satellite, radar) for the full look"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "dark-documentary",
+      "name": "Radar Sweep Documentary",
+      "group": "Instruments & Evidence",
+      "num": "92",
+      "uses": [
+        "History of science and engineering",
+        "Archaeology, sites and reconstructions",
+        "Astronomy, deep space and survey"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.95,
+      "keywords": [
+        "radar",
+        "telescope",
+        "astronomy",
+        "astronomers",
+        "deep space",
+        "sky",
+        "survey",
+        "signal",
+        "radio",
+        "star",
+        "galaxy",
+        "observatory",
+        "pulsar",
+        "magnetar",
+        "neutron",
+        "space",
+        "sagittarius",
+        "comet",
+        "comets",
+        "arecibo"
+      ],
+      "treatment": "instrument",
+      "palette": {
+        "bg": "#0A0E14",
+        "fg": "#EEF2F6",
+        "accent": "#F2C48D"
+      },
+      "needs": [
+        "real instrument data (scans, satellite, radar) for the full look"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "thermal-camera",
+      "name": "Thermal Camera",
+      "group": "Instruments & Evidence",
+      "num": "93",
+      "uses": [
+        "Building and energy inspection",
+        "Wildlife at night",
+        "Machines and electrics"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.8,
+      "keywords": [
+        "heat",
+        "temperature",
+        "warm",
+        "cold",
+        "infrared",
+        "thermal",
+        "glowing",
+        "hot"
+      ],
+      "treatment": "instrument",
+      "palette": {
+        "bg": "#000008",
+        "fg": "#FFF2E0",
+        "accent": "#DB3352"
+      },
+      "needs": [
+        "real instrument data (scans, satellite, radar) for the full look"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "dataviz",
+      "name": "Data Storytelling",
+      "group": "Data & Maps",
+      "num": "94",
+      "uses": [
+        "Data journalism",
+        "Reports",
+        "Climate & science"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.75,
+      "keywords": [
+        "data",
+        "chart",
+        "trend",
+        "temperature",
+        "percent",
+        "years",
+        "rise",
+        "graph",
+        "average",
+        "compared",
+        "weaker",
+        "brighter",
+        "strength"
+      ],
+      "treatment": "data-map",
+      "palette": {
+        "bg": "#F4F1EA",
+        "fg": "#1C1D20",
+        "accent": "#D0573A"
+      },
+      "needs": [
+        "the real numbers or map data, from a named source"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "white-model",
+      "name": "Projection-Mapped Model",
+      "group": "Data & Maps",
+      "num": "95",
+      "uses": [
+        "Urban planning",
+        "Exhibitions",
+        "City data"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.7,
+      "keywords": [
+        "urban",
+        "city plan",
+        "model",
+        "district",
+        "buildings"
+      ],
+      "treatment": "data-map",
+      "palette": {
+        "bg": "#F3F3F1",
+        "fg": "#1C1D20",
+        "accent": "#FF7A1A"
+      },
+      "needs": [
+        "the real numbers or map data, from a named source"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "data-physical",
+      "name": "Data Physicalization",
+      "group": "Data & Maps",
+      "num": "96",
+      "uses": [
+        "Annual reports",
+        "Investor decks",
+        "Energy data"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.7,
+      "keywords": [
+        "annual",
+        "energy data",
+        "stack",
+        "pile",
+        "physical",
+        "spiral",
+        "volume"
+      ],
+      "treatment": "data-map",
+      "palette": {
+        "bg": "#1C1D20",
+        "fg": "#F2EEE6",
+        "accent": "#D2B07A"
+      },
+      "needs": [
+        "the real numbers or map data, from a named source"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "transit-map",
+      "name": "Transit Map",
+      "group": "Data & Maps",
+      "num": "97",
+      "uses": [
+        "Transport",
+        "Growth over time",
+        "Networks"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.7,
+      "keywords": [
+        "route",
+        "network",
+        "line",
+        "stations",
+        "connections",
+        "path",
+        "timeline",
+        "chain"
+      ],
+      "treatment": "data-map",
+      "palette": {
+        "bg": "#F2EEE5",
+        "fg": "#1B1918",
+        "accent": "#E8442E"
+      },
+      "needs": [
+        "the real numbers or map data, from a named source"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "map-explainer",
+      "name": "3D Map Explainer",
+      "group": "Data & Maps",
+      "num": "98",
+      "uses": [
+        "News and geopolitics",
+        "Energy, trade and shipping",
+        "Rivers, borders and terrain"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.75,
+      "keywords": [
+        "map",
+        "border",
+        "strait",
+        "river",
+        "country",
+        "region",
+        "territory",
+        "shipping",
+        "coordinates",
+        "direction",
+        "location",
+        "ohio",
+        "puerto rico",
+        "where",
+        "pointed"
+      ],
+      "treatment": "data-map",
+      "palette": {
+        "bg": "#0E2230",
+        "fg": "#E8D2A6",
+        "accent": "#FFA63D"
+      },
+      "needs": [
+        "the real numbers or map data, from a named source"
+      ],
+      "render": "group-treatment"
+    },
+    {
+      "slug": "pip-simulation",
+      "name": "Blob Simulation",
+      "group": "Data & Maps",
+      "num": "99",
+      "uses": [
+        "Evolution and natural selection",
+        "Game theory and agent-based models",
+        "Epidemics, queues and markets"
+      ],
+      "enabled": true,
+      "weight": 1,
+      "veriova_fit": 0.45,
+      "keywords": [
+        "simulation",
+        "evolution",
+        "game theory",
+        "population",
+        "epidemic",
+        "model",
+        "probability",
+        "chance",
+        "odds"
+      ],
+      "treatment": "data-map",
+      "palette": {
+        "bg": "#FFF4E6",
+        "fg": "#1E2B4A",
+        "accent": "#4A6FE3"
+      },
+      "needs": [
+        "the real numbers or map data, from a named source"
+      ],
+      "render": "group-treatment"
+    }
+  ]
+}

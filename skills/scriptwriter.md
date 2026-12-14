@@ -64,12 +64,14 @@ Then, where you need detail, inspect `data/research_data.json` (and `retentionBr
 
 ## 3. Multi-Engine Casting Guide (Never Stick to One Style)
 Choose the best engine & visual preset per scene:
-- **`lemo` (`Lemo-Opuscar` + `3dviz-pro-max` Three.js Rigs):**
-  - `veriova-paper-collage` (`visual_type: vox_collage`): Veriova's own paper-collage style. One hero image on aged paper, torn card behind it, one gold caption, locked camera (see §7).
-  - `archive-lighttable`: Cool backlit forensic lighttable with moving magnifying loupe, leader callouts, and 2.5D evidence cards.
-  - `satellite-briefing`: 3D orbital globe / radar lock-on reticle + growing range-line telemetry.
-  - `cyberpunk-hud` / `circuit-board`: Multi-plane Three.js ACESFilmic dark studio + grid pillars + scanlines + Bloom.
-  - `watercolor-archival`: Warm museum paper + animated ink strokes + editorial serif typography.
+- **`lemo` (Lemo-Opuscar styles, picked per scene by the style director):**
+  - You do **not** pick the Lemo style for a normal scene. Write every Lemo scene as the main style, `veriova-paper-collage` (`engine: lemo`, `visual_type: vox_collage`, see §7), with a good `heroQuery`, `caption` and narration. After you return the plan, the **style director** (`src/scripting/styleDirector.ts`) reads each scene's narration and on-screen text and moves the scenes that clearly call for it to an accent style from **`config/lemo-styles.json`**.
+  - The rules live in that config file, so they can change without code: one **main** style (`main_style`, the paper collage), **3–5 styles per video** in total (`min_styles_per_video` / `max_styles_per_video`), at most half the Lemo scenes off the main style (`max_accent_share`), and a scene only switches when its words score at least `min_scene_score`. Every style has `enabled`, `weight` (1 normal, 0.35 = "sometimes", 0 = never), `veriova_fit` and the `keywords` that call for it.
+  - Allowed: the whole Lemo-Opuscar library **except the Cartoons and Games groups** (`excluded_groups`). Traditional Crafts and Film & Tape are on at low weight (0.35), so they appear only sometimes. `text-flash-cuts` is off because it needs an image generator.
+  - Styles that fit Veriova (mystery / history / science) best, by real folder slug: `visual-investigation` (evidence, records, a circled detail, a mistake found), `dark-documentary` (telescopes, radio, deep space), `oscilloscope-math` (a signal, a frequency, a wave), `archive-lighttable` (film, photos, printouts from decades ago), `caption-news` (one hard number: "a hundred times weaker"), `newsreel` (old black-and-white history), `news-package` (a study is published, an official claim), `countdown` (seconds to one moment), `map-explainer` / data & maps (where on Earth or in the sky), `halftone-dossier` (old newspaper files), `satellite-briefing`, `circuit-board`.
+  - To ask for a style on one scene, name it in `director_notes.visual_style` (for example "visual investigation"); the director gives that a strong push. To force it, set `"lemo_style": "<slug>"`, `"visual_type": "lemo_style_page"` and `"lemo_style_locked": true`; the director never changes a locked scene. Use real slugs only (the `slug` values in `config/lemo-styles.json`).
+  - Every accent style is drawn on a Canvas2D style page (`src/visual-engine/lemoStylePage.ts`) from the scene's public-domain hero image, its `caption` (and optional `subcaption`, a date, place or source) and the style's own colours. So an accent scene still needs a real `heroQuery`; write captions short (one hard fact, 2–6 words).
+  - `npm run restyle -- <scene_plan.json>` shows what the director would pick for a plan; add `--write` to save it.
 - **`manim` (`0.22.1` LaTeX-Free Math & Data):**
   - `bar_chart`, `line_graph`, `equation_reveal`: Animated math graphs with live tracking cursor & multi-beat highlight callouts.
 - **`html` (`1920x1080` 2.5D Compositor + GSAP):**
@@ -111,7 +113,7 @@ Return a single valid JSON object (no markdown fences) matching `schemas/contrac
 
 ## 7. Vox Paper-Collage Preset — Veriova Target Style
 
-Veriova's target look is the **Vox paper-collage documentary** style (studied from Vox and the Rachit Singh / Joe Urbinati breakdowns). Treat this as the default visual identity for `html` scenes; use `manim` and the Three.js `lemo` styles only as pattern-interrupts. When a scene is this style, set `director_notes.visual_style` to `vox_paper_collage`.
+Veriova's target look is the **Vox paper-collage documentary** style (studied from Vox and the Rachit Singh / Joe Urbinati breakdowns). Treat this as the default visual identity for `html` scenes; use `manim` and the accent Lemo styles (picked by the style director, see §3) as pattern-interrupts. When a scene is this style, set `director_notes.visual_style` to `vox_paper_collage`.
 
 ### The 4 hard rules (what separates "Vox" from "AI slop")
 1. **One hero per frame.** A single subject — one character, one map, one object — fills ~**70%** of the frame. Everything else only supports it. Never two competing subjects.

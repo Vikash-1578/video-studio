@@ -113,7 +113,7 @@ export function resolveSceneEngine(scene: RenderableScene): VisualEngine {
   if (vt === 'bar_chart' || vt === 'line_graph' || vt === 'equation_reveal') {
     return 'manim';
   }
-  if (vt === 'vox_collage') {
+  if (vt === 'vox_collage' || vt === 'lemo_style_page') {
     return 'lemo';
   }
   if (scene.lemo_style) {
