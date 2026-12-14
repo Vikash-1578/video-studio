@@ -66,7 +66,7 @@ Then, where you need detail, inspect `data/research_data.json` (and `retentionBr
 ### What `validate-script` enforces
 `npm run cli -- validate-script plans/<slug>/scene_plan.json` runs these after the schema check. Errors block; warnings are for you to read (`--strict` blocks on them too).
 - **Errors:** a first line that opens with a date, a greeting or "in this video"; an open loop with no payoff scene, or one that pays off before it opens; a beat `trigger_word` that is not spoken in its scene; a description that matches the channel's banned patterns; a duplicate `scene_id`.
-- **Warnings:** a scene-set first line ("On a…", "It was a…"); a first line over 25 words; length outside `config/channel.json` (estimated at 150 words a minute, because the voice ignores `rate_wpm`); plain-text open loops; the role checks in rule 8; 60 seconds with no change of engine, visual type or pacing; more than ~4.5s without a beat (6s in vox scenes); vox beats faster than ~3s or beats that move the vox camera; `on_screen_text` over 6 words; dashes or sentences over 30 words in narration; moods the audio step ignores; hype phrases such as "you won't believe".
+- **Warnings:** a scene-set first line ("On a…", "It was a…"); a first line over 25 words; length outside `config/channel.json` (estimated at each scene's `rate_wpm`, 150 words a minute when unset, plus `pause_after_ms`); plain-text open loops; the role checks in rule 8; 60 seconds with no change of engine, visual type or pacing; more than ~4.5s without a beat (6s in vox scenes); vox beats faster than ~3s or beats that move the vox camera; `on_screen_text` over 6 words; dashes or sentences over 30 words in narration; moods the audio step ignores; hype phrases such as "you won't believe".
 - Set `"format": "long"` or `"short"` at the top of the plan. Without it, a plan under 90 seconds is treated as a Short.
 
 ---
@@ -110,7 +110,7 @@ Every visual change needs sonic punctuation, without cluttering speech:
 - **Voice Delivery (`voice_direction`) & VoxCPM2 Pronunciation Hygiene:**
   - Always spell tricky abbreviations cleanly for natural spoken English (e.g., write `"Full HD"` or `"ten eighty P"`, `"nineteen"`, `"A P I"` or `"C L I"` where natural; keep `on_screen_text` short uppercase badges).
   - Use `director_notes.mood`: `tense`, `suspense`, `whisper` (triggers close-mic intimacy), `intense`, `shocking`, `analytical`, `inspiring`. Other words (dread, awe, revelation) are allowed, but the audio step does nothing with them.
-  - Today the voice reads at its own pace: `voice_direction.rate_wpm`, `emphasis_words` and `pause_after_ms` are written into the plan but the audio step does not use them yet. Plan length at about 150 words a minute.
+  - The voice reads at about 150 words a minute. The audio step stretches each take toward `voice_direction.rate_wpm`, by at most 15% either way (so about 128 to 172 is reachable), and adds `pause_after_ms` of silence after the line (up to 3000). `emphasis_words` is not used yet. Spell numbers out in words, because the pace is measured from the word count.
 
 ---
 

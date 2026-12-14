@@ -29,3 +29,36 @@ def apply_lexicon(text: str, lexicon: dict[str, str]) -> str:
         pattern = re.compile(r"(?<![\w-])" + re.escape(word) + r"(?![\w-])", re.IGNORECASE)
         result = pattern.sub(lexicon[word], result)
     return result
+
+
+_EDGE_PUNCT = "\"'.,;:!?()[]{}"
+
+
+def protected_respellings(lexicon: dict[str, str]) -> set[str]:
+    """The hyphenated or slashed words of every respelling, lowercased."""
+    protected: set[str] = set()
+    for value in lexicon.values():
+        for token in value.split():
+            core = token.strip(_EDGE_PUNCT).lower()
+            if "-" in core or "/" in core:
+                protected.add(core)
+    return protected
+
+
+def split_separators(text: str, lexicon: dict[str, str]) -> str:
+    """Retry pass: split hyphenated and slashed words into separate words so the
+    voice says each part clearly ("A-B-C" -> "A B C", "and/or" -> "and or").
+
+    Respellings from the lexicon are left whole. "Veh-ree-OH-vah" split into
+    "Veh ree OH vah" is read as four separate words, so the retry used to make
+    a name worse in the very scene it was meant to fix.
+    """
+    protected = protected_respellings(lexicon)
+
+    def replace(match: re.Match[str]) -> str:
+        token = match.group(0)
+        if token.strip(_EDGE_PUNCT).lower() in protected:
+            return token
+        return re.sub(r"[-/]", " ", token)
+
+    return re.sub(r"\S+", replace, text)

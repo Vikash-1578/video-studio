@@ -99,6 +99,9 @@ You, the coding agent (Claude Code, Codex or Antigravity), write the script your
 ```bash
 npm run typecheck
 npm test
+npm run test:py   # voice-stack helpers; needs pytest (pip install pytest)
 ```
 
 Tests that need Lemo-Opuscar (`npm run lemo:setup`) or ffmpeg on disk are skipped when those are missing.
+
+The narration voice is fixed by `config/voice.json` (made by `npm run voice:samples` then `npm run voice:lock -- <name>` on the GPU laptop; see README, "Fixed Veriova voice"). Don't edit or delete it, or swap its clip, unless the user asks: it keeps every Veriova video in the same voice.
