@@ -4,6 +4,8 @@ import {
   fetchRegionalTrends,
   fetchTrends,
   fetchTrendsData,
+  isOfflineError,
+  RateLimitError,
 } from '../src/research/trendsService.js';
 
 describe('trendsService', () => {
@@ -150,5 +152,23 @@ describe('trendsService regions', () => {
     expect(result.byRegion.IN.averageTrendScore).toBe(90);
     expect(result.byRegion.US.averageTrendScore).toBe(30);
     expect(result.combined.averageTrendScore).toBe(60);
+  });
+
+  it('falls back at once when the network is down instead of waiting through every retry', async () => {
+    const offline = Object.assign(new TypeError('fetch failed'), {
+      cause: Object.assign(new Error('getaddrinfo ENOTFOUND trends.google.com'), { code: 'ENOTFOUND' }),
+    });
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockRejectedValue(offline);
+    const started = Date.now();
+    const result = await fetchRegionalTrends('wow signal', ['US']);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(Date.now() - started).toBeLessThan(1500);
+    expect(result.fallbackRegions).toEqual(['US']);
+  });
+
+  it('only treats connection errors as offline, never a rate limit', () => {
+    expect(isOfflineError(Object.assign(new Error('x'), { code: 'EAI_AGAIN' }))).toBe(true);
+    expect(isOfflineError(new RateLimitError('429', 429))).toBe(false);
+    expect(isOfflineError(new Error('bad json'))).toBe(false);
   });
 });

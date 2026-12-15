@@ -10,6 +10,10 @@ export interface VoiceoverRequest {
   text: string;
   outputPath: string;
   mood?: string;
+  /** voice_direction.rate_wpm: the enhancer nudges the take toward this pace (within 15%). */
+  rateWpm?: number;
+  /** voice_direction.pause_after_ms: silence added after the line. */
+  pauseAfterMs?: number;
 }
 
 export interface VoiceoverResult {
@@ -146,24 +150,83 @@ async function runPythonLayer(
   });
 }
 
-async function readWordTimingsFromQaReport(
-  reportPath: string,
-  targetMap: Map<string, WordTiming[]>,
-): Promise<void> {
-  if (!(await fs.pathExists(reportPath))) return;
+/**
+ * Python writes NaN and Infinity as bare words, which are not JSON. Older
+ * reports on disk still contain them, so repair before giving up.
+ */
+export function parseJsonLenient<T>(raw: string): T {
   try {
-    const reports = (await fs.readJson(reportPath)) as Array<{
-      output: string;
-      word_timings?: WordTiming[];
-    }>;
-    for (const r of reports) {
-      if (r.output && Array.isArray(r.word_timings) && r.word_timings.length > 0) {
-        targetMap.set(path.resolve(r.output), r.word_timings);
-      }
-    }
+    return JSON.parse(raw) as T;
   } catch {
-    // Optional word timings metadata
+    // The sign has to be inside the match, or -Infinity becomes the string -null.
+    const repaired = raw.replace(/-?\b(?:NaN|Infinity)\b/g, 'null');
+    return JSON.parse(repaired) as T;
   }
+}
+
+export interface QaReportEntry {
+  output: string;
+  similarity: number;
+  passed?: boolean;
+  word_timings?: WordTiming[];
+}
+
+/** Reads a Layer 4 QA report. A missing or unreadable report gives an empty list. */
+export async function readQaReport(reportPath: string): Promise<QaReportEntry[]> {
+  if (!(await fs.pathExists(reportPath))) return [];
+  try {
+    const parsed = parseJsonLenient<unknown>(await fs.readFile(reportPath, 'utf8'));
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((r): r is QaReportEntry => !!r && typeof (r as QaReportEntry).output === 'string')
+      .map((r) => ({ ...r, output: path.resolve(r.output) }));
+  } catch (error) {
+    logger.warn(
+      { reportPath, err: error instanceof Error ? error.message : String(error) },
+      'Layer 4 QA report could not be read; scenes keep estimated timings.',
+    );
+    return [];
+  }
+}
+
+function setTimings(entry: QaReportEntry | undefined, target: Map<string, WordTiming[]>): void {
+  if (entry && Array.isArray(entry.word_timings) && entry.word_timings.length > 0) {
+    target.set(entry.output, entry.word_timings);
+  }
+}
+
+/**
+ * Which take to keep after a phoneme-override retry. The retry only wins when
+ * Whisper heard it more clearly than the first take; a retry that failed or
+ * left no report keeps the first take.
+ */
+export function pickTake(
+  first: QaReportEntry | undefined,
+  retry: QaReportEntry | undefined,
+): 'first' | 'retry' {
+  if (!retry || typeof retry.similarity !== 'number' || Number.isNaN(retry.similarity)) return 'first';
+  if (!first || typeof first.similarity !== 'number' || Number.isNaN(first.similarity)) return 'retry';
+  return retry.similarity > first.similarity ? 'retry' : 'first';
+}
+
+/** The manifest line the Python layers read for one scene. */
+export function manifestItem(
+  r: VoiceoverRequest,
+  extra: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    text: r.text,
+    output: r.outputPath,
+    ...(r.mood ? { mood: r.mood } : {}),
+    ...(typeof r.rateWpm === 'number' && r.rateWpm > 0 ? { rate_wpm: r.rateWpm } : {}),
+    ...(typeof r.pauseAfterMs === 'number' && r.pauseAfterMs > 0 ? { pause_after_ms: r.pauseAfterMs } : {}),
+    ...extra,
+  };
+}
+
+function firstTakePath(outputPath: string): string {
+  const ext = path.extname(outputPath);
+  return `${outputPath.slice(0, outputPath.length - ext.length)}.first-take${ext}`;
 }
 
 async function runFourLayerVoiceStack(
@@ -194,62 +257,96 @@ async function runFourLayerVoiceStack(
     ['--manifest', manifestPath, '--report-out', qaReportPath],
     'Layer 4 QA',
   );
-  await readWordTimingsFromQaReport(qaReportPath, timingsByOutput);
+  const firstReports = await readQaReport(qaReportPath);
+  const firstByOutput = new Map(firstReports.map((r) => [r.output, r]));
+  for (const r of firstReports) setTimings(r, timingsByOutput);
 
-  if (qaRes.code === 2 && (await fs.pathExists(qaReportPath))) {
-    const reports = (await fs.readJson(qaReportPath)) as Array<{
-      output: string;
-      similarity: number;
-      passed: boolean;
-    }>;
-    const failedOutputs = new Set(reports.filter((r) => !r.passed).map((r) => r.output));
-    const retryRequests = requests.filter((r) => failedOutputs.has(path.resolve(r.outputPath)));
+  if (qaRes.code !== 2) return timingsByOutput;
 
-    if (retryRequests.length > 0) {
-      logger.warn(
-        { retryCount: retryRequests.length },
-        'Layer 4 QA < 95%. Retrying failed scenes with phoneme override...',
-      );
-      const retryManifest = manifestPath.replace('.json', '_retry.json');
-      const retryReport = qaReportPath.replace('.json', '_retry.json');
-      await fs.writeJson(
-        retryManifest,
-        retryRequests.map((r) => ({
-          text: r.text,
-          output: r.outputPath,
-          ...(r.mood ? { mood: r.mood } : {}),
-          phoneme_override: true,
-        })),
-        { spaces: 2 },
-      );
-      try {
-        const anchorArgs =
-          requests[0] && !failedOutputs.has(path.resolve(requests[0].outputPath))
-            ? ['--prompt-wav', requests[0].outputPath, '--prompt-text', requests[0].text]
-            : [];
-        await runPythonLayer(
-          PYTHON_WORKER_PATH,
-          ['--manifest', retryManifest, ...anchorArgs],
-          'Layer 1 Retry',
-        );
-        await runPythonLayer(PYTHON_ENHANCER_PATH, ['--manifest', retryManifest], 'Layer 2+3 Retry');
-        const retryQa = await runPythonLayer(
-          PYTHON_QA_PATH,
-          ['--manifest', retryManifest, '--report-out', retryReport],
-          'Layer 4 Retry QA',
-        );
-        await readWordTimingsFromQaReport(retryReport, timingsByOutput);
-        if (retryQa.code === 2) {
-          logger.warn(
-            { stderr: retryQa.stderr.trim() },
-            'Layer 4 Retry QA still below 95% threshold; keeping best enhanced audio.',
-          );
-        }
-      } finally {
-        await fs.remove(retryManifest);
-        await fs.remove(retryReport);
-      }
+  const failedOutputs = new Set(firstReports.filter((r) => r.passed === false).map((r) => r.output));
+  const retryRequests = requests.filter((r) => failedOutputs.has(path.resolve(r.outputPath)));
+  if (retryRequests.length === 0) return timingsByOutput;
+
+  logger.warn(
+    { retryCount: retryRequests.length },
+    'Layer 4 QA < 95%. Retrying failed scenes with phoneme override...',
+  );
+  const retryManifest = manifestPath.replace('.json', '_retry.json');
+  const retryReport = qaReportPath.replace('.json', '_retry.json');
+  // The retry writes over the same files, so keep the first takes to compare against.
+  const backups = new Map<string, string>();
+  for (const r of retryRequests) {
+    const backup = firstTakePath(r.outputPath);
+    await fs.copy(r.outputPath, backup, { overwrite: true });
+    backups.set(path.resolve(r.outputPath), backup);
+  }
+  const restoreFirstTake = async (outputPath: string): Promise<void> => {
+    const backup = backups.get(path.resolve(outputPath));
+    if (backup && (await fs.pathExists(backup))) {
+      await fs.copy(backup, outputPath, { overwrite: true });
     }
+  };
+
+  try {
+    await fs.writeJson(
+      retryManifest,
+      retryRequests.map((r) => manifestItem(r, { phoneme_override: true })),
+      { spaces: 2 },
+    );
+    // Without a fixed voice (config/voice.json) the retry copies scene 1's take.
+    // With one, tts_worker ignores this anchor and uses the fixed voice.
+    const anchorArgs =
+      requests[0] && !failedOutputs.has(path.resolve(requests[0].outputPath))
+        ? ['--anchor-wav', requests[0].outputPath, '--anchor-text', requests[0].text]
+        : [];
+    await runPythonLayer(
+      PYTHON_WORKER_PATH,
+      ['--manifest', retryManifest, ...anchorArgs],
+      'Layer 1 Retry',
+    );
+    await runPythonLayer(PYTHON_ENHANCER_PATH, ['--manifest', retryManifest], 'Layer 2+3 Retry');
+    await runPythonLayer(
+      PYTHON_QA_PATH,
+      ['--manifest', retryManifest, '--report-out', retryReport],
+      'Layer 4 Retry QA',
+    );
+    const retryByOutput = new Map((await readQaReport(retryReport)).map((r) => [r.output, r]));
+
+    for (const r of retryRequests) {
+      const key = path.resolve(r.outputPath);
+      const first = firstByOutput.get(key);
+      const retry = retryByOutput.get(key);
+      const choice = pickTake(first, retry);
+      if (choice === 'first') {
+        await restoreFirstTake(r.outputPath);
+        setTimings(first, timingsByOutput);
+      } else {
+        timingsByOutput.delete(key);
+        setTimings(retry, timingsByOutput);
+      }
+      logger.info(
+        {
+          output: r.outputPath,
+          firstSimilarity: first?.similarity,
+          retrySimilarity: retry?.similarity,
+          kept: choice,
+        },
+        choice === 'retry'
+          ? 'Kept the retry take: Whisper heard it more clearly.'
+          : 'Kept the first take: the retry was not clearer.',
+      );
+    }
+  } catch (error) {
+    // A failed retry must not cost the first takes, which already passed Layers 1 to 3.
+    for (const r of retryRequests) await restoreFirstTake(r.outputPath);
+    logger.warn(
+      { err: error instanceof Error ? error.message : String(error) },
+      'Phoneme-override retry failed; kept the first takes.',
+    );
+  } finally {
+    await fs.remove(retryManifest);
+    await fs.remove(retryReport);
+    for (const backup of backups.values()) await fs.remove(backup);
   }
 
   return timingsByOutput;
@@ -302,11 +399,7 @@ export async function generateVoiceoversBatch(
   try {
     await fs.writeJson(
       manifestPath,
-      requests.map((r) => ({
-        text: r.text,
-        output: r.outputPath,
-        ...(r.mood ? { mood: r.mood } : {}),
-      })),
+      requests.map((r) => manifestItem(r)),
       { spaces: 2 },
     );
     timingsByOutput = await runFourLayerVoiceStack(requests, manifestPath, qaReportPath);
@@ -378,14 +471,7 @@ export interface MasterGateReport {
  * video that rendered and muxed perfectly well.
  */
 async function readLoudnessReport(reportPath: string): Promise<MasterGateReport> {
-  const raw = await fs.readFile(reportPath, 'utf8');
-  try {
-    return JSON.parse(raw) as MasterGateReport;
-  } catch {
-    // The sign has to be inside the match, or -Infinity becomes the string -null.
-    const repaired = raw.replace(/-?\b(?:NaN|Infinity)\b/g, 'null');
-    return JSON.parse(repaired) as MasterGateReport;
-  }
+  return parseJsonLenient<MasterGateReport>(await fs.readFile(reportPath, 'utf8'));
 }
 
 /**

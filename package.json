@@ -9,7 +9,10 @@
     "get-token": "tsx src/publishing/get-token.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:py": "python -m pytest python/tests -q",
     "audio:test": "tsx src/cli/audioSmokeTest.ts",
+    "voice:samples": "node scripts/py.mjs python/voice_samples.py",
+    "voice:lock": "node scripts/py.mjs python/voice_lock.py",
     "audio:doctor": "node -e \"const p=require('fs').existsSync('python/venv/Scripts/python.exe')?'python/venv/Scripts/python.exe':'python/venv/bin/python';require('child_process').execFileSync(p,['python/audio_doctor.py','--deep'],{stdio:'inherit'})\"",
     "lemo:setup": "node scripts/setup-lemo.mjs",
     "study": "tsx src/cli/study.ts"

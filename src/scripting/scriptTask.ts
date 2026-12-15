@@ -1,6 +1,8 @@
 import path from 'node:path';
 import fs from 'fs-extra';
 import { validateScenePlan, type ScenePlan } from '../../schemas/contracts.js';
+import { CHANNEL_PROFILE_PATH, loadChannelProfile } from '../channel/profile.js';
+import { formatLintIssue, lintScenePlan } from './scriptLint.js';
 import { PipelinePhase, type TaskNode } from '../orchestrator/types.js';
 import type { ResearchData } from '../research/researchTask.js';
 import { matchingBriefPath } from '../research/researchBrief.js';
@@ -194,6 +196,8 @@ export function createScriptTask(
         logger.warn('No research brief matches this research. Run research again so the script agent gets data/research_brief.md.');
       }
 
+      await logRetentionAdvice(rawCandidate);
+
       const initialValidation = validateScenePlan(rawCandidate);
       if (!initialValidation.success) {
         logger.error(
@@ -235,4 +239,27 @@ export function createScriptTask(
       return validation.data;
     },
   };
+}
+
+/**
+ * Runs the retention checks on a plan and logs what they find. Advice only:
+ * `validate-script` is where they block. Skips plans that fail the schema,
+ * because the schema error is logged next.
+ */
+async function logRetentionAdvice(rawPlan: unknown): Promise<void> {
+  const parsed = validateScenePlan(rawPlan);
+  if (!parsed.success) return;
+  try {
+    const profile = (await fs.pathExists(CHANNEL_PROFILE_PATH)) ? loadChannelProfile() : null;
+    const lint = lintScenePlan(parsed.data, profile);
+    const issues = [...lint.errors, ...lint.warnings];
+    if (issues.length > 0) {
+      logger.warn(
+        { issues: issues.map(formatLintIssue) },
+        `Script has ${lint.errors.length} retention error(s) and ${lint.warnings.length} warning(s). Run validate-script for details.`,
+      );
+    }
+  } catch (error) {
+    logger.warn({ err: error instanceof Error ? error.message : String(error) }, 'Retention checks could not run.');
+  }
 }

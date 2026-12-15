@@ -52,9 +52,35 @@ export const VoiceDirectionSchema = z.object({
   pause_after_ms: z.number().nonnegative().optional(),
 });
 
+/**
+ * A question the video raises and must answer. The plain-text form is still
+ * accepted, but only the tracked form lets validate-script check the payoff.
+ */
+export const OpenLoopSchema = z.union([
+  z.string(),
+  z.object({
+    question: z.string().min(1),
+    opens_in_scene: z.number().int().positive(),
+    pays_off_in_scene: z.number().int().positive().nullable().optional(),
+  }),
+]);
+
+/** What a scene does for retention (scriptwriter.md §2). Lets validate-script check reveal spacing, stakes and payoff. */
+export const RetentionRoleSchema = z.enum([
+  'hook',
+  'stakes',
+  'context',
+  'reveal',
+  'twist',
+  'loop_open',
+  'loop_payoff',
+  'payoff',
+  'cta',
+]);
+
 export const RetentionBlueprintSchema = z.object({
   hook_strategy: z.string(),
-  open_loops: z.array(z.string()),
+  open_loops: z.array(OpenLoopSchema),
   target_cut_cadence_sec: z.number().positive(),
   research_sources: z.array(z.string()).optional(),
 });
@@ -87,6 +113,7 @@ export const SceneSchema = z.object({
   sfx_cue: SfxCueSchema.optional(),
   beats: z.array(VisualBeatSchema).optional(),
   voice_direction: VoiceDirectionSchema.optional(),
+  retention_role: RetentionRoleSchema.optional(),
 });
 
 export const VideoMetadataSchema = z.object({
@@ -132,6 +159,8 @@ export const ResearchSummarySchema = z.object({
 export const ScenePlanSchema = z.object({
   video_id: z.string(),
   topic: z.string(),
+  /** long or short. When missing, validate-script guesses from the spoken length. */
+  format: z.enum(['long', 'short']).optional(),
   metadata: VideoMetadataSchema,
   retention_blueprint: RetentionBlueprintSchema.optional(),
   research_summary: ResearchSummarySchema.optional(),
@@ -145,6 +174,8 @@ export type SfxCue = z.infer<typeof SfxCueSchema>;
 export type VisualBeatAction = z.infer<typeof VisualBeatActionSchema>;
 export type VisualBeat = z.infer<typeof VisualBeatSchema>;
 export type VoiceDirection = z.infer<typeof VoiceDirectionSchema>;
+export type OpenLoop = z.infer<typeof OpenLoopSchema>;
+export type RetentionRole = z.infer<typeof RetentionRoleSchema>;
 export type RetentionBlueprint = z.infer<typeof RetentionBlueprintSchema>;
 export type DirectorNotes = z.infer<typeof DirectorNotesSchema>;
 export type WordTiming = z.infer<typeof WordTimingSchema>;

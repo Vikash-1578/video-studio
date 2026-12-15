@@ -1,6 +1,7 @@
 {
   "video_id": "veriova-wow-signal",
   "topic": "The Wow! Signal and the 2024-2026 reinterpretation",
+  "format": "long",
   "metadata": {
     "titles": [
       "The 72-Second Signal That Took 49 Years To Explain",
@@ -27,10 +28,26 @@
   "retention_blueprint": {
     "hook_strategy": "Open on the physical object - red pen on a printout - before any date, place or name. The mystery is in frame inside 10 seconds.",
     "open_loops": [
-      "What do the six characters mean?",
-      "Why does 72 seconds matter so much?",
-      "Why has it never repeated?",
-      "What did they find in the archive that the sky never showed?"
+      {
+        "question": "What do the six characters mean?",
+        "opens_in_scene": 1,
+        "pays_off_in_scene": 2
+      },
+      {
+        "question": "Why does 72 seconds matter so much?",
+        "opens_in_scene": 6,
+        "pays_off_in_scene": 8
+      },
+      {
+        "question": "Why has it never repeated?",
+        "opens_in_scene": 13,
+        "pays_off_in_scene": 31
+      },
+      {
+        "question": "What did they find in the archive that the sky never showed?",
+        "opens_in_scene": 20,
+        "pays_off_in_scene": 22
+      }
     ],
     "target_cut_cadence_sec": 3.0,
     "research_sources": [
@@ -52,6 +69,7 @@
         "pacing": "slow",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "hook",
       "word_timings": [],
       "engine": "html",
       "visual_type": "kinetic_quote",
@@ -81,6 +99,7 @@
         "pacing": "normal",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "reveal",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -118,6 +137,7 @@
         "pacing": "slow",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "reveal",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -155,6 +175,7 @@
         "pacing": "normal",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "context",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -192,6 +213,7 @@
         "pacing": "normal",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "context",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -229,6 +251,7 @@
         "pacing": "slow",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "loop_open",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -266,6 +289,7 @@
         "pacing": "normal",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "context",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -303,6 +327,7 @@
         "pacing": "slow",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "loop_payoff",
       "word_timings": [],
       "engine": "html",
       "visual_type": "kinetic_quote",
@@ -331,6 +356,7 @@
         "pacing": "normal",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "context",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -368,6 +394,7 @@
         "pacing": "normal",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "reveal",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -405,6 +432,7 @@
         "pacing": "normal",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "context",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -442,6 +470,7 @@
         "pacing": "normal",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "stakes",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -479,6 +508,7 @@
         "pacing": "slow",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "loop_open",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -515,6 +545,7 @@
         "pacing": "normal",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "context",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -552,6 +583,7 @@
         "pacing": "normal",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "reveal",
       "word_timings": [],
       "engine": "html",
       "visual_type": "split_comparison",
@@ -585,6 +617,7 @@
         "pacing": "normal",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "context",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -622,6 +655,7 @@
         "pacing": "normal",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "twist",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -659,6 +693,7 @@
         "pacing": "normal",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "context",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -696,6 +731,7 @@
         "pacing": "normal",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "twist",
       "word_timings": [],
       "engine": "html",
       "visual_type": "split_comparison",
@@ -729,6 +765,7 @@
         "pacing": "slow",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "loop_open",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -765,6 +802,7 @@
         "pacing": "normal",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "context",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -802,6 +840,7 @@
         "pacing": "slow",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "loop_payoff",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -839,6 +878,7 @@
         "pacing": "normal",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "reveal",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -876,6 +916,7 @@
         "pacing": "slow",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "loop_open",
       "word_timings": [],
       "engine": "html",
       "visual_type": "kinetic_quote",
@@ -904,6 +945,7 @@
         "pacing": "slow",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "context",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -941,6 +983,7 @@
         "pacing": "slow",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "reveal",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -978,6 +1021,7 @@
         "pacing": "slow",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "reveal",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -1015,6 +1059,7 @@
         "pacing": "normal",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "context",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -1052,6 +1097,7 @@
         "pacing": "normal",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "reveal",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -1089,6 +1135,7 @@
         "pacing": "slow",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "twist",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -1126,6 +1173,7 @@
         "pacing": "slow",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "loop_payoff",
       "word_timings": [],
       "engine": "html",
       "visual_type": "kinetic_quote",
@@ -1155,6 +1203,7 @@
         "pacing": "slow",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "context",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -1191,6 +1240,7 @@
         "pacing": "normal",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "context",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -1228,6 +1278,7 @@
         "pacing": "slow",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "reveal",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -1265,6 +1316,7 @@
         "pacing": "slow",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "payoff",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -1302,6 +1354,7 @@
         "pacing": "slow",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "context",
       "word_timings": [],
       "engine": "lemo",
       "lemo_style": "veriova-paper-collage",
@@ -1339,6 +1392,7 @@
         "pacing": "slow",
         "color_palette": "cream paper, ink, gold accent"
       },
+      "retention_role": "payoff",
       "word_timings": [],
       "engine": "html",
       "visual_type": "atmospheric_outro",

@@ -4,13 +4,14 @@ Code-driven cinematic documentary video engine powered by a local DAG orchestrat
 
 ## Architecture
 
-1. **Research (`src/research/`)**: YouTube Data API v3 + Google Trends, split by country (India and US by default), with an all-time and a recent window, small-channel outlier detection, a repeat check against the channel's past topics, and topic suggestions. Retry/backoff and a 1-hour cache. See [Research](#research).
+1. **Research (`src/research/`)**: YouTube Data API v3 + Google Trends, split by country (the target countries in `config/channel.json`; Veriova: US, GB, CA, AU), with an all-time and a recent window, small-channel outlier detection, a repeat check against the channel's past topics, and topic suggestions. Retry/backoff and a 1-hour cache. See [Research](#research).
 2. **Scripting (`skills/scriptwriter.md`, `src/scripting/scriptTask.ts`, `schemas/contracts.ts`)**: Strict Zod-validated `ScenePlanSchema` supporting typed visual layouts (`date_timeline`, `archival_blueprint`, `radar_map`, `split_comparison`, `node_flow`, `title_card`, `atmospheric_outro`), `camera_movement`, `word_timings`, and per-scene `sfx_cue` (`whoosh`, `impact`, `pulse`, `blip`, `none`).
 3. **4-Layer Local Voice Stack (`python/`, `src/audio/`)**:
    - **Layer 1 (`python/tts_worker.py`)**: `g2p_en` CMUDict mapping + `uccharan` Hinglish normalization + local CUDA `VoxCPM2` (model unloaded from VRAM on exit).
    - **Layer 2 & 3 (`python/audio_enhancer.py`)**: `deepfilternet` (DeepFilterNet3) denoising via `python/df_compat.py`, which makes deepfilternet 0.5.6 work on torchaudio 2.9+ (set `REQUIRE_DEEPFILTER=1` to fail instead of falling back to FFmpeg `afftdn`; `DF_ATTEN_LIM_DB`, default 18, caps the noise reduction), EQ/compression (`highpass=f=80, lowpass=f=15000, acompressor`), and mood styling (`suspense`/`whisper` -> intimate close-mic EQ + pacing, `intense`/`shocking` -> pitch/tempo lift).
    - **Layer 4 (`python/qa_worker.py`)**: `openai-whisper` ASR verification (`>= 95%` similarity threshold) + `earshot measure` loudness check, with `--phoneme-override` retry. `NARRATION_LANG=en` (default, Veriova) or `hi` (Hinglish) picks the Whisper language and text normalization.
    - **Multi-Track Muxer (`src/audio/muxer.ts`)**: Concatenates voiceovers, sidechain-ducks BGM (`threshold=0.03:ratio=4`), places cued/paced SFX, and applies a single final-mix YouTube target normalization (`loudnorm=I=-14:TP=-1.2:LRA=11`).
+   - **Subtitles (`src/audio/subtitles.ts`)**: after muxing, writes `final_video_with_audio.srt` next to the MP4 from each scene's `narration_text` (script spelling) and `word_timings`: at most two lines of 42 characters and 7 seconds per cue, a new cue at each sentence end or pause, no overlaps. Upload it in YouTube Studio under Subtitles. The on-screen captions are separate (burned in by the visual engine).
    - **Master gate (`python/master_gate.py`)**: after muxing, `earshot` measures the final MP4; if it is outside -14 LUFS (±1) or above -1.2 dBTP true peak it applies one gain + true-peak limiter pass (video stream copied) and measures again. Report: `final_video_with_audio.mp4.loudness.json`. `MASTER_GATE_STRICT=0` turns a failure into a warning, `SKIP_MASTER_GATE=1` skips it.
 4. **Unified 1080p Visual Router (`src/visual-engine/`, `python/`)**:
    - **`html` (`scene.html`, Puppeteer + GSAP)**: Fast 1080p @ 30 FPS documentary cards (`date_timeline`, `archival_blueprint`, `radar_map`, `split_comparison`, `node_flow`, `title_card`, `atmospheric_outro`) with timed karaoke captions and 5-scene page recycling.
@@ -29,6 +30,18 @@ npm run audio:doctor          # PASS/FAIL for VoxCPM2, DeepFilterNet, earshot, W
 npm run audio:test            # end-to-end: 2 test lines -> data/_audio_smoke_test/
 npm run setup                 # asks for the YouTube API key (optional) and your channel link
 ```
+
+### Fixed Veriova voice
+
+Without a fixed voice, the first scene of each video sets the voice for that video, so it can change from one video to the next. To fix one voice for every video, on the GPU laptop:
+
+```powershell
+npm run voice:samples          # 4 calm documentary voices (2 male, 2 female) -> data/voice-samples/
+npm run voice:lock -- male-deep   # the one you liked; writes config/voice.json + assets/voice/veriova-male-deep.wav
+npm run audio:test             # check it end to end
+```
+
+The samples are made with VoxCPM2's voice design from a plain description, all reading the same paragraph; no real narrator's recording is used. After `voice:lock`, every scene and every retry copies that one clip with the same settings and seed. Commit `config/voice.json` and the clip so other machines sound the same. `VOXCPM_PROMPT_WAV` / `--prompt-wav`, when set by hand, still overrides it; delete `config/voice.json` to go back to the old behaviour.
 
 `npm run setup` checks the YouTube Data API key with one cheap call and saves it to `.env` (gitignored). Skipping it is fine: research then runs in browser mode. It then asks for your channel link (or any video link from the channel), a one-line niche and which countries you want viewers from, and builds the channel profile. Coding agents that cannot answer prompts use `npm run setup -- --key <KEY> --channel <link>` or `--skip`. Claude Code, Codex and Antigravity read `AGENTS.md` (and `CLAUDE.md` / `GEMINI.md`), which walks them through this.
 
@@ -61,7 +74,7 @@ Scripts are written by the coding agent you open the repo in (Claude Code, Codex
 npm run cli -- check
 
 # Validate a ScenePlan JSON
-npm run cli -- validate-script path/to/scene_plan.json
+npm run cli -- validate-script path/to/scene_plan.json   # schema + retention checks (--strict fails on warnings)
 
 # Render a video locally (dry-run upload by default)
 npm run cli -- run --script path/to/scene_plan.json
@@ -219,4 +232,5 @@ The style's card (`style.json`, `STYLE.md`, `CHANGES.md`) lives in `assets/lemo-
 ```powershell
 npm run typecheck
 npm test
+npm run test:py   # voice-stack helpers; needs pytest (pip install pytest)
 ```

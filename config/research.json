@@ -1,7 +1,7 @@
 {
   "regions": [
-    { "code": "IN", "language": "en" },
-    { "code": "US", "language": "en" }
+    { "code": "US", "language": "en" },
+    { "code": "GB", "language": "en" }
   ],
   "recent_window_days": 90,
   "outlier": { "min_ratio": 3, "min_views": 10000 },
@@ -15,7 +15,7 @@
       "declassified files",
       "weird science facts",
       "historical disaster",
-      "mystery india",
+      "lost civilizations",
       "creepy facts"
     ],
     "max_youtube_seeds": 4,

@@ -49,7 +49,7 @@ It saves `config/channel_insights.json`: purpose, niche, audience, best and weak
 ## 3. Research
 
 ```bash
-npm run cli -- research --topic "<topic>" [--depth quick|standard|deep] [--regions IN,US] [--recent-days 90]
+npm run cli -- research --topic "<topic>" [--depth quick|standard|deep] [--regions US,GB] [--recent-days 90]
 npm run cli -- research --suggest
 npm run cli -- research quota
 ```
@@ -91,7 +91,7 @@ You, the coding agent (Claude Code, Codex or Antigravity), write the script your
 1. Read `data/research_brief.md` **in full**. It has the verdict and scores, data quality, sourced facts, content gaps and viewer questions, small-channel winners, hook angles, competitor titles to avoid, the channel fit (including the channel's own best videos) and retention patterns.
 2. Follow `skills/scriptwriter.md`, including its retention rules: a curiosity hook in the first line, open loops that pay off, a reveal every 30-45 seconds, stakes and contrast, a payoff that delivers the hook, and no misleading claims.
 3. Write the scene plan to `plans/<slug>/scene_plan.json`, where `<slug>` is a short kebab-case name for the video. It must match `ScenePlanSchema` in `schemas/contracts.ts`. `plans/veriova-wow-signal/scene_plan.json` is a finished example.
-4. Check it: `npm run cli -- validate-script plans/<slug>/scene_plan.json`. Fix every field it names.
+4. Check it: `npm run cli -- validate-script plans/<slug>/scene_plan.json`. It checks the schema, then the retention rules (date or greeting opener, open loops that never pay off, trigger words nobody says, reveal spacing, length against `config/channel.json`, TTS hygiene). Fix every error; read every warning. Add `--strict` to fail on warnings too. Set `format` (`long` or `short`), a `retention_role` on each scene and open loops as `{ question, opens_in_scene, pays_off_in_scene }` so the checks can see the structure.
 5. Run the pipeline: `npm run cli -- run --script plans/<slug>/scene_plan.json` (add `--preview-seconds 60` for a short test render).
 
 ## 5. Checks
@@ -99,6 +99,9 @@ You, the coding agent (Claude Code, Codex or Antigravity), write the script your
 ```bash
 npm run typecheck
 npm test
+npm run test:py   # voice-stack helpers; needs pytest (pip install pytest)
 ```
 
 Tests that need Lemo-Opuscar (`npm run lemo:setup`) or ffmpeg on disk are skipped when those are missing.
+
+The narration voice is fixed by `config/voice.json` (made by `npm run voice:samples` then `npm run voice:lock -- <name>` on the GPU laptop; see README, "Fixed Veriova voice"). Don't edit or delete it, or swap its clip, unless the user asks: it keeps every Veriova video in the same voice.

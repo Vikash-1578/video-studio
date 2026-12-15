@@ -13,13 +13,14 @@ export const ResearchConfigSchema = z.object({
   regions: z
     .array(
       z.object({
-        code: z.string().regex(/^[A-Z]{2}$/, 'Use a 2-letter country code such as IN or US'),
+        code: z.string().regex(/^[A-Z]{2}$/, 'Use a 2-letter country code such as US or GB'),
         language: z.string().min(2).optional(),
       }),
     )
     .default([
-      { code: 'IN', language: 'en' },
+      // Only used when config/channel.json has no target_countries.
       { code: 'US', language: 'en' },
+      { code: 'GB', language: 'en' },
     ]),
   recent_window_days: z.number().int().positive().default(90),
   outlier: z

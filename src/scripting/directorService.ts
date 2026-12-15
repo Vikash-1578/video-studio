@@ -10,6 +10,16 @@ import type { RetentionBrief } from '../research/retentionResearch.js';
 
 const DEFAULT_HOOK_BEAT_SEC = 2.0;
 const DEFAULT_BODY_BEAT_SEC = 2.6;
+/** Vox paper-collage beats animate ~2.5s then hold ~1.5s (scriptwriter.md §7). */
+const VOX_BEAT_SEC = 4.0;
+
+/** Vox paper-collage scenes keep a locked camera and their own slower beat. */
+function isVoxScene(scene: Scene): boolean {
+  return (
+    (scene.visual_type ?? '').toLowerCase() === 'vox_collage' ||
+    scene.director_notes.visual_style === 'vox_paper_collage'
+  );
+}
 
 const EMPHASIS_CANDIDATE_RE =
   /\b(\d+(?:[.,]\d+)?%?|99%|100%|1080p?|4k|ai|manim|ffmpeg|lemo|whisper|voxcpm2?|earshot|ghost|puppeteer|gsap|zod|lufs|react|api|lekin|asli|hidden|secret|zero|double|exact)\b/gi;
@@ -32,6 +42,11 @@ function extractHighlightTokens(text: string): string[] {
 function pickActionForScene(scene: Scene, beatIndex: number): VisualBeatAction {
   const vt = (scene.visual_type ?? scene.director_notes.visual_style ?? '').toLowerCase();
   const engine = scene.engine ?? 'html';
+
+  if (isVoxScene(scene)) {
+    // The lens never moves in vox scenes; only the paper elements do.
+    return (['evidence_card', 'highlight_callout'] as VisualBeatAction[])[beatIndex % 2];
+  }
 
   if (engine === 'manim') {
     return (['diagram_pulse', 'stat_counter', 'highlight_callout', 'zoom_punch'] as VisualBeatAction[])[
@@ -129,11 +144,16 @@ export function buildDirectorBeatsForScene(
 ): VisualBeat[] {
   const estDuration = estimateSceneDurationSec(scene);
   const isHook = scene.scene_id <= 2;
-  const cadence = isHook
-    ? brief?.patterns.recommendedHookBeatSec ?? DEFAULT_HOOK_BEAT_SEC
-    : brief?.patterns.recommendedBodyBeatSec ?? DEFAULT_BODY_BEAT_SEC;
+  const vox = isVoxScene(scene);
+  const cadence = vox
+    ? VOX_BEAT_SEC
+    : isHook
+      ? brief?.patterns.recommendedHookBeatSec ?? DEFAULT_HOOK_BEAT_SEC
+      : brief?.patterns.recommendedBodyBeatSec ?? DEFAULT_BODY_BEAT_SEC;
 
-  const targetBeats = Math.max(2, Math.min(5, Math.round(estDuration / cadence)));
+  const targetBeats = vox
+    ? Math.max(1, Math.round(estDuration / cadence))
+    : Math.max(2, Math.min(5, Math.round(estDuration / cadence)));
   const tokens = extractHighlightTokens(scene.narration_text);
   const words = scene.narration_text.trim().split(/\s+/).filter(Boolean);
   const palette = brief?.patterns.recommendedSfxPalette;
@@ -165,7 +185,7 @@ export function buildDirectorBeatsForScene(
       at_second: atSecond,
       ...(triggerWord ? { trigger_word: triggerWord } : {}),
       visual_action: action,
-      camera_move: cameraMoves[i % cameraMoves.length],
+      ...(vox ? {} : { camera_move: cameraMoves[i % cameraMoves.length] }),
       callout,
       sfx_cue: pickSfxForBeat(action, scene.director_notes.mood, i, palette),
       overlay_effect: i === 0 ? 'grain_pulse' : i % 2 === 1 ? 'spotlight' : 'scan_sweep',

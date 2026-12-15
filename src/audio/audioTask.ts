@@ -57,6 +57,8 @@ export function createAudioTask(
         text: scene.narration_text,
         outputPath: path.join(audioDir, `scene_${scene.scene_id}.wav`),
         mood: scene.director_notes?.mood,
+        rateWpm: scene.voice_direction?.rate_wpm,
+        pauseAfterMs: scene.voice_direction?.pause_after_ms,
       }));
 
       logger.info(

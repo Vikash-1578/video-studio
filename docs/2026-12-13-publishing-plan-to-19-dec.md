@@ -39,7 +39,7 @@ their own hooks and no unexplained names.
 style. Run the smoke test and look at it before anything else:
 
 ```powershell
-npm run cli -- run --script data\vox-smoke-test\scene_plan.json --allow-silent
+npm run cli -- run --script plans\vox-smoke-test\scene_plan.json --allow-silent
 ```
 
 If the frame looks like cut paper on cream stock with one gold accent and a camera
@@ -48,7 +48,7 @@ that does not move, the look is good. If not, nothing below is worth rendering y
 **Then the long video:**
 
 ```powershell
-npm run cli -- run --script data\veriova-wow-signal\scene_plan.json
+npm run cli -- run --script plans\veriova-wow-signal\scene_plan.json
 ```
 
 Watch it once before publishing. Publish with `--publish --category 24` only after.

@@ -19,17 +19,17 @@ import type { RegionSetting } from '../research/youtubeService.js';
 import { logger } from '../utils/logger.js';
 import { profileTargets } from '../channel/audience.js';
 
-/** Parses "IN,US" into region settings, keeping each region's language from config/research.json (default en). */
+/** Parses "US,GB" into region settings, keeping each region's language from config/research.json (default en). */
 export function parseRegions(value: string): RegionSetting[] {
   const configured = new Map(loadResearchConfig().regions.map((r) => [r.code, r.language]));
   const codes = value
     .split(',')
     .map((c) => c.trim().toUpperCase())
     .filter(Boolean);
-  if (codes.length === 0) throw new Error('--regions needs at least one 2-letter country code, e.g. IN,US.');
+  if (codes.length === 0) throw new Error('--regions needs at least one 2-letter country code, e.g. US,GB.');
   return codes.map((code) => {
     if (!/^[A-Z]{2}$/.test(code)) {
-      throw new Error(`"${code}" is not a 2-letter country code (use e.g. IN,US).`);
+      throw new Error(`"${code}" is not a 2-letter country code (use e.g. US,GB).`);
     }
     return { code, language: configured.get(code) ?? 'en' };
   });

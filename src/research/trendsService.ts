@@ -22,6 +22,23 @@ export class RateLimitError extends Error {
   }
 }
 
+/**
+ * True when the request never reached Google (no DNS, no route, connection
+ * refused). Retrying with backoff cannot fix that, so the caller should fall
+ * back at once instead of waiting through every retry.
+ */
+export function isOfflineError(error: unknown): boolean {
+  if (error instanceof RateLimitError) return false;
+  const codes = new Set(['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'ENETUNREACH', 'EHOSTUNREACH']);
+  let current: unknown = error;
+  for (let depth = 0; depth < 4 && current; depth += 1) {
+    const code = (current as { code?: unknown }).code;
+    if (typeof code === 'string' && codes.has(code)) return true;
+    current = (current as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
 const CHROME_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
@@ -259,6 +276,7 @@ async function fetchTrendsWithFallbackInfo(
       maxRetries: 5,
       baseDelayMs: 2000,
       maxJitterMs: 1000,
+      shouldRetry: (error) => !isOfflineError(error),
       getDelayMs: (error, attempt, defaultDelayMs) => {
         if (error instanceof RateLimitError) {
           const rateLimitBackoff = 2000 * 2 ** (attempt - 1);
@@ -277,7 +295,7 @@ async function fetchTrendsWithFallbackInfo(
         err: error instanceof Error ? error.message : String(error),
         fallback: DEFAULT_TREND_FALLBACK,
       },
-      'Google Trends failed after 5 attempts. Returning default fallback trend data.',
+      'Google Trends failed. Using a neutral score, marked as a fallback for this region.',
     );
     return { summary: { ...DEFAULT_TREND_FALLBACK, topRisingQueries: [] }, usedFallback: true };
   }

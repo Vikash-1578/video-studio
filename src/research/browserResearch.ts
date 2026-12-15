@@ -301,10 +301,19 @@ function renderChecklist(plan: BrowserResearchPlan, templatePath: string): strin
   }
   push('- [ ] For each channel in those results, open the channel page once and record subscribers.');
   push();
-  push('## Evidence for gap analysis');
-  push(`- [ ] For the top ${plan.evidence.comment_videos} videos, record up to ${plan.evidence.comments_per_video} top comments each (questions and requests matter most).`);
-  push(`- [ ] For the top ${plan.evidence.transcript_videos} videos, add the description. Captions are fetched automatically when public.`);
-  push();
+  // Quick depth asks for no comments or descriptions; leave the section out rather than say "top 0 videos".
+  const wantComments = plan.evidence.comment_videos > 0 && plan.evidence.comments_per_video > 0;
+  const wantDescriptions = plan.evidence.transcript_videos > 0;
+  if (wantComments || wantDescriptions) {
+    push('## Evidence for gap analysis');
+    if (wantComments) {
+      push(`- [ ] For the top ${plan.evidence.comment_videos} videos, record up to ${plan.evidence.comments_per_video} top comments each (questions and requests matter most).`);
+    }
+    if (wantDescriptions) {
+      push(`- [ ] For the top ${plan.evidence.transcript_videos} videos, add the description. Captions are fetched automatically when public.`);
+    }
+    push();
+  }
   push('## Google Trends');
   for (const t of plan.trends) push(`- [ ] ${t.region}: ${t.url} (interest_average 0-100, and the rising queries)`);
   push();

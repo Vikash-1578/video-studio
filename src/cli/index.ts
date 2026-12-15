@@ -19,6 +19,8 @@ import { setupGracefulShutdown } from '../utils/shutdown.js';
 import type { PipelineState } from '../utils/stateManager.js';
 import { createVisualTask } from '../visual-engine/visualTask.js';
 import { profileTargets } from '../channel/audience.js';
+import { CHANNEL_PROFILE_PATH, loadChannelProfile } from '../channel/profile.js';
+import { formatLintIssue, lintScenePlan } from '../scripting/scriptLint.js';
 
 setupGracefulShutdown();
 
@@ -45,8 +47,9 @@ program
 
 program
   .command('validate-script <filePath>')
-  .description('Validate a scene_plan.json file against ScenePlanSchema')
-  .action(async (filePath: string) => {
+  .description('Validate a scene_plan.json file against ScenePlanSchema, then run the retention checks')
+  .option('--strict', 'Fail on retention warnings too, not only errors')
+  .action(async (filePath: string, options: { strict?: boolean }) => {
     const resolvedPath = path.resolve(process.cwd(), filePath);
 
     if (!(await fs.pathExists(resolvedPath))) {
@@ -72,15 +75,36 @@ program
 
     const result = validateScenePlan(rawData);
     if (result.success) {
-      logger.info(
-        {
-          filePath: resolvedPath,
-          video_id: result.data.video_id,
-          totalScenes: result.data.scenes.length,
-        },
-        `Script is valid! Total scenes: ${result.data.scenes.length}`,
-      );
-      process.exitCode = 0;
+      let profile = null;
+      try {
+        if (await fs.pathExists(CHANNEL_PROFILE_PATH)) profile = loadChannelProfile();
+      } catch (error) {
+        logger.warn(
+          { err: error instanceof Error ? error.message : String(error) },
+          'Could not read config/channel.json; skipping the length and description checks.',
+        );
+      }
+      const lint = lintScenePlan(result.data, profile);
+      for (const issue of lint.errors) logger.error(formatLintIssue(issue));
+      for (const issue of lint.warnings) logger.warn(formatLintIssue(issue));
+
+      const failed = lint.errors.length > 0 || (options.strict === true && lint.warnings.length > 0);
+      const summary = {
+        filePath: resolvedPath,
+        video_id: result.data.video_id,
+        format: lint.format,
+        totalScenes: result.data.scenes.length,
+        estimatedSeconds: lint.estimated_seconds,
+        errors: lint.errors.length,
+        warnings: lint.warnings.length,
+      };
+      if (failed) {
+        logger.error(summary, 'Script matches the schema but fails the retention checks.');
+        process.exitCode = 1;
+      } else {
+        logger.info(summary, `Script is valid! Total scenes: ${result.data.scenes.length}`);
+        process.exitCode = 0;
+      }
       return;
     }
 

@@ -138,6 +138,20 @@ describe('browser research brief', () => {
     expect(() => parseBrowserResults(template)).not.toThrow();
   });
 
+  it('leaves the comments and descriptions step out at quick depth instead of asking for "top 0 videos"', async () => {
+    const out = await createBrowserResearchBrief('dyatlov pass', {
+      regions: REGIONS,
+      recentWindowDays: 90,
+      depth: 'quick',
+      now: NOW,
+      rootDir: tmp(),
+      autocomplete: async () => [],
+    });
+    const checklist = await fs.readFile(out.checklistPath, 'utf8');
+    expect(checklist).not.toMatch(/top 0 videos/);
+    expect(checklist).not.toContain('Evidence for gap analysis');
+  });
+
   it('tells the caller when fresh browser results for the topic are already cached', async () => {
     const root = tmp();
     const cacheDir = path.join(root, 'cache');

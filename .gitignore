@@ -20,6 +20,8 @@ __pycache__/
 data/**/output/
 *.wav
 !public/assets/sfx/**/*.wav
+# the fixed Veriova voice clip (npm run voice:lock) is committed on purpose
+!assets/voice/*.wav
 
 # rendering add-ons
 vendor/
